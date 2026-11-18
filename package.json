@@ -1,0 +1,39 @@
+{
+  "name": "sillygoose",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Silly Goose: structured breakdowns of technology and AI videos.",
+  "type": "module",
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "dev": "concurrently -n web,worker,vite -c blue,yellow,magenta \"npm:dev:web\" \"npm:dev:worker\" \"npm:dev:client\"",
+    "dev:web": "tsx watch src/web/server.tsx",
+    "dev:worker": "tsx watch src/worker/index.ts",
+    "dev:client": "vite build --watch",
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "start": "node dist/web/server.js",
+    "start:worker": "node dist/worker/index.js",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:studio": "drizzle-kit studio"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.14.0",
+    "dotenv": "^16.4.5",
+    "drizzle-orm": "^0.44.0",
+    "hono": "^4.7.0",
+    "pg": "^8.13.0",
+    "pg-boss": "^10.1.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.11.0",
+    "concurrently": "^9.1.0",
+    "drizzle-kit": "^0.31.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vite": "^6.0.0"
+  }
+}
