@@ -7,15 +7,18 @@ import { config } from "../config.js";
 import { db } from "../db/client.js";
 import { analyses, sources } from "../db/schema.js";
 import { Home } from "./pages/Home.js";
+import { AnalysisPage, NotFoundPage } from "./pages/site/AnalysisPage.js";
 import { DevHome } from "./pages/dev/DevHome.js";
+import { TimelineLab } from "./pages/dev/TimelineLab.js";
 import { DevAnalysis } from "./pages/dev/DevAnalysis.js";
 import { health } from "./routes/health.js";
-import { analysesApi, loadAnalysisPage } from "./routes/analyses.js";
+import { analysesApi, loadAnalysisPage, loadPublicAnalysis } from "./routes/analyses.js";
 
 const app = new Hono();
 
 app.use(logger());
 app.use("/assets/*", serveStatic({ root: "./public" }));
+app.use("/img/*", serveStatic({ root: "./public" })); // hand-placed images; Vite empties /assets on build
 app.route("/", health);
 app.route("/", analysesApi);
 
@@ -28,6 +31,17 @@ app.get("/", async (c) => {
   }
   return c.html(<Home dbStatus={dbStatus} />);
 });
+
+// The real analysis page, being built in parts. Addressed by the source's
+// short public ID, e.g. /a/k3f9x2qm.
+app.get("/a/:id", async (c) => {
+  const data = await loadPublicAnalysis(c.req.param("id"));
+  if (!data) return c.html(<NotFoundPage />, 404);
+  return c.html(<AnalysisPage source={data.source} analysis={data.analysis} counts={data.counts} moments={data.moments} />);
+});
+
+// Dev only: the timeline component drawn with synthetic stress data.
+app.get("/dev/timeline", (c) => c.html(<TimelineLab />));
 
 // Throwaway dev console. Replace with the real UI later.
 app.get("/dev", async (c) => {

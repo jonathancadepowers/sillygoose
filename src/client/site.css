@@ -1,0 +1,264 @@
+/* The real UI. Separate from app.css so the dev console and the
+   placeholder home page are unaffected while this is built up in parts. */
+
+:root {
+  --paper: #f3f0ea; /* warm off-white page background */
+  --ink: #1c1c1c;
+  --rule: #d8d4cc; /* hairlines between sections */
+  --yellow: #f7b928; /* chip and block colours, from the reference */
+  --pink: #f08cb4;
+  --blue: #5aa9ef;
+  --orange: #f3743a;
+  --green: #8ccf6f;
+  --grey: #d3cdc2;
+  --block-head-bg: #2b2a28; /* section header band: warm charcoal */
+  --block-head-rule: #2b2a28; /* line under the section header (same as the band) */
+  --block-head-ink: #f3f0ea; /* text and icon on the charcoal band: the page colour */
+  --grid-line: rgba(60, 45, 25, 0.055); /* graph-paper lines inside section boxes */
+  --block-bg: #f7f4ef; /* inside every section box: a warm near-white, a touch lighter than the page */
+  --nav-h: 68px;
+  --sans: "Archivo Variable", "Helvetica Neue", "Arial", sans-serif;
+  --hand: "Caveat Variable", "Bradley Hand", cursive; /* handwritten accent */
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Navbar: full width, one hairline underneath. Three columns, with equal
+   flexible columns either side so the middle one (the goose) sits at the
+   exact horizontal centre of the page regardless of the words' widths. */
+.nav {
+  position: relative; /* the menu button is placed against the left edge */
+  width: 100%;
+  height: var(--nav-h);
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.nav-brand {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  column-gap: 12px;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+
+.nav-word {
+  font-weight: 800;
+  font-stretch: 88%;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.nav-word:first-child { justify-self: end; }
+.nav-word:last-child { justify-self: start; }
+
+.nav-logo { display: block; height: 37px; width: auto; }
+
+/* The two Os of GOOSE are set as zeros with a slash through the counter.
+   Archivo has no slashed-zero alternate, so the slash is drawn: a short bar
+   in the text colour, centred on the digit and leaning 22 degrees. Its ends
+   sit inside the bowl, so only the part that crosses the counter shows. */
+.nav-zero { position: relative; display: inline-block; }
+.nav-zero::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(50% - 0.02em); /* the digit's own centre: its box includes the trailing letter-spacing */
+  width: 0.075em;
+  height: 0.56em;
+  border-radius: 0.02em;
+  background: currentColor;
+  transform: translate(-50%, -50%) rotate(22deg);
+}
+
+/* Analysis page body. A centred column with generous side margins. */
+.analysis {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 56px 40px 96px;
+}
+
+/* Title row: a flat black icon, then the title. The icon is sized to the
+   title's capital letters and sits on its first line. */
+.analysis-head { display: flex; align-items: flex-start; gap: 0.25em; font-size: clamp(20px, 2.4vw, 28px); }
+.analysis-icon { flex: none; height: 0.78em; width: auto; margin-top: 0.17em; color: var(--ink); }
+
+/* The title: heavy and slightly narrow, in the title's own capitalisation.
+   Long titles wrap; "balance" evens the lines. */
+.analysis-title {
+  margin: 0;
+  font-weight: 800;
+  font-stretch: 86%;
+  font-size: inherit; /* set on .analysis-head so the icon scales with it */
+  line-height: 1.12;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+
+/* Chips under the title: small solid rectangles with tracked uppercase
+   text, like the tags in the reference. */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 11px 0 0; padding: 0; list-style: none; }
+.chip {
+  padding: 5px 9px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.chip-yellow { background-color: var(--yellow); }
+.chip-pink { background-color: var(--pink); }
+.chip-blue { background-color: var(--blue); }
+.chip-orange { background-color: var(--orange); }
+.chip-green { background-color: var(--green); }
+.chip-grey { background-color: var(--grey); }
+
+.analysis-summary {
+  margin: 13px 0 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+/* A section block. The accent colour is used sparingly: one block at the
+   right end of the header. The header is a solid charcoal band with light text; the body below is
+   a light near-white and carries the grid. That contrast is what separates
+   them. */
+.block {
+  margin: 20px 0 0;
+  border: 1px solid var(--rule);
+  border-top: 0;
+  border-radius: 0 0 6px 6px; /* square top, rounded bottom */
+  overflow: hidden; /* clips the grid to the rounded bottom corners */
+}
+
+.block-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 0 0 0 16px; /* no right padding: the accent block runs to the edge */
+  background: var(--block-head-bg);
+  color: var(--block-head-ink);
+}
+.block-body {
+  min-height: 120px;
+  /* Faint graph-paper grid over a warm near-white: 1px lines every 16px,
+     drawn with gradients so there is no image to load. Shifted by a pixel so
+     no line sits flush against the box's top or left edge. */
+  background-color: var(--block-bg);
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 16px 16px;
+  background-position: -1px -1px;
+}
+.block-head h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  font-stretch: 90%;
+  letter-spacing: 0.07em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+/* The icon sits in the accent block, drawn in the header's charcoal. */
+.block-icon { width: 24px; height: 24px; color: var(--block-head-bg); }
+
+/* The section's accent colour: a solid block closing off the right end of
+   the header bar, full height, with the same faint grain as the chips. It
+   holds the section icon. */
+.block-accent {
+  align-self: stretch;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  margin-left: auto;
+  background-color: var(--block-color);
+  background-image: url("/img/grain.png?v=2");
+  background-size: 128px 128px;
+}
+
+/* Print-like grain over an accent colour: a small seamless tile of faint
+   specks, drawn at half size so it stays fine on sharp screens. */
+.chip {
+  background-image: url("/img/grain.png?v=2");
+  background-size: 128px 128px;
+}
+.block-blue { --block-color: var(--blue); }
+
+/* Present for screen readers, not shown. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .analysis { padding: 32px 20px 64px; }
+}
+
+/* Corner buttons: the menu (left) and the question mark (right). They are
+   positioned on top of the bar rather than in the brand's grid, so they
+   never push the goose off centre. */
+.nav-corner {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  margin: auto 0;
+  height: 39px;
+  padding: 3px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: transform 0.25s ease;
+}
+.nav-menu { left: 15px; }
+.nav-help { right: 15px; }
+.nav-corner img { display: block; height: 100%; width: auto; }
+.nav-question, .nav-bars { display: block; height: 100%; width: auto; padding: 3px; color: var(--ink); }
+.nav-menu:hover { transform: scale(1.08); }
+.nav-help:hover { transform: scale(1.08); }
+.nav-corner:active { transform: scale(0.96); }
+.nav-corner:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* The goose. Each wing is hinged along the edge where it meets the body: the
+   transform moves points in proportion to their distance from that edge, so
+   the joint never opens. The wings swing continuously between a slightly
+   raised pose and a lowered one; "alternate" with ease-in-out makes one
+   unbroken motion with no stops. The far wing trails the near one a little. */
+.goose { overflow: visible; }
+.goose-near, .goose-far { transform-box: view-box; transform-origin: 0 0; }
+
+.goose-near { animation: goose-near 1.9s ease-in-out infinite alternate; }
+.goose-far { animation: goose-far 1.9s ease-in-out -1.72s infinite alternate; }
+
+@keyframes goose-near {
+  from { transform: matrix(1.00382, 0.0159, 0.00538, 1.02244, -4.3836, -18.265); }
+  to { transform: matrix(0.98265, -0.07229, -0.02447, 0.89802, 19.92546, 83.02274); }
+}
+@keyframes goose-far {
+  from { transform: matrix(1.00058, 0.00245, 0.00988, 1.04173, -3.8712, -16.34505); }
+  to { transform: matrix(0.99736, -0.01116, -0.04492, 0.81033, 17.59635, 74.29569); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goose-near, .goose-far { animation: none; }
+}

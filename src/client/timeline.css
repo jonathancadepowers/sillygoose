@@ -1,0 +1,273 @@
+/* The timeline ("ripples"): the source drawn as a waterline, with one
+   semicircular ring rising from it for every extracted item at the moment it
+   comes up. Items that share a moment nest as concentric rings.
+
+   The geometry comes from src/shared/timeline.ts and arrives as custom
+   properties on the root (.rp) and on each item: --x (centre, as a fraction
+   of the column), --r (radius), --z (paint order), --d (entrance delay), and
+   the same again with an "n" suffix for the phone layout. The media query
+   below must match NARROW_QUERY in that file. */
+
+.rp {
+  margin-top: 22px; /* below the summary; the section box brings its own 20px */
+  --tip: #a69f93;               /* tips: the TIPS chip grey, darkened until a line of it holds on paper */
+  --mute: #6d685e;              /* end labels and caption time: 4.9:1 on the paper */
+  --below: 28px;                /* ticks + one caption row under the waterline */
+  --_rise: var(--rise); --_sw: var(--sw); --_u: var(--u);
+  position: relative;
+  isolation: isolate;
+  height: calc(var(--_rise) + 1px + var(--below));
+  -webkit-tap-highlight-color: transparent;
+}
+.rp-list { margin: 0; padding: 0; list-style: none; }
+.rp-item { --_x: var(--x); --_r: var(--r); --_z: var(--z); --_d: var(--d); }
+.rp-tool { --c: var(--blue); --chip: var(--blue); }
+.rp-term { --c: var(--orange); --chip: var(--orange); }
+.rp-argument { --c: var(--green); --chip: var(--green); }
+.rp-tip { --c: var(--tip); --chip: var(--grey); }
+
+@media (max-width: 640px) {
+  /* a long name may take a second caption line: half of it borrows from the gap below */
+  .rp { --_rise: var(--rise-n); --_sw: var(--sw-n); --_u: var(--u-n); --below: 44px; margin-bottom: -10px; }
+  .rp-item { --_x: var(--xn); --_r: var(--rn); --_z: var(--zn); --_d: var(--dn); }
+}
+
+/* ---- one ring ----------------------------------------------------------
+   A half disc whose border is the stroke. The box runs 8px below the
+   waterline and is clipped there, so the feet end square on the line. */
+.rp-ring {
+  position: absolute;
+  z-index: var(--_z);
+  left: calc(100% * var(--_x) - var(--_r));
+  top: calc(var(--_rise) - var(--_r));
+  width: calc(var(--_r) * 2);
+  height: calc(var(--_r) + 8px);
+  border: var(--_sw) solid var(--c);
+  border-bottom: 0;
+  border-radius: 999px 999px 0 0;
+  clip-path: inset(-16px -16px 8px -16px);
+  transform-origin: 50% calc(100% - 8px);
+  outline: none;
+  transition: opacity 0.28s ease, box-shadow 0.2s ease;
+  animation: rp-ring-in 1.1s cubic-bezier(0.22, 0.61, 0.36, 1) var(--_d) backwards;
+}
+/* touch the water: the ring you land on sends out one faint echo */
+.rp-ring::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--_sw));
+  bottom: 0;
+  border: var(--_sw) solid var(--c);
+  border-bottom: 0;
+  border-radius: 999px 999px 0 0;
+  transform-origin: 50% calc(100% - 8px);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---- the waterline, its ruler, the drop ticks ---------------------------- */
+.rp-base {
+  position: absolute;
+  z-index: 100000;
+  left: 0; right: 0;
+  top: var(--_rise);
+  height: 1px;
+  background: var(--ink);
+  animation: rp-base-in 1s cubic-bezier(0.65, 0, 0.35, 1) backwards;
+}
+.rp-base::after {              /* a fine ruler: one division per step of the lattice the ripples sit on */
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: 1px;
+  height: 3px;
+  background-image: linear-gradient(to right, #c6c1b6 1px, transparent 1px);
+  background-size: calc(var(--_u) * 2) 100%;
+  background-position: calc(var(--_u) * 2) 0;
+}
+.rp-drops i {                  /* where each drop landed: the centre of every nest */
+  position: absolute;
+  z-index: 100001;
+  left: calc(100% * var(--x) - 1px);
+  top: calc(var(--_rise) + 1px);
+  width: 2px;
+  height: 5px;
+  background: var(--ink);
+  transform-origin: 50% 0;
+  animation: rp-drop-in 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) var(--d) backwards;
+}
+.rp-drops { pointer-events: none; }
+.rp-drops-n { display: none; }
+@media (max-width: 640px) { .rp-drops-w { display: none; } .rp-drops-n { display: block; } }
+
+/* ---- end labels and the revealed caption --------------------------------- */
+.rp-ends {
+  position: absolute;
+  left: 0; right: 0;
+  top: calc(var(--_rise) + 12px);
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mute);
+  transition: opacity 0.2s ease;
+  animation: rp-fade-in 0.9s ease 0.5s backwards;
+}
+.rp-ends span:last-child { margin-right: -0.09em; }   /* trailing letter-space: keep the last digit on the column edge */
+.rp-stem {                     /* the active nest's drop tick, drawn down to its caption */
+  position: absolute;
+  z-index: 100002;
+  left: calc(100% * var(--_x) - 1px);
+  top: calc(var(--_rise) + 1px);
+  width: 2px;
+  height: 9px;
+  background: var(--ink);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+/* The caption sits in a full-width row; two spacers share the free space in
+   the ratio x : 1 - x, so it slides along with its ring and cannot leave the column. */
+.rp-cap {
+  position: absolute;
+  z-index: 100003;
+  left: 0; right: 0;
+  top: calc(var(--_rise) + 12px);
+  display: flex;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+.rp-cap::before { content: ""; flex: var(--_x) 1 0px; }
+.rp-cap::after { content: ""; flex: calc(1 - var(--_x)) 1 0px; }
+.rp-cap-in {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink);
+}
+.rp-kind {
+  display: inline-block;
+  vertical-align: top;
+  margin-right: 7px;
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  line-height: 16px;
+  text-transform: uppercase;
+  background-color: var(--chip);
+  background-image: url(/img/grain.png?v=2);
+  background-size: 128px 128px;
+}
+.rp-time {
+  margin-right: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--mute);
+}
+.rp-name { font-weight: 600; }
+@media (max-width: 640px) {
+  .rp-cap-in {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+}
+
+/* ---- states -------------------------------------------------------------- */
+.rp-item[data-on] .rp-ring,
+.rp:not(.rp-js) .rp-ring:hover {
+  z-index: 99998;
+  box-shadow: 0 0 0 1px var(--c);
+}
+.rp-item[data-on] .rp-ring::after { animation: rp-echo 0.9s cubic-bezier(0.22, 0.61, 0.36, 1); }
+.rp .rp-item .rp-ring:focus-visible {
+  z-index: 99999;
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink);
+}
+.rp[data-on] .rp-item:not([data-on]) .rp-ring,
+.rp[data-kind="tool"]:not([data-on]) .rp-item:not(.rp-tool) .rp-ring,
+.rp[data-kind="term"]:not([data-on]) .rp-item:not(.rp-term) .rp-ring,
+.rp[data-kind="argument"]:not([data-on]) .rp-item:not(.rp-argument) .rp-ring,
+.rp[data-kind="tip"]:not([data-on]) .rp-item:not(.rp-tip) .rp-ring { opacity: 0.2; }
+
+.rp-item[data-on] .rp-cap, .rp-item[data-on] .rp-stem,
+.rp-ring:focus-visible ~ .rp-cap, .rp-ring:focus-visible ~ .rp-stem,
+.rp:not(.rp-js) .rp-ring:hover ~ .rp-cap, .rp:not(.rp-js) .rp-ring:hover ~ .rp-stem { opacity: 1; }
+.rp-item[data-on] .rp-cap-in { pointer-events: auto; cursor: pointer; }
+.rp[data-on] { cursor: pointer; }
+.rp[data-on] .rp-ends,
+.rp:has(.rp-ring:focus-visible) .rp-ends,
+.rp:not(.rp-js):has(.rp-ring:hover) .rp-ends { opacity: 0; }
+
+/* the count chips above are the legend */
+.chips .chip[data-kind] { cursor: pointer; transition: box-shadow 0.18s ease; }
+.chips[data-rp-kind="tool"] .chip[data-kind="tool"],
+.chips[data-rp-kind="term"] .chip[data-kind="term"],
+.chips[data-rp-kind="argument"] .chip[data-kind="argument"],
+.chips[data-rp-kind="tip"] .chip[data-kind="tip"],
+.chips .chip[data-rp-lock] { box-shadow: inset 0 0 0 1.5px var(--ink); }
+@media (hover: hover) { .chips .chip[data-kind]:hover { box-shadow: inset 0 0 0 1.5px var(--ink); } }
+
+/* ---- a nest too tall to draw: the rest fold into a count at its heart ----- */
+.rp-more {
+  position: absolute;
+  z-index: 100001;
+  left: calc(100% * var(--x));
+  top: calc(var(--_rise) - 13px);
+  padding: 0 2px;
+  transform: translateX(-50%);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--paper);     /* a neighbour's ring may pass behind the count, never through it */
+  animation: rp-fade-in 0.9s ease 0.9s backwards;
+}
+@media (min-width: 640.02px) {
+  .rp-fold .rp-ring {
+    left: calc(100% * var(--_x) - 12px); top: calc(var(--_rise) - 16px);
+    width: 24px; height: 16px; border: 0; border-radius: 0; clip-path: none; animation: none; z-index: 99990;
+  }
+  .rp-fold .rp-ring::after { display: none; }
+  .rp-fold[data-on] .rp-ring:not(:focus-visible) { box-shadow: none; }
+}
+@media (max-width: 640px) {
+  .rp-fold-n .rp-ring {
+    left: calc(100% * var(--_x) - 12px); top: calc(var(--_rise) - 16px);
+    width: 24px; height: 16px; border: 0; border-radius: 0; clip-path: none; animation: none; z-index: 99990;
+  }
+  .rp-fold-n .rp-ring::after { display: none; }
+  .rp-fold-n[data-on] .rp-ring:not(:focus-visible) { box-shadow: none; }
+}
+
+/* ---- motion -------------------------------------------------------------- */
+@keyframes rp-ring-in {
+  from { opacity: 0; transform: scale(0.14); }
+  16% { opacity: 1; }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes rp-echo {
+  from { opacity: 0.5; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.16); }
+}
+@keyframes rp-base-in { from { clip-path: inset(0 100% -5px 0); } to { clip-path: inset(0 0 -5px 0); } }
+@keyframes rp-drop-in { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes rp-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.rp-still .rp-ring, .rp-still .rp-base, .rp-still .rp-drops i, .rp-still .rp-ends, .rp-still .rp-more { animation: none; }
+@media (forced-colors: active) {
+  .rp .rp-item .rp-ring:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp *, .rp *::before, .rp *::after { animation: none !important; transition: none !important; }
+}

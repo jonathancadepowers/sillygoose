@@ -1,6 +1,17 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": { "noEmit": false, "rootDir": "src" },
-  "include": ["src/web/**/*", "src/worker/**/*", "src/db/**/*", "src/config.ts"],
-  "exclude": ["src/client/**/*"]
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src"
+  },
+  "include": [
+    "src/web/**/*",
+    "src/worker/**/*",
+    "src/db/**/*",
+    "src/config.ts"
+  ],
+  "exclude": [
+    "src/client/**/*",
+    "src/**/*.test.ts"
+  ]
 }

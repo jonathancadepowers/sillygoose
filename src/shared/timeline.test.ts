@@ -1,0 +1,148 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { formatTime, frac, layoutTimeline, NARROW, WIDE, type Layout, type TimelineItem } from "./timeline.js";
+import { denseCase as denseFixture, TIMELINE_CASES } from "./timeline.fixtures.js";
+
+const denseCase = () => {
+  const c = denseFixture();
+  return { items: c.items, duration: c.durationSeconds! };
+};
+
+const item = (t: number, section = "tool", id = `i${t}-${section}`): TimelineItem => ({ id, section, name: id, t });
+
+const hero: TimelineItem[] = [23, 54, 54, 74, 86, 112, 137, 142, 164, 195, 217, 235, 275, 365, 580, 620, 783, 894, 987, 1015, 1205, 1308, 1332, 1445, 1475, 1511, 1537, 1604].map(
+  (t, i) => item(t, ["tool", "term", "argument", "tip"][i % 4]!, `h${i}`),
+);
+
+function assertSound(L: Layout, count: number): void {
+  assert.equal(L.rings.length, count, "one ring per item");
+  for (let i = 1; i < L.rings.length; i++) assert.ok(L.rings[i]!.t >= L.rings[i - 1]!.t, "rings are in time order");
+  for (const r of L.rings) {
+    if (r.folded) {
+      assert.equal(r.r, 0, "a folded ring has no radius");
+      continue;
+    }
+    assert.ok(r.x - r.r >= 0, `left foot inside the column (x=${r.x}, r=${r.r})`);
+    assert.ok(r.x + r.r <= L.width, `right foot inside the column (x=${r.x}, r=${r.r}, width=${L.width})`);
+    assert.ok(r.r <= L.rise, "no ring taller than the reported rise");
+    assert.equal(r.x % L.lattice, 0, "nest centres sit on the lattice");
+    assert.equal(r.r % L.unit, 0, "radii are whole steps");
+  }
+  for (let i = 1; i < L.moments.length; i++) {
+    assert.ok(L.moments[i]!.x - L.moments[i - 1]!.x >= L.r0, "neighbouring nests are at least a base radius apart");
+  }
+  assert.equal(
+    L.moments.reduce((n, m) => n + m.count, 0),
+    count,
+    "every item belongs to exactly one nest",
+  );
+}
+
+test("every item gets a ring, in time order, inside the column, on the lattice", () => {
+  assertSound(layoutTimeline(hero, 1634, WIDE), hero.length);
+  assertSound(layoutTimeline(hero, 1634, NARROW), hero.length);
+});
+
+test("the dense case holds at both reference widths without folding", () => {
+  const { items, duration } = denseCase();
+  for (const opts of [WIDE, NARROW]) {
+    const L = layoutTimeline(items, duration, opts);
+    assertSound(L, items.length);
+    assert.ok(L.rise <= opts.maxRise, `rise ${L.rise} within the cap ${opts.maxRise}`);
+    assert.equal(L.rings.filter((r) => r.folded).length, 0, "nothing folded");
+  }
+});
+
+test("items at the same second nest as concentric rings, earliest innermost", () => {
+  const L = layoutTimeline([item(100, "tool", "a"), item(100, "term", "b"), item(100, "tip", "c"), item(900, "tool", "far")], 1000, WIDE);
+  const [a, b, c, far] = L.rings;
+  assert.deepEqual([a!.id, b!.id, c!.id], ["a", "b", "c"]);
+  assert.equal(a!.x, b!.x);
+  assert.equal(b!.x, c!.x);
+  assert.deepEqual([a!.k, b!.k, c!.k], [0, 1, 2]);
+  assert.equal(b!.r - a!.r, L.step);
+  assert.equal(c!.r - b!.r, L.step);
+  assert.equal(a!.r, L.r0, "the innermost ring is the base ring");
+  assert.notEqual(far!.x, a!.x);
+  assert.ok(a!.z > c!.z, "inner rings paint over outer ones");
+});
+
+test("items hard against either end stay inside the column", () => {
+  for (const opts of [WIDE, NARROW]) {
+    const L = layoutTimeline([item(0, "tool", "start"), item(0, "term", "start2"), item(600, "tip", "end"), item(600, "tool", "end2"), item(600, "term", "end3")], 600, opts);
+    assertSound(L, 5);
+  }
+});
+
+test("a nest too tall to draw folds the overflow into a count", () => {
+  const pile = Array.from({ length: 40 }, (_, i) => item(300, "tool", `p${i}`));
+  const L = layoutTimeline(pile, 600, WIDE);
+  const shown = L.rings.filter((r) => !r.folded);
+  const folded = L.rings.filter((r) => r.folded);
+  assert.equal(shown.length + folded.length, 40);
+  assert.ok(folded.length > 0, "some rings fold");
+  assert.equal(L.moments.length, 1);
+  assert.equal(L.moments[0]!.folded, folded.length, "the nest reports how many are folded");
+  assert.ok(L.rise <= WIDE.maxRise, "the cap holds");
+});
+
+test("it is defensive about bad input", () => {
+  assert.equal(layoutTimeline([], 100, WIDE).rings.length, 0);
+  assert.equal(layoutTimeline([], null, WIDE).moments.length, 0);
+  // Missing, zero and too-short durations fall back to the last timestamp.
+  for (const d of [null, undefined, 0, -5, Number.NaN, 30]) {
+    const L = layoutTimeline([item(10), item(90)], d as number | null, WIDE);
+    assertSound(L, 2);
+    assert.ok(L.duration >= 90, `duration ${L.duration} covers the last item`);
+  }
+  // A timestamp that is not a number is dropped rather than drawn at NaN.
+  const L = layoutTimeline([item(10), { id: "bad", section: "tool", name: "bad", t: Number.NaN }, item(-20, "tip")], 100, WIDE);
+  assertSound(L, 2);
+  assert.ok(L.rings.every((r) => r.t >= 0), "negative timestamps are clamped to the start");
+  // One lone item, and a single-second source.
+  assertSound(layoutTimeline([item(0)], 1, NARROW), 1);
+});
+
+test("the browser can rebuild the server's layout from times alone", () => {
+  // The client only knows each ring's kind and time, in DOM (time) order.
+  const { items, duration } = denseCase();
+  for (const opts of [WIDE, NARROW]) {
+    const server = layoutTimeline(items, duration, opts);
+    const fromDom = server.rings.map((r, i) => ({ id: String(i), section: r.section, name: "", t: r.t }));
+    const client = layoutTimeline(fromDom, server.duration, opts);
+    assert.deepEqual(
+      client.rings.map((r) => [r.x, r.r, r.k, r.z, r.delay, r.folded, r.moment]),
+      server.rings.map((r) => [r.x, r.r, r.k, r.z, r.delay, r.folded, r.moment]),
+    );
+    assert.deepEqual(client.moments, server.moments);
+    assert.equal(client.rise, server.rise);
+  }
+});
+
+test("a refit at an in-between width stays sound", () => {
+  const { items, duration } = denseCase();
+  for (const width of [944, 820, 700, 600, 414, 335, 320]) {
+    const base = width <= 600 ? NARROW : WIDE;
+    assertSound(layoutTimeline(items, duration, { ...base, width }), items.length);
+    assertSound(layoutTimeline(hero, 1634, { ...base, width }), hero.length);
+  }
+});
+
+test("positions written as fractions resolve to the whole pixel they stand for", () => {
+  const L = layoutTimeline(hero, 1634, WIDE);
+  for (const r of L.rings) assert.equal(Math.floor(frac(r.x, L.width) * L.width), r.x);
+});
+
+test("every lab case lays out soundly at both reference widths", () => {
+  for (const c of TIMELINE_CASES()) {
+    for (const opts of [WIDE, NARROW]) assertSound(layoutTimeline(c.items, c.durationSeconds, opts), c.items.length);
+  }
+});
+
+test("formatTime", () => {
+  assert.equal(formatTime(0), "0:00");
+  assert.equal(formatTime(54.9), "0:54");
+  assert.equal(formatTime(1634), "27:14");
+  assert.equal(formatTime(3725), "1:02:05");
+  assert.equal(formatTime(-3), "0:00");
+});
