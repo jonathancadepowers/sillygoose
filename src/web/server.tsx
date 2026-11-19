@@ -3,7 +3,8 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { logger } from "hono/logger";
 import { desc, eq, sql } from "drizzle-orm";
-import { config } from "../config.js";
+import { config, isProduction } from "../config.js";
+import { DEV_GATED_PATHS, makeDevGate } from "./devGate.js";
 import { db } from "../db/client.js";
 import { analyses, sources } from "../db/schema.js";
 import { Home } from "./pages/Home.js";
@@ -19,6 +20,11 @@ const app = new Hono();
 app.use(logger());
 app.use("/assets/*", serveStatic({ root: "./public" }));
 app.use("/img/*", serveStatic({ root: "./public" })); // hand-placed images; Vite empties /assets on build
+// The dev console and anything that starts paid work: open in development,
+// closed in production unless DEV_CONSOLE_PASSWORD is set (see devGate.ts).
+const devGate = makeDevGate({ production: isProduction, password: config.DEV_CONSOLE_PASSWORD });
+for (const path of DEV_GATED_PATHS) app.use(path, devGate);
+
 app.route("/", health);
 app.route("/", analysesApi);
 

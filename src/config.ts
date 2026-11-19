@@ -21,6 +21,11 @@ const schema = z.object({
   TRANSCRIPT_PROVIDER: z.enum(["supadata"]).default("supadata"),
   SUPADATA_API_KEY: z.string().default(""),
 
+  // The dev console (/dev) and the endpoints that start paid work are open in
+  // development. In production they are closed unless a password is set here,
+  // and then they ask for it with HTTP Basic auth (user "dev").
+  DEV_CONSOLE_PASSWORD: z.string().default(""),
+
   // Limits
   MAX_VIDEO_SECONDS: z.coerce.number().int().positive().default(3 * 60 * 60),
 });
