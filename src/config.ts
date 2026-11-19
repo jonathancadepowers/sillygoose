@@ -7,8 +7,18 @@ const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.string().url(),
+
+  // LLM
+  LLM_PROVIDER: z.enum(["gemini"]).default("gemini"),
   GEMINI_API_KEY: z.string().min(1),
   GEMINI_MODEL: z.string().default("gemini-3.8-flash"),
+
+  // Transcripts
+  TRANSCRIPT_PROVIDER: z.enum(["supadata"]).default("supadata"),
+  SUPADATA_API_KEY: z.string().default(""),
+
+  // Limits
+  MAX_VIDEO_SECONDS: z.coerce.number().int().positive().default(3 * 60 * 60),
 });
 
 export const config = schema.parse(process.env);

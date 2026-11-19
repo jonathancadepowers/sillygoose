@@ -14,10 +14,26 @@ export async function getQueue(): Promise<PgBoss> {
     });
     boss.on("error", (err) => console.error("[queue]", err));
     await boss.start();
+    await boss.createQueue(QUEUES.analyze, {
+      name: QUEUES.analyze,
+      retryLimit: 3,
+      retryDelay: 30, // seconds
+      retryBackoff: true,
+      expireInSeconds: 20 * 60,
+      retentionMinutes: 7 * 24 * 60,
+    });
   }
   return boss;
 }
 
 export const QUEUES = {
-  hello: "hello",
+  analyze: "analyze",
 } as const;
+
+export type AnalyzeJob = { analysisId: string };
+
+export async function enqueueAnalysis(analysisId: string): Promise<string | null> {
+  const q = await getQueue();
+  // singletonKey: one in-flight job per analysis, even if the user double-submits.
+  return q.send(QUEUES.analyze, { analysisId } satisfies AnalyzeJob, { singletonKey: analysisId });
+}

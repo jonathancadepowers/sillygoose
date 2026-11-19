@@ -1,18 +1,26 @@
-import { getQueue, QUEUES } from "../db/queue.js";
+import { getQueue, QUEUES, type AnalyzeJob } from "../db/queue.js";
+import { runAnalysis, PermanentFailure } from "../analysis/pipeline.js";
 
-// The worker process. Analysis pipeline stages will register here as pg-boss
-// job handlers. For now it only proves the queue round-trips through Postgres.
+// The worker process. Each pipeline stage runs here, never in a web request.
 async function main() {
   const boss = await getQueue();
-  await boss.createQueue(QUEUES.hello);
 
-  await boss.work(QUEUES.hello, async (jobs) => {
+  await boss.work<AnalyzeJob>(QUEUES.analyze, { batchSize: 1, pollingIntervalSeconds: 1 }, async (jobs) => {
     for (const job of jobs) {
-      console.log(`[worker] hello job ${job.id}`, job.data);
+      console.log(`[worker] analyze ${job.data.analysisId} (job ${job.id})`);
+      try {
+        await runAnalysis(job.data.analysisId);
+      } catch (err) {
+        if (err instanceof PermanentFailure) {
+          // Mark the job done so pg-boss does not retry a hopeless case.
+          console.warn(`[worker] permanent failure: ${err.message}`);
+          return;
+        }
+        throw err;
+      }
     }
   });
 
-  await boss.send(QUEUES.hello, { greeting: "hello, world" });
   console.log("[worker] ready");
 }
 
