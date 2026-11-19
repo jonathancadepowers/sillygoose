@@ -5,7 +5,8 @@
    The geometry comes from src/shared/timeline.ts and arrives as custom
    properties on the root (.rp) and on each item: --x (centre, as a fraction
    of the column), --r (radius), --z (paint order), --d (entrance delay), and
-   the same again with an "n" suffix for the phone layout. The media query
+   on the root --a0 and --a1 (where the time axis starts and ends, as
+   fractions), all with a second set suffixed "n" for the phone layout. The media query
    below must match NARROW_QUERY in that file. */
 
 .rp {
@@ -13,7 +14,7 @@
   --tip: #a69f93;               /* tips: the TIPS chip grey, darkened until a line of it holds on paper */
   --mute: #6d685e;              /* end labels and caption time: 4.9:1 on the paper */
   --below: 28px;                /* ticks + one caption row under the waterline */
-  --_rise: var(--rise); --_sw: var(--sw); --_u: var(--u);
+  --_rise: var(--rise); --_sw: var(--sw); --_u: var(--u); --_a0: var(--a0); --_a1: var(--a1);
   position: relative;
   isolation: isolate;
   height: calc(var(--_rise) + 1px + var(--below));
@@ -28,7 +29,7 @@
 
 @media (max-width: 640px) {
   /* a long name may take a second caption line: half of it borrows from the gap below */
-  .rp { --_rise: var(--rise-n); --_sw: var(--sw-n); --_u: var(--u-n); --below: 44px; margin-bottom: -10px; }
+  .rp { --_rise: var(--rise-n); --_sw: var(--sw-n); --_u: var(--u-n); --_a0: var(--a0-n); --_a1: var(--a1-n); --below: 44px; margin-bottom: -10px; }
   .rp-item { --_x: var(--xn); --_r: var(--rn); --_z: var(--zn); --_d: var(--dn); }
 }
 
@@ -99,10 +100,31 @@
 .rp-drops-n { display: none; }
 @media (max-width: 640px) { .rp-drops-w { display: none; } .rp-drops-n { display: block; } }
 
+/* ---- the ends of the time axis ---------------------------------------------
+   Nests need room to stand, so the time axis is inset from the column's edges
+   (the waterline and its ruler still run the full width). Two fine marks show
+   where 0:00 and the last second really are, and the two labels sit beside
+   them, inside the axis, rather than at the column's edges. */
+.rp::before,
+.rp::after {
+  content: "";
+  position: absolute;
+  z-index: 100001;
+  top: calc(var(--_rise) + 1px);
+  width: 1px;
+  height: 9px;
+  background: var(--ink);
+  pointer-events: none;
+  animation: rp-fade-in 0.9s ease 0.5s backwards;
+}
+.rp::before { left: calc(100% * var(--_a0)); }
+.rp::after { left: calc(100% * var(--_a1) - 1px); }
+
 /* ---- end labels and the revealed caption --------------------------------- */
 .rp-ends {
   position: absolute;
-  left: 0; right: 0;
+  left: calc(100% * var(--_a0) + 5px); /* 4px clear of the 1px end mark */
+  right: calc(100% * (1 - var(--_a1)) + 5px);
   top: calc(var(--_rise) + 12px);
   display: flex;
   justify-content: space-between;
@@ -115,7 +137,7 @@
   transition: opacity 0.2s ease;
   animation: rp-fade-in 0.9s ease 0.5s backwards;
 }
-.rp-ends span:last-child { margin-right: -0.09em; }   /* trailing letter-space: keep the last digit on the column edge */
+.rp-ends span:last-child { margin-right: -0.09em; }   /* trailing letter-space: keep the last digit 4px from its end mark */
 .rp-stem {                     /* the active nest's drop tick, drawn down to its caption */
   position: absolute;
   z-index: 100002;
@@ -264,10 +286,11 @@
 @keyframes rp-base-in { from { clip-path: inset(0 100% -5px 0); } to { clip-path: inset(0 0 -5px 0); } }
 @keyframes rp-drop-in { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes rp-fade-in { from { opacity: 0; } to { opacity: 1; } }
-.rp-still .rp-ring, .rp-still .rp-base, .rp-still .rp-drops i, .rp-still .rp-ends, .rp-still .rp-more { animation: none; }
+.rp-still .rp-ring, .rp-still .rp-base, .rp-still .rp-drops i, .rp-still .rp-ends, .rp-still .rp-more,
+.rp-still::before, .rp-still::after { animation: none; }
 @media (forced-colors: active) {
   .rp .rp-item .rp-ring:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rp *, .rp *::before, .rp *::after { animation: none !important; transition: none !important; }
+  .rp, .rp::before, .rp::after, .rp *, .rp *::before, .rp *::after { animation: none !important; transition: none !important; }
 }

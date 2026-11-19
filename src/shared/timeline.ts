@@ -55,6 +55,8 @@ export type Layout = {
   r0: number;
   lattice: number;
   stroke: number;
+  // The time axis. Nests need room to stand, so it is inset from the column's
+  // edges: t = 0 sits at axisStart px and the last second at axisStart + axisSpan.
   axisStart: number;
   axisSpan: number;
   cap: number;
@@ -112,9 +114,11 @@ export function layoutTimeline(
     let insetR = r0;
     let moments: Group[] = [];
     let span = 0;
+    let start = insetL; // where t = 0 sits in the placement that was actually used
     for (let pass = 0; pass < 8; pass++) {
       const cols = Math.max(1, Math.floor((W - insetL - insetR) / q));
       span = cols * q; // the time axis: a whole number of lattice columns
+      start = insetL;
       const xOf = (t: number) => insetL + (Math.min(t, D) / D) * span;
       const settle = (m: Group) => {
         m.R = outer(m.members.length);
@@ -169,7 +173,7 @@ export function layoutTimeline(
       rise = Math.max(rise, m.R);
       folded += Math.max(0, m.members.length - cap);
     }
-    return { u, step, r0, q, sw, insetL, span, cap, moments, rise, folded };
+    return { u, step, r0, q, sw, start, span, cap, moments, rise, folded };
   };
 
   // The largest unit the data allows: roomy for a handful of items, fine for
@@ -220,7 +224,7 @@ export function layoutTimeline(
     r0: P.r0,
     lattice: P.q,
     stroke: P.sw,
-    axisStart: P.insetL,
+    axisStart: P.start,
     axisSpan: P.span,
     cap: P.cap,
     rise: P.rise,
@@ -253,9 +257,15 @@ export function rootVars(wide: Layout, narrow: Layout): CssVars {
     ["--rise", `${wide.rise}px`],
     ["--sw", `${wide.stroke}px`],
     ["--u", `${wide.unit}px`],
+    // Where the time axis starts and ends, as fractions of the column: the
+    // end marks and the 0:00 and length labels are placed from these.
+    ["--a0", frac(wide.axisStart, wide.width)],
+    ["--a1", frac(wide.axisStart + wide.axisSpan, wide.width)],
     ["--rise-n", `${narrow.rise}px`],
     ["--sw-n", `${narrow.stroke}px`],
     ["--u-n", `${narrow.unit}px`],
+    ["--a0-n", frac(narrow.axisStart, narrow.width)],
+    ["--a1-n", frac(narrow.axisStart + narrow.axisSpan, narrow.width)],
   ];
 }
 

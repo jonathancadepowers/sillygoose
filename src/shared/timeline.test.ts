@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatTime, frac, layoutTimeline, NARROW, WIDE, type Layout, type TimelineItem } from "./timeline.js";
+import { formatTime, frac, layoutTimeline, NARROW, rootVars, WIDE, type Layout, type TimelineItem } from "./timeline.js";
 import { denseCase as denseFixture, TIMELINE_CASES } from "./timeline.fixtures.js";
 
 const denseCase = () => {
@@ -131,6 +131,40 @@ test("a refit at an in-between width stays sound", () => {
 test("positions written as fractions resolve to the whole pixel they stand for", () => {
   const L = layoutTimeline(hero, 1634, WIDE);
   for (const r of L.rings) assert.equal(Math.floor(frac(r.x, L.width) * L.width), r.x);
+});
+
+test("the axis it reports is the axis it used", () => {
+  for (const opts of [WIDE, NARROW]) {
+    // Lone items at the first and last second sit exactly on the two ends.
+    const ends = layoutTimeline([item(0, "tool", "first"), item(1634, "tip", "last")], 1634, opts);
+    assert.equal(ends.rings[0]!.x, ends.axisStart, "t = 0 sits at the start of the axis");
+    assert.equal(ends.rings[1]!.x, ends.axisStart + ends.axisSpan, "the last second sits at its end");
+
+    // In real and stress data every nest stands within half a lattice step of
+    // the mean of its members' true positions on that axis.
+    for (const [items, duration] of [[hero, 1634], [denseCase().items, denseCase().duration]] as const) {
+      const L = layoutTimeline(items, duration, opts);
+      assert.ok(L.axisStart >= 0 && L.axisStart + L.axisSpan <= L.width, "the axis lies inside the column");
+      L.moments.forEach((m, mi) => {
+        const members = L.rings.filter((r) => r.moment === mi);
+        const mean = members.reduce((sum, r) => sum + L.axisStart + (Math.min(r.t, L.duration) / L.duration) * L.axisSpan, 0) / members.length;
+        assert.ok(Math.abs(m.x - mean) <= L.lattice / 2 + 1e-9, `nest ${mi} at ${m.x} is on its members' mean ${mean.toFixed(2)}`);
+      });
+    }
+  }
+});
+
+test("the axis ends are written into the markup as fractions inside the column", () => {
+  const wide = layoutTimeline(hero, 1634, WIDE);
+  const narrow = layoutTimeline(hero, 1634, NARROW);
+  const vars = new Map(rootVars(wide, narrow));
+  for (const [a0, a1, L] of [["--a0", "--a1", wide], ["--a0-n", "--a1-n", narrow]] as const) {
+    const start = Number(vars.get(a0));
+    const end = Number(vars.get(a1));
+    assert.ok(start >= 0 && start < end && end <= 1.0001, `${a0}=${start} ${a1}=${end}`);
+    assert.equal(Math.floor(start * L.width), L.axisStart);
+    assert.equal(Math.floor(end * L.width), L.axisStart + L.axisSpan);
+  }
 });
 
 test("every lab case lays out soundly at both reference widths", () => {

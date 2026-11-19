@@ -103,6 +103,8 @@ export const Timeline: FC<{ source: Source; moments: Moment[] }> = ({ source, mo
       <div class="rp-base" aria-hidden="true"></div>
       <Drops layout={wide} variant="w" />
       <Drops layout={narrow} variant="n" />
+      {/* 0:00 and the length, placed at the true ends of the time axis by the
+          stylesheet, each beside a fine end mark. */}
       <div class="rp-ends" aria-hidden="true">
         <span>0:00</span>
         <span>{formatTime(wide.duration)}</span>
