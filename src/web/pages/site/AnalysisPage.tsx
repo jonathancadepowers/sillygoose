@@ -107,7 +107,10 @@ const ToolsIcon: FC = () => (
 export const NotFoundPage: FC = () => (
   <SiteLayout title="Not found">
     <article class="analysis">
-      <h1 class="analysis-title">Nothing here.</h1>
+      {/* The title takes its size from .analysis-head, as on a real page. */}
+      <div class="analysis-head">
+        <h1 class="analysis-title">Nothing here.</h1>
+      </div>
     </article>
   </SiteLayout>
 );
