@@ -33,6 +33,10 @@ export const ArgumentItem = z.object({
   ...baseItem,
   name: z.string().describe("The claim, opinion, or prediction, stated in one short sentence."),
 });
+export const TipItem = z.object({
+  ...baseItem,
+  name: z.string().describe("The tip, trick, or piece of guidance, stated as a short imperative sentence."),
+});
 
 export const Extraction = z.object({
   summary: z.string().describe("1-2 sentence neutral summary of what the video is about."),
@@ -46,6 +50,9 @@ export const Extraction = z.object({
   arguments: z
     .array(ArgumentItem)
     .describe("Claims, opinions, and predictions someone could disagree with. Not neutral facts."),
+  tips: z
+    .array(TipItem)
+    .describe("Practical suggestions, tips, tricks, workflows, and guidance the video gives: things a viewer could go and do."),
 });
 
 export type Extraction = z.infer<typeof Extraction>;

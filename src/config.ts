@@ -12,6 +12,10 @@ const schema = z.object({
   LLM_PROVIDER: z.enum(["gemini"]).default("gemini"),
   GEMINI_API_KEY: z.string().min(1),
   GEMINI_MODEL: z.string().default("gemini-3.8-flash"),
+  // Pass 2 can run on a different model than extraction. Empty = same as GEMINI_MODEL.
+  ENRICHMENT_MODEL: z.string().default(""),
+  ENRICHMENT_CONCURRENCY: z.coerce.number().int().positive().default(3),
+  ENTITY_REFRESH_DAYS: z.coerce.number().int().positive().default(30),
 
   // Transcripts
   TRANSCRIPT_PROVIDER: z.enum(["supadata"]).default("supadata"),

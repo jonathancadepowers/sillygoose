@@ -1,6 +1,13 @@
 import type { ZodType } from "zod";
 
-export type LlmUsage = { inputTokens: number; outputTokens: number; totalTokens: number };
+export type LlmUsage = {
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  searchQueries: number; // web searches the model ran (billed separately when grounded)
+};
+
+export type LlmSource = { url: string; title: string | null };
 
 export type StructuredRequest<T> = {
   system: string;
@@ -8,9 +15,18 @@ export type StructuredRequest<T> = {
   schema: ZodType<T>; // validates the parsed output
   jsonSchema: Record<string, unknown>; // sent to the model as the response format
   maxOutputTokens?: number;
+  // When true the model may run web searches and the response carries the
+  // pages it used. Off for extraction (transcript only), on for enrichment.
+  grounding?: boolean;
 };
 
-export type StructuredResponse<T> = { data: T; usage: LlmUsage; model: string; raw: string };
+export type StructuredResponse<T> = {
+  data: T;
+  usage: LlmUsage;
+  model: string;
+  raw: string;
+  sources: LlmSource[]; // empty unless grounding was on
+};
 
 export class LlmError extends Error {
   constructor(

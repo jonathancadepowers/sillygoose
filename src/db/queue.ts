@@ -6,6 +6,11 @@ import { config, isProduction } from "../config.js";
 // It opens its own connections, so it needs the same TLS setting as client.ts.
 let boss: PgBoss | undefined;
 
+export const QUEUES = {
+  analyze: "analyze", // pass 1: transcript + extraction
+  enrich: "enrich", // pass 2: web-grounded links, standing, assessments
+} as const;
+
 export async function getQueue(): Promise<PgBoss> {
   if (!boss) {
     boss = new PgBoss({
@@ -22,18 +27,28 @@ export async function getQueue(): Promise<PgBoss> {
       expireInSeconds: 20 * 60,
       retentionMinutes: 7 * 24 * 60,
     });
+    await boss.createQueue(QUEUES.enrich, {
+      name: QUEUES.enrich,
+      retryLimit: 3,
+      retryDelay: 60,
+      retryBackoff: true,
+      expireInSeconds: 60 * 60, // many grounded calls per analysis
+      retentionMinutes: 7 * 24 * 60,
+    });
   }
   return boss;
 }
 
-export const QUEUES = {
-  analyze: "analyze",
-} as const;
-
 export type AnalyzeJob = { analysisId: string };
+export type EnrichJob = { analysisId: string; force?: boolean };
 
 export async function enqueueAnalysis(analysisId: string): Promise<string | null> {
   const q = await getQueue();
   // singletonKey: one in-flight job per analysis, even if the user double-submits.
   return q.send(QUEUES.analyze, { analysisId } satisfies AnalyzeJob, { singletonKey: analysisId });
+}
+
+export async function enqueueEnrichment(analysisId: string, force = false): Promise<string | null> {
+  const q = await getQueue();
+  return q.send(QUEUES.enrich, { analysisId, force } satisfies EnrichJob, { singletonKey: analysisId });
 }

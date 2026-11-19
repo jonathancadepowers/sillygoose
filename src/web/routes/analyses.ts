@@ -1,8 +1,9 @@
 import { Hono } from "hono";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "../../db/client.js";
-import { analyses, analysisItems, sources } from "../../db/schema.js";
-import { enqueueAnalysis } from "../../db/queue.js";
+import { analyses, analysisItems, sources, type ItemSection } from "../../db/schema.js";
+import { enqueueAnalysis, enqueueEnrichment } from "../../db/queue.js";
+import { loadEntities } from "../../analysis/enrichment/run.js";
 import { config } from "../../config.js";
 import { canonicalUrl, parseYouTubeId } from "../../analysis/youtube.js";
 
@@ -24,7 +25,25 @@ analysesApi.post("/analyze", async (c) => {
 analysesApi.get("/api/analyses/:id", async (c) => {
   const row = await db.query.analyses.findFirst({ where: eq(analyses.id, c.req.param("id")) });
   if (!row) return c.json({ error: "not found" }, 404);
-  return c.json({ id: row.id, status: row.status, error: row.error, model: row.model });
+  return c.json({
+    id: row.id,
+    status: row.status,
+    error: row.error,
+    model: row.model,
+    enrichmentStatus: row.enrichmentStatus,
+    enrichmentError: row.enrichmentError,
+  });
+});
+
+// Re-run pass 2 only (re-check links, standing, assessments). Dev use.
+analysesApi.post("/analyses/:id/enrich", async (c) => {
+  const id = c.req.param("id");
+  const row = await db.query.analyses.findFirst({ where: eq(analyses.id, id) });
+  if (!row) return c.text("not found", 404);
+  if (row.status !== "complete") return c.text("analysis is not complete yet", 409);
+  await db.update(analyses).set({ enrichmentStatus: "pending", enrichmentError: null }).where(eq(analyses.id, id));
+  await enqueueEnrichment(id, true);
+  return c.redirect(`/dev/a/${id}`);
 });
 
 export async function findOrCreateAnalysis(videoId: string, opts: { force?: boolean } = {}): Promise<string> {
@@ -60,5 +79,43 @@ export async function loadAnalysisPage(id: string) {
     where: eq(analysisItems.analysisId, id),
     orderBy: [analysisItems.section, analysisItems.position],
   });
-  return { analysis, source, items };
+  const entityMap = await loadEntities(items.map((i) => i.entityId).filter((id): id is string => !!id));
+  return { analysis, source, items, entityMap };
+}
+
+// One extracted item placed in time: what the timeline needs to plot it.
+export type Moment = { id: string; section: ItemSection; name: string; seconds: number };
+
+// The public page is addressed by the source's short public ID and shows the
+// most recent completed analysis of it (falling back to the latest run of any
+// status, so an in-progress source still has a page).
+export async function loadPublicAnalysis(publicId: string) {
+  const source = await db.query.sources.findFirst({ where: eq(sources.publicId, publicId) });
+  if (!source) return null;
+  const analysis =
+    (await db.query.analyses.findFirst({
+      where: and(eq(analyses.sourceId, source.id), eq(analyses.status, "complete")),
+      orderBy: desc(analyses.createdAt),
+    })) ??
+    (await db.query.analyses.findFirst({ where: eq(analyses.sourceId, source.id), orderBy: desc(analyses.createdAt) })) ??
+    null;
+  // Every extracted item with the moment it comes up in the source, in time
+  // order. The timeline plots these, and the count chips are tallied from the
+  // same rows so the two can never disagree.
+  const moments: Moment[] =
+    analysis?.status === "complete"
+      ? await db
+          .select({
+            id: analysisItems.id,
+            section: analysisItems.section,
+            name: analysisItems.name,
+            seconds: analysisItems.timestampSeconds,
+          })
+          .from(analysisItems)
+          .where(eq(analysisItems.analysisId, analysis.id))
+          .orderBy(analysisItems.timestampSeconds, analysisItems.section, analysisItems.position)
+      : [];
+  const counts: Record<ItemSection, number> = { tool: 0, term: 0, argument: 0, tip: 0 };
+  for (const m of moments) counts[m.section]++;
+  return { source, analysis, counts, moments };
 }

@@ -8,9 +8,11 @@ Rules:
 - Tools: every product, tool, platform, model, library, or company named. Include things mentioned only in passing.
 - Terms: jargon a complete newcomer would not know, defined as this video uses it. Product and company names go in tools, never in terms.
 - Arguments: claims, opinions, and predictions a reasonable person could disagree with. Leave out neutral facts and descriptions. When there are several speakers, name who says it in the speaker field.
+- Tips: practical suggestions, tips, tricks, workflows, settings, and guidance the video gives, things a viewer could act on. Phrase the name as a short imperative ("Use X to do Y"). Advice is a tip; a debatable claim is an argument; when something is both, put it where it fits best and do not duplicate it.
 - Intermediate and novice are two different explanations of the same point. Novice is a re-explanation in plain language with a simple comparison where it helps, not a shorter copy.
 - Be precise and neutral. No marketing language. Do not agree or disagree with the speakers.
 - Transcripts come from automatic captions and may misspell names. Correct obvious misspellings of well-known products and people; otherwise keep the transcript's wording.
+- Write plain prose. No Markdown, LaTeX, or code formatting inside any field.
 - Return only JSON matching the schema.`;
 
 // Caption segments are a few seconds each. Merging them into ~25 second

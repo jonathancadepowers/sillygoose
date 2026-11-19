@@ -4,6 +4,7 @@ import { analyses, analysisItems, sources, transcripts, type AnalysisStatus, typ
 import { getTranscriptProvider, TranscriptError } from "../providers/transcript/index.js";
 import { getLlmProvider, LlmError } from "../providers/llm/index.js";
 import { config } from "../config.js";
+import { enqueueEnrichment } from "../db/queue.js";
 import { Extraction, extractionJsonSchema, type ExtractedItem } from "./schema.js";
 import { EXTRACTION_SYSTEM, extractionUserPrompt, formatTranscript } from "./prompts.js";
 
@@ -74,6 +75,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
       ...toRows(analysisId, "tool", res.data.tools),
       ...toRows(analysisId, "term", res.data.terms),
       ...toRows(analysisId, "argument", res.data.arguments),
+      ...toRows(analysisId, "tip", res.data.tips),
     ];
     await db.transaction(async (tx) => {
       await tx.delete(analysisItems).where(eq(analysisItems.analysisId, analysisId));
@@ -87,10 +89,15 @@ export async function runAnalysis(analysisId: string): Promise<void> {
           rawExtraction: res.data,
           usage: { ...res.usage },
           completedAt: new Date(),
+          enrichmentStatus: "pending",
+          enrichmentError: null,
         })
         .where(eq(analyses.id, analysisId));
     });
     console.log(`[pipeline] ${analysisId} -> complete (${rows.length} items, ${res.usage.totalTokens} tokens)`);
+
+    // Pass 2 runs as its own job so the breakdown is readable right away.
+    await enqueueEnrichment(analysisId);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     const permanent =

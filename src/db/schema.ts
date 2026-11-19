@@ -1,6 +1,7 @@
 import {
   pgTable, text, timestamp, uuid, integer, jsonb, boolean, real, uniqueIndex, index,
 } from "drizzle-orm/pg-core";
+import { newPublicId } from "./publicId.js";
 
 // A "source" is anything we can analyze. YouTube videos are the first kind;
 // podcasts and articles can be added later without changing the tables below.
@@ -8,6 +9,9 @@ export const sources = pgTable(
   "sources",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    // Short ID used in public URLs (/a/:publicId). Provider-neutral on purpose:
+    // the URL does not reveal or depend on where the source came from.
+    publicId: text("public_id").notNull().$defaultFn(newPublicId),
     kind: text("kind").notNull(), // "youtube" | "podcast" | "article" ...
     externalId: text("external_id").notNull(), // YouTube video ID
     url: text("url").notNull(),
@@ -18,7 +22,7 @@ export const sources = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("sources_kind_external_id").on(t.kind, t.externalId)],
+  (t) => [uniqueIndex("sources_kind_external_id").on(t.kind, t.externalId), uniqueIndex("sources_public_id").on(t.publicId)],
 );
 
 export type TranscriptSegment = { start: number; duration: number; text: string };
@@ -62,11 +66,49 @@ export const analyses = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     startedAt: timestamp("started_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
+    // Pass 2 (enrichment) runs as its own job after extraction completes, so
+    // the breakdown is usable before links/standing/assessments arrive.
+    enrichmentStatus: text("enrichment_status").$type<EnrichmentStatus>().notNull().default("pending"),
+    enrichmentError: text("enrichment_error"),
+    enrichmentUsage: jsonb("enrichment_usage").$type<Record<string, number>>().default({}),
+    enrichedAt: timestamp("enriched_at", { withTimezone: true }),
   },
   (t) => [index("analyses_source_id").on(t.sourceId)],
 );
 
-export const ITEM_SECTIONS = ["tool", "term", "argument"] as const;
+export const ENRICHMENT_STATUSES = ["pending", "running", "complete", "failed"] as const;
+export type EnrichmentStatus = (typeof ENRICHMENT_STATUSES)[number];
+
+export type WebSource = { url: string; title: string | null };
+
+// A tool or term as a thing in the world, shared across every analysis that
+// mentions it. Link and standing are looked up once here (with web grounding)
+// and refreshed on a schedule, instead of once per mention.
+export const entities = pgTable(
+  "entities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: text("kind").$type<EntityKind>().notNull(), // "tool" | "term"
+    key: text("key").notNull(), // normalized name, for matching
+    name: text("name").notNull(), // display name, from the first mention
+    link: text("link"), // verified reachable before it is stored
+    linkKind: text("link_kind"), // "official" | "docs" | "reference"
+    standing: text("standing"),
+    standingReason: text("standing_reason"),
+    sources: jsonb("sources").$type<WebSource[]>().default([]),
+    enrichmentModel: text("enrichment_model"),
+    enrichedAt: timestamp("enriched_at", { withTimezone: true }),
+    enrichmentError: text("enrichment_error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("entities_kind_key").on(t.kind, t.key)],
+);
+
+export const ENTITY_KINDS = ["tool", "term"] as const;
+export type EntityKind = (typeof ENTITY_KINDS)[number];
+
+export const ITEM_SECTIONS = ["tool", "term", "argument", "tip"] as const;
 export type ItemSection = (typeof ITEM_SECTIONS)[number];
 
 // One row per extracted item, across all analyses. This is the table that
@@ -86,16 +128,18 @@ export const analysisItems = pgTable(
     example: text("example").notNull(),
     exampleFromVideo: boolean("example_from_video").notNull().default(false),
     speaker: text("speaker"),
-    // What the model added from outside knowledge (pass 2, enrichment). Null until enriched.
-    link: text("link"),
-    standing: text("standing"),
-    standingReason: text("standing_reason"),
+    // Pass 2 (enrichment). Tools and terms point at a shared entity, which
+    // carries link and standing. Arguments and tips get a per-item assessment,
+    // since a claim is judged in the context of the video that made it.
+    entityId: uuid("entity_id").references(() => entities.id, { onDelete: "set null" }),
     assessmentVerdict: text("assessment_verdict"),
     assessment: text("assessment"),
+    assessmentSources: jsonb("assessment_sources").$type<WebSource[]>().default([]),
     enrichedAt: timestamp("enriched_at", { withTimezone: true }),
   },
   (t) => [
     index("analysis_items_analysis_id").on(t.analysisId),
     index("analysis_items_section_name").on(t.section, t.name),
+    index("analysis_items_entity_id").on(t.entityId),
   ],
 );

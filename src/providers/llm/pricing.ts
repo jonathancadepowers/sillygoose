@@ -1,0 +1,38 @@
+import type { LlmUsage } from "./types.js";
+
+// USD per 1M tokens. Keep in sync with the provider's price list; unknown
+// models yield null so the UI can say "unknown" rather than guess.
+// Gemini list prices as of 2026-11 (standard tier, prompts under 200k tokens).
+// Google has announced these double on 2027-01-01.
+const PRICES: Record<string, { input: number; output: number }> = {
+  "gemini-3.8-flash": { input: 0.75, output: 3.75 },
+  "gemini-3.8-flash-lite": { input: 0.2, output: 1.0 },
+};
+
+// Grounding with Google Search on Gemini 3+: $14 per 1,000 search queries
+// after 5,000 free per month. We show list price and ignore the allowance.
+const SEARCH_QUERY_USD = 14 / 1000;
+
+export function estimateCostUsd(
+  model: string | null | undefined,
+  usage: Partial<LlmUsage> | null | undefined,
+): number | null {
+  if (!model || !usage) return null;
+  const p = PRICES[model];
+  if (!p || usage.inputTokens == null || usage.outputTokens == null) return null;
+  const tokens = (usage.inputTokens * p.input + usage.outputTokens * p.output) / 1_000_000;
+  return tokens + (usage.searchQueries ?? 0) * SEARCH_QUERY_USD;
+}
+
+export function formatUsd(n: number): string {
+  return n < 0.01 ? `$${n.toFixed(4)}` : `$${n.toFixed(3)}`;
+}
+
+export function addUsage(a: Partial<LlmUsage>, b: Partial<LlmUsage>): LlmUsage {
+  return {
+    inputTokens: (a.inputTokens ?? 0) + (b.inputTokens ?? 0),
+    outputTokens: (a.outputTokens ?? 0) + (b.outputTokens ?? 0),
+    totalTokens: (a.totalTokens ?? 0) + (b.totalTokens ?? 0),
+    searchQueries: (a.searchQueries ?? 0) + (b.searchQueries ?? 0),
+  };
+}
