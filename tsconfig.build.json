@@ -12,6 +12,7 @@
   ],
   "exclude": [
     "src/client/**/*",
-    "src/**/*.test.ts"
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx"
   ]
 }

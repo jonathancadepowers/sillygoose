@@ -117,14 +117,15 @@
   pointer-events: none;
   animation: rp-fade-in 0.9s ease 0.5s backwards;
 }
+/* Each mark sits on a division of the ruler and covers it. */
 .rp::before { left: calc(100% * var(--_a0)); }
-.rp::after { left: calc(100% * var(--_a1) - 1px); }
+.rp::after { left: calc(100% * var(--_a1)); }
 
 /* ---- end labels and the revealed caption --------------------------------- */
 .rp-ends {
   position: absolute;
-  left: calc(100% * var(--_a0) + 5px); /* 4px clear of the 1px end mark */
-  right: calc(100% * (1 - var(--_a1)) + 5px);
+  left: calc(100% * var(--_a0) + 5px); /* 4px clear of the 1px end mark on each side */
+  right: calc(100% * (1 - var(--_a1)) + 4px);
   top: calc(var(--_rise) + 12px);
   display: flex;
   justify-content: space-between;
@@ -216,29 +217,43 @@
   z-index: 99999;
   box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink);
 }
-.rp[data-on] .rp-item:not([data-on]) .rp-ring,
-.rp[data-kind="tool"]:not([data-on]) .rp-item:not(.rp-tool) .rp-ring,
-.rp[data-kind="term"]:not([data-on]) .rp-item:not(.rp-term) .rp-ring,
-.rp[data-kind="argument"]:not([data-on]) .rp-item:not(.rp-argument) .rp-ring,
-.rp[data-kind="tip"]:not([data-on]) .rp-item:not(.rp-tip) .rp-ring { opacity: 0.2; }
+/* Everything but the lit ring, or the isolated kind, recedes. A ring with
+   keyboard focus never does: its focus indicator must stay at full strength. */
+.rp[data-on] .rp-item:not([data-on]) .rp-ring:not(:focus-visible),
+.rp[data-kind="tool"]:not([data-on]) .rp-item:not(.rp-tool) .rp-ring:not(:focus-visible),
+.rp[data-kind="term"]:not([data-on]) .rp-item:not(.rp-term) .rp-ring:not(:focus-visible),
+.rp[data-kind="argument"]:not([data-on]) .rp-item:not(.rp-argument) .rp-ring:not(:focus-visible),
+.rp[data-kind="tip"]:not([data-on]) .rp-item:not(.rp-tip) .rp-ring:not(:focus-visible) { opacity: 0.2; }
 
+/* One caption at a time. The lit item shows its caption; a focused ring shows
+   its own only while nothing else is lit (the script lights the focused ring
+   itself, so this second rule matters mainly without script). */
 .rp-item[data-on] .rp-cap, .rp-item[data-on] .rp-stem,
-.rp-ring:focus-visible ~ .rp-cap, .rp-ring:focus-visible ~ .rp-stem,
+.rp:not([data-on]) .rp-ring:focus-visible ~ .rp-cap, .rp:not([data-on]) .rp-ring:focus-visible ~ .rp-stem,
 .rp:not(.rp-js) .rp-ring:hover ~ .rp-cap, .rp:not(.rp-js) .rp-ring:hover ~ .rp-stem { opacity: 1; }
 .rp-item[data-on] .rp-cap-in { pointer-events: auto; cursor: pointer; }
 .rp[data-on] { cursor: pointer; }
 .rp[data-on] .rp-ends,
 .rp:has(.rp-ring:focus-visible) .rp-ends,
 .rp:not(.rp-js):has(.rp-ring:hover) .rp-ends { opacity: 0; }
+/* After Escape the focused ring keeps its focus ring, its caption is put
+   away, and the end labels come back. */
+.rp[data-quiet] .rp-ring:focus-visible ~ .rp-cap, .rp[data-quiet] .rp-ring:focus-visible ~ .rp-stem { opacity: 0; }
+.rp[data-quiet]:has(.rp-ring:focus-visible) .rp-ends { opacity: 1; }
 
-/* the count chips above are the legend */
-.chips .chip[data-kind] { cursor: pointer; transition: box-shadow 0.18s ease; }
+/* The count chips above are the legend. The script marks the chips whose kind
+   appears on this timeline (.chip-legend) and puts a real button inside each,
+   so they can be reached and pressed from the keyboard. The button takes on
+   the chip's own type; the chip keeps its shape and shows the focus ring. */
+.chips .chip-legend { cursor: pointer; transition: box-shadow 0.18s ease; }
+.chip-btn { all: unset; cursor: pointer; }
+.chips .chip-legend:has(.chip-btn:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
 .chips[data-rp-kind="tool"] .chip[data-kind="tool"],
 .chips[data-rp-kind="term"] .chip[data-kind="term"],
 .chips[data-rp-kind="argument"] .chip[data-kind="argument"],
 .chips[data-rp-kind="tip"] .chip[data-kind="tip"],
 .chips .chip[data-rp-lock] { box-shadow: inset 0 0 0 1.5px var(--ink); }
-@media (hover: hover) { .chips .chip[data-kind]:hover { box-shadow: inset 0 0 0 1.5px var(--ink); } }
+@media (hover: hover) { .chips .chip-legend:hover { box-shadow: inset 0 0 0 1.5px var(--ink); } }
 
 /* ---- a nest too tall to draw: the rest fold into a count at its heart ----- */
 .rp-more {
@@ -273,7 +288,44 @@
   .rp-fold-n[data-on] .rp-ring:not(:focus-visible) { box-shadow: none; }
 }
 
+/* ---- a way past ------------------------------------------------------------
+   Every ring is a link, so the strip is many tab stops. The first one is this
+   link, shown only while it has keyboard focus, which jumps to the end. */
+.rp-skip {
+  position: absolute;
+  z-index: 100004;
+  left: 0;
+  top: -19px;
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  line-height: 16px;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--paper);
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+}
+.rp-skip:focus-visible { opacity: 1; pointer-events: auto; outline: 2px solid var(--ink); outline-offset: 2px; }
+.rp-end:focus { outline: none; }
+
 /* ---- motion -------------------------------------------------------------- */
+/* The entrance waits for the client script. At widths other than the two
+   reference columns that script refits the strip (unit, heights, positions),
+   and doing so mid-entrance made rings jump. So while <html> has "js" (set by
+   an inline script before first paint) and this strip has not been fitted yet
+   (.rp-js), every entrance animation is held on its first frame. "js-late" is
+   set after four seconds and releases the hold if the script never arrived.
+   Without JavaScript neither class exists and nothing is held. */
+.js:not(.js-late) .rp:not(.rp-js),
+.js:not(.js-late) .rp:not(.rp-js)::before,
+.js:not(.js-late) .rp:not(.rp-js)::after,
+.js:not(.js-late) .rp:not(.rp-js) *,
+.js:not(.js-late) .rp:not(.rp-js) *::before,
+.js:not(.js-late) .rp:not(.rp-js) *::after { animation-play-state: paused; }
+
 @keyframes rp-ring-in {
   from { opacity: 0; transform: scale(0.14); }
   16% { opacity: 1; }

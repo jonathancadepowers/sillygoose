@@ -239,6 +239,59 @@ export function layoutTimeline(
   };
 }
 
+// --- pointing -----------------------------------------------------------------
+
+// How strongly the "+N" at the heart of a folded nest claims the pointer. It
+// must lose to any ring whose stroke the pointer is on (those score under 4)
+// and win in the clear space around its label inside the innermost ring (which
+// scores 5 there). At 0 it swallowed the innermost rings entirely.
+const FOLD_SCORE = 4;
+
+// Which ring a point selects: the one whose stroke is nearest, within `reach`
+// px. A ring is always the nearest thing to any point on its own stroke,
+// however many others cross it, so every drawn ring can be reached.
+//
+//   x      px from the column's left edge
+//   y      px above the waterline (negative below it)
+//   scale  the real column width over layout.width (1 once refitted)
+//   shownFold(moment)  which folded item that nest's "+N" is currently showing
+//
+// Returns the ring's index, -1 when nothing is within reach, or undefined when
+// the point is below the waterline (the caller keeps its current selection).
+export function pickRing(
+  L: Layout,
+  x: number,
+  y: number,
+  scale: number,
+  reach: number,
+  shownFold: (moment: number) => number | undefined = () => undefined,
+): number | undefined {
+  if (y < -3) return undefined;
+  const half = L.stroke / 2;
+  let best = -1;
+  let bestD = reach;
+  for (let i = 0; i < L.rings.length; i++) {
+    const r = L.rings[i]!;
+    const dx = x - r.x * scale;
+    let d: number;
+    if (r.folded) {
+      d = Math.abs(dx) <= 12 && y <= 17 ? FOLD_SCORE : Infinity;
+      const shown = shownFold(r.moment);
+      if (d !== Infinity && shown !== undefined && shown !== i) d = Infinity;
+    } else {
+      const rho = r.r - half; // the middle of the stroke
+      const h = Math.hypot(dx, Math.max(y, 0));
+      d = Math.abs(h - rho);
+      if (r.k === 0 && h < rho) d = Math.min(d, 5); // anywhere inside the innermost ring counts as on it
+    }
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
 // --- how a layout is written into the markup ---------------------------------
 //
 // Each ring's centre is written as a fraction of the column and its radius in

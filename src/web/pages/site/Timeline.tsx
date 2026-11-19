@@ -61,6 +61,11 @@ export const Timeline: FC<{ source: Source; moments: Moment[] }> = ({ source, mo
   const narrow = layoutTimeline(items, source.durationSeconds, NARROW);
   const n = wide.rings.length;
   if (n === 0) return null;
+  // Ids for this strip's hidden note and its end, unique when a page holds several.
+  const uid = wide.rings[0]!.id;
+  const noteId = `rp-note-${uid}`;
+  const endId = `rp-end-${uid}`;
+  const noun = source.kind === "youtube" ? "video" : "source";
 
   return (
     <div
@@ -70,6 +75,10 @@ export const Timeline: FC<{ source: Source; moments: Moment[] }> = ({ source, mo
       data-duration={wide.duration}
       style={cssText(rootVars(wide, narrow))}
     >
+      {/* One link per item is many tab stops, so the first is a way past them. */}
+      <a class="rp-skip" href={`#${endId}`}>
+        Skip the timeline
+      </a>
       <ol class="rp-list">
         {wide.rings.map((r, i) => {
           const m = narrow.rings[i]!;
@@ -86,7 +95,8 @@ export const Timeline: FC<{ source: Source; moments: Moment[] }> = ({ source, mo
                 href={momentUrl(source, r.t)}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`${kind}: ${r.name} at ${r.time}`}
+                aria-label={`${kind} at ${r.time}: ${r.name}`}
+                aria-describedby={noteId}
               ></a>
               <i class="rp-stem" aria-hidden="true"></i>
               <span class="rp-cap" aria-hidden="true">
@@ -100,6 +110,9 @@ export const Timeline: FC<{ source: Source; moments: Moment[] }> = ({ source, mo
           );
         })}
       </ol>
+      <span class="sr-only" id={noteId}>
+        Opens the {noun} at this moment in a new tab.
+      </span>
       <div class="rp-base" aria-hidden="true"></div>
       <Drops layout={wide} variant="w" />
       <Drops layout={narrow} variant="n" />
@@ -109,6 +122,7 @@ export const Timeline: FC<{ source: Source; moments: Moment[] }> = ({ source, mo
         <span>0:00</span>
         <span>{formatTime(wide.duration)}</span>
       </div>
+      <span class="rp-end" id={endId} tabindex={-1}></span>
     </div>
   );
 };

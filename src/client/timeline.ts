@@ -2,8 +2,9 @@
 // real link at the right place, so this only adds behaviour:
 //   - pointing: the ring nearest the pointer lights up and shows its caption
 //   - touch: a first tap reveals, a second tap (or a tap on the caption) opens
-//   - keyboard: arrow keys, Home and End step through the rings
-//   - the count chips above act as the legend: point at one to isolate a kind
+//   - keyboard: arrow keys, Home and End step through the rings; Escape puts
+//     the caption away without losing your place
+//   - the count chips above become the legend: buttons that isolate a kind
 //   - an exact refit when the column is not one of the two reference widths
 import {
   cssText,
@@ -11,6 +12,7 @@ import {
   NARROW,
   NARROW_QUERY,
   nestVars,
+  pickRing,
   ringVars,
   rootVars,
   WIDE,
@@ -41,7 +43,6 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
   let downAt = -1e9;
   let kindLock: string | null = null;
   let redirecting = false;
-  root.classList.add("rp-js");
 
   function setActive(i: number): void {
     if (i === active) return;
@@ -57,44 +58,20 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
     }
   }
 
-  // The ring nearest a point, measured to the stroke itself: a ring is always
-  // the closest thing to any point on it, however many others cross it.
-  // Returns undefined when the point is below the waterline (keep the selection).
+  // The ring nearest a point on screen (see pickRing). Returns undefined when
+  // the point is below the waterline, which keeps the current selection.
   function pick(clientX: number, clientY: number, reach: number): number | undefined {
     const L = layout();
     const box = root.getBoundingClientRect();
-    const px = clientX - box.left;
-    const py = L.rise - (clientY - box.top);
-    if (py < -3) return undefined;
-    const scale = box.width / L.width;
-    const half = L.stroke / 2;
-    let best = -1;
-    let bestD = reach;
-    for (let i = 0; i < L.rings.length; i++) {
-      const r = L.rings[i]!;
-      const dx = px - r.x * scale;
-      let d: number;
-      if (r.folded) {
-        d = Math.abs(dx) <= 12 && py <= 17 ? 0 : Infinity;
-        if (d === 0 && foldAt.has(r.moment) && foldAt.get(r.moment) !== i) d = Infinity;
-      } else {
-        const rho = r.r - half;
-        const h = Math.hypot(dx, Math.max(py, 0));
-        d = Math.abs(h - rho);
-        if (r.k === 0 && h < rho) d = Math.min(d, 5); // anywhere inside the innermost ring counts as on it
-      }
-      if (d < bestD) {
-        bestD = d;
-        best = i;
-      }
-    }
-    return best;
+    return pickRing(L, clientX - box.left, L.rise - (clientY - box.top), box.width / L.width, reach, (m) => foldAt.get(m));
   }
 
   const focusedRing = (): number => {
     const el = document.activeElement;
     return el instanceof HTMLAnchorElement ? rings.indexOf(el) : -1;
   };
+  // "Quiet": the reader pressed Escape, so the focused ring keeps focus but its caption is put away.
+  const quiet = (): boolean => root.hasAttribute("data-quiet");
 
   root.addEventListener("pointermove", (e) => {
     lastPointer = e.pointerType || "mouse";
@@ -105,7 +82,7 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
   root.addEventListener("pointerleave", (e) => {
     if ((e.pointerType || "mouse") === "touch") return;
     const f = focusedRing();
-    setActive(f >= 0 && rings[f]!.matches(":focus-visible") ? f : -1);
+    setActive(f >= 0 && !quiet() && rings[f]!.matches(":focus-visible") ? f : -1);
   });
   root.addEventListener("pointerdown", (e) => {
     lastPointer = e.pointerType || "mouse";
@@ -156,10 +133,14 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
   });
 
   root.addEventListener("focusin", (e) => {
+    root.removeAttribute("data-quiet");
     const i = e.target instanceof HTMLAnchorElement ? rings.indexOf(e.target) : -1;
     if (i >= 0 && rings[i]!.matches(":focus-visible")) setActive(i);
   });
-  root.addEventListener("focusout", () => setActive(-1));
+  root.addEventListener("focusout", () => {
+    root.removeAttribute("data-quiet");
+    setActive(-1);
+  });
   root.addEventListener("keydown", (e) => {
     const i = focusedRing();
     if (i < 0) return;
@@ -169,7 +150,10 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
     else if (e.key === "Home") j = 0;
     else if (e.key === "End") j = rings.length - 1;
     else if (e.key === "Escape") {
-      rings[i]!.blur();
+      // Put the caption away but keep focus where it is. Blurring instead
+      // would send the next Tab back to the top of the page.
+      setActive(-1);
+      root.setAttribute("data-quiet", "");
       return;
     }
     if (j >= 0 && j !== i) {
@@ -178,14 +162,30 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
     }
   });
 
-  // The count chips above are the legend: point at one and its kind stays lit.
+  // The count chips above are the legend: point at one, or focus it, and its
+  // kind stays lit; press it to hold that. Only chips for kinds that actually
+  // appear on this timeline are wired up. Each gets a real button inside it so
+  // the legend can be reached and operated from the keyboard and its held
+  // state is announced. Without this script the chips stay plain labels.
   if (chips) {
-    const kindChips = Array.from(chips.querySelectorAll<HTMLElement>("[data-kind]"));
+    const present = new Set(items.map((li) => li.dataset.kind));
+    const kindChips = Array.from(chips.querySelectorAll<HTMLElement>("[data-kind]")).filter((c) => present.has(c.dataset.kind));
     const show = (kind: string | null) => {
       if (kind) root.setAttribute("data-kind", kind);
       else root.removeAttribute("data-kind");
     };
-    for (const chip of kindChips) {
+    const buttons = kindChips.map((chip) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "chip-btn";
+      button.setAttribute("aria-pressed", "false");
+      button.setAttribute("aria-label", `${(chip.textContent ?? "").trim()}: show only these on the timeline`);
+      button.append(...Array.from(chip.childNodes));
+      chip.append(button);
+      chip.classList.add("chip-legend");
+      return button;
+    });
+    kindChips.forEach((chip, n) => {
       const kind = chip.dataset.kind ?? "";
       chip.addEventListener("pointerenter", (e) => {
         if (e.pointerType !== "touch") show(kind);
@@ -193,12 +193,21 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
       chip.addEventListener("pointerleave", (e) => {
         if (e.pointerType !== "touch") show(kindLock);
       });
+      buttons[n]!.addEventListener("focus", () => {
+        if (buttons[n]!.matches(":focus-visible")) show(kind);
+      });
+      buttons[n]!.addEventListener("blur", () => show(kindLock));
+      // The button's click bubbles here, so this covers mouse, touch, Enter and Space.
       chip.addEventListener("click", () => {
         kindLock = kindLock === kind ? null : kind;
-        for (const c of kindChips) c.toggleAttribute("data-rp-lock", c.dataset.kind === kindLock);
+        kindChips.forEach((c, m) => {
+          const held = c.dataset.kind === kindLock;
+          c.toggleAttribute("data-rp-lock", held);
+          buttons[m]!.setAttribute("aria-pressed", String(held));
+        });
         show(kindLock);
       });
-    }
+    });
   }
 
   // The markup is pixel-exact at the two reference widths and sound at any
@@ -238,6 +247,13 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
     }
     foldAt.clear();
   }
+
+  // Fit the strip to the real column first, then let the entrance begin: the
+  // stylesheet holds every entrance animation until .rp-js is set, so rings
+  // never change size or place while they are appearing.
+  refit();
+  root.classList.add("rp-js");
+
   if (typeof ResizeObserver === "function") {
     let raf = 0;
     new ResizeObserver(() => {
@@ -245,4 +261,8 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
       raf = requestAnimationFrame(refit);
     }).observe(root);
   }
+  // Crossing the phone breakpoint swaps every ring's entrance delay. Rings
+  // that had already appeared would vanish and replay, so the entrance simply
+  // ends there.
+  mq.addEventListener?.("change", () => root.classList.add("rp-still"));
 }

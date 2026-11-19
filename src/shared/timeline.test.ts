@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatTime, frac, layoutTimeline, NARROW, rootVars, WIDE, type Layout, type TimelineItem } from "./timeline.js";
+import { formatTime, frac, layoutTimeline, NARROW, pickRing, rootVars, WIDE, type Layout, type TimelineItem } from "./timeline.js";
 import { denseCase as denseFixture, TIMELINE_CASES } from "./timeline.fixtures.js";
 
 const denseCase = () => {
@@ -165,6 +165,66 @@ test("the axis ends are written into the markup as fractions inside the column",
     assert.equal(Math.floor(start * L.width), L.axisStart);
     assert.equal(Math.floor(end * L.width), L.axisStart + L.axisSpan);
   }
+});
+
+// Points along the middle of a ring's stroke, from near one foot to near the other.
+function strokePoints(L: Layout, i: number, count = 19): [x: number, y: number][] {
+  const r = L.rings[i]!;
+  const rho = r.r - L.stroke / 2;
+  return Array.from({ length: count }, (_, k) => {
+    const angle = ((8 + (164 * k) / (count - 1)) * Math.PI) / 180;
+    return [r.x + rho * Math.cos(angle), rho * Math.sin(angle)] as [number, number];
+  });
+}
+
+test("every drawn ring can be pointed at somewhere along its stroke", () => {
+  const cases: [string, TimelineItem[], number | null][] = [["hero", hero, 1634], ...TIMELINE_CASES().map((c) => [c.key, c.items, c.durationSeconds] as [string, TimelineItem[], number | null])];
+  for (const [name, items, duration] of cases) {
+    for (const opts of [WIDE, NARROW]) {
+      const L = layoutTimeline(items, duration, opts);
+      L.rings.forEach((r, i) => {
+        if (r.folded) return;
+        const hits = strokePoints(L, i).filter(([x, y]) => pickRing(L, x, y, 1, 14) === i).length;
+        assert.ok(hits > 0, `${name} at ${opts.width}px: ring ${i} (${r.id}, r=${r.r}) is never selected on its own stroke`);
+      });
+    }
+  }
+});
+
+test("the +N of a folded nest does not swallow the rings around it", () => {
+  const pile = TIMELINE_CASES().find((c) => c.key === "pile")!;
+  for (const opts of [WIDE, NARROW]) {
+    const L = layoutTimeline(pile.items, pile.durationSeconds, opts);
+    const nest = L.moments.findIndex((m) => m.folded > 0);
+    assert.ok(nest >= 0, "the pile case folds");
+    const drawn = L.rings.map((r, i) => ({ r, i })).filter(({ r }) => r.moment === nest && !r.folded);
+    // The innermost ring was the one swallowed: on a phone it could not be selected at all.
+    const inner = drawn.find(({ r }) => r.k === 0)!;
+    const innerHits = strokePoints(L, inner.i).filter(([x, y]) => pickRing(L, x, y, 1, 14) === inner.i).length;
+    assert.ok(innerHits >= 15, `innermost ring selected at ${innerHits} of 19 stroke points at ${opts.width}px`);
+    for (const { i } of drawn) {
+      const hits = strokePoints(L, i).filter(([x, y]) => pickRing(L, x, y, 1, 14) === i).length;
+      assert.ok(hits >= 15, `ring ${i} selected at ${hits} of 19 stroke points at ${opts.width}px`);
+    }
+    // The +N itself is still reachable: at the heart of the nest, just above the waterline.
+    const cx = L.moments[nest]!.x;
+    const atHeart = pickRing(L, cx, 6, 1, 14);
+    assert.ok(atHeart !== undefined && atHeart >= 0 && L.rings[atHeart]!.folded, "the heart of the nest selects a folded item");
+    // And it shows whichever folded item it has been stepped to.
+    const folded = L.rings.map((r, i) => (r.folded && r.moment === nest ? i : -1)).filter((i) => i >= 0);
+    assert.equal(pickRing(L, cx, 6, 1, 14, () => folded[3]), folded[3]);
+  }
+});
+
+test("pointing away from every ring, or below the waterline", () => {
+  const L = layoutTimeline(hero, 1634, WIDE);
+  assert.equal(pickRing(L, 500, -10, 1, 14), undefined, "below the waterline keeps the current selection");
+  const gap = (L.rings[14]!.x + L.rings[15]!.x) / 2; // the long empty stretch after the tip at 6:05
+  assert.equal(pickRing(L, 560, 60, 1, 14), -1, "far above everything selects nothing");
+  assert.ok(Number.isFinite(gap));
+  // Inside a lone ring's dome, away from its stroke, still selects that ring.
+  const lone = L.rings.findIndex((r, i) => L.moments[r.moment]!.count === 1 && L.rings.every((o, j) => j === i || Math.abs(o.x - r.x) > o.r + r.r));
+  if (lone >= 0) assert.equal(pickRing(L, L.rings[lone]!.x, 8, 1, 14), lone);
 });
 
 test("every lab case lays out soundly at both reference widths", () => {
