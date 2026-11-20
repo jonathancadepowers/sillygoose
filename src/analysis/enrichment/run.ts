@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../../db/client.js";
-import { analyses, analysisItems, entities, sources, type EntityKind, type WebSource } from "../../db/schema.js";
+import { analyses, analysisItems, entities, sources, type EntityKind, type SummaryMention, type WebSource } from "../../db/schema.js";
 import { getEnrichmentProvider, LlmError, type LlmProvider, type LlmUsage } from "../../providers/llm/index.js";
 import { addUsage } from "../../providers/llm/pricing.js";
 import { config } from "../../config.js";
@@ -19,9 +19,10 @@ import { ARGUMENT_SYSTEM, assessmentUserPrompt, ENTITY_SYSTEM, entityUserPrompt,
 type Item = typeof analysisItems.$inferSelect;
 type Entity = typeof entities.$inferSelect;
 
-// Pass 2. Tools and terms are enriched once per entity (shared across every
-// video that mentions them, refreshed after ENTITY_REFRESH_DAYS). Arguments
-// and tips are assessed per item, in the context of their video.
+// Pass 2. Tools and terms, and the names the summary mentions, each get a
+// link, looked up once per entity (shared across every video that mentions
+// it, refreshed after ENTITY_REFRESH_DAYS). Arguments and tips are assessed
+// per item, in the context of their video.
 // Per-item failures are logged and skipped; the job as a whole only fails if
 // nothing could be done.
 export async function runEnrichment(analysisId: string, opts: { force?: boolean } = {}): Promise<void> {
@@ -52,15 +53,26 @@ export async function runEnrichment(analysisId: string, opts: { force?: boolean 
 
   // 2. Enrich stale entities, one call each, with a small concurrency cap.
   const staleMs = config.ENTITY_REFRESH_DAYS * 24 * 3600 * 1000;
-  const toEnrich = new Map<string, { entity: Entity; item: Item }>();
-  for (const it of entityItems) {
-    const ent = entityByItem.get(it.id)!;
+  const toEnrich = new Map<string, { entity: Entity; context: string }>();
+  const consider = (ent: Entity, context: string) => {
     const stale = !ent.enrichedAt || Date.now() - ent.enrichedAt.getTime() > staleMs;
-    if ((stale || opts.force) && !toEnrich.has(ent.id)) toEnrich.set(ent.id, { entity: ent, item: it });
+    if ((stale || opts.force) && !toEnrich.has(ent.id)) toEnrich.set(ent.id, { entity: ent, context });
+  };
+  for (const it of entityItems) consider(entityByItem.get(it.id)!, it.novice);
+
+  // The people, organizations and products the summary names get a link the
+  // same way. A company or product shares its entity with the Tools section.
+  const mentions: SummaryMention[] = [];
+  for (const m of analysis.summaryMentions ?? []) {
+    const ent = await findOrCreateEntity(m.kind === "person" ? "person" : "tool", m.text);
+    mentions.push({ ...m, entityId: ent.id });
+    consider(ent, analysis.summary ?? m.text);
   }
-  await mapLimit([...toEnrich.values()], config.ENRICHMENT_CONCURRENCY, async ({ entity, item }) => {
+  if (mentions.length) await db.update(analyses).set({ summaryMentions: mentions }).where(eq(analyses.id, analysisId));
+
+  await mapLimit([...toEnrich.values()], config.ENRICHMENT_CONCURRENCY, async ({ entity, context }) => {
     try {
-      usage = addUsage(usage, await enrichEntity(llm, entity, item, ctx.videoTitle));
+      usage = addUsage(usage, await enrichEntity(llm, entity, context, ctx.videoTitle));
       done++;
     } catch (err) {
       failures++;
@@ -98,10 +110,10 @@ export async function runEnrichment(analysisId: string, opts: { force?: boolean 
   if (failed) throw new Error(`enrichment: all ${total} lookups failed`); // retryable
 }
 
-async function enrichEntity(llm: LlmProvider, entity: Entity, item: Item, videoTitle: string | null): Promise<LlmUsage> {
+async function enrichEntity(llm: LlmProvider, entity: Entity, context: string, videoTitle: string | null): Promise<LlmUsage> {
   const res = await llm.generateStructured({
     system: ENTITY_SYSTEM,
-    user: entityUserPrompt({ kind: entity.kind, name: entity.name, context: item.intermediate, videoTitle }),
+    user: entityUserPrompt({ kind: entity.kind, name: entity.name, context, videoTitle }),
     schema: EntityEnrichment,
     jsonSchema: entityEnrichmentJsonSchema,
     grounding: true,
@@ -113,10 +125,6 @@ async function enrichEntity(llm: LlmProvider, entity: Entity, item: Item, videoT
     .update(entities)
     .set({
       link,
-      linkKind: link ? res.data.link_kind : null,
-      standing: res.data.standing,
-      standingReason: res.data.standing_reason,
-      name: res.data.canonical_name || entity.name,
       sources,
       enrichmentModel: res.model,
       enrichedAt: new Date(),
@@ -147,7 +155,7 @@ async function acceptLink(proposed: string | null, sources: WebSource[]): Promis
 
 async function assessItem(llm: LlmProvider, it: Item, ctx: { videoTitle: string | null; channel: string | null }): Promise<LlmUsage> {
   const isArg = it.section === "argument";
-  const user = assessmentUserPrompt({ section: isArg ? "argument" : "tip", name: it.name, intermediate: it.intermediate, example: it.exampleFromVideo ? it.example : null, speaker: it.speaker, ...ctx });
+  const user = assessmentUserPrompt({ section: isArg ? "argument" : "tip", name: it.name, explanation: it.novice, context: it.context, ...ctx });
   const common = { user, grounding: true, maxOutputTokens: 4096 };
   const res = isArg
     ? await llm.generateStructured({ ...common, system: ARGUMENT_SYSTEM, schema: ArgumentAssessment, jsonSchema: argumentAssessmentJsonSchema })
@@ -157,7 +165,6 @@ async function assessItem(llm: LlmProvider, it: Item, ctx: { videoTitle: string 
     .set({
       assessmentVerdict: res.data.verdict,
       assessment: res.data.assessment,
-      assessmentSources: await resolveSources(res.sources),
       enrichedAt: new Date(),
     })
     .where(eq(analysisItems.id, it.id));

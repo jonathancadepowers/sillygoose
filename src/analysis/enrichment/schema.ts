@@ -1,25 +1,16 @@
 import { z } from "zod";
 
 // Pass 2 (enrichment) outputs. These calls run with web grounding on, so the
-// model may use current information. Links it proposes are verified by us
-// before being stored.
-
-export const TOOL_STANDINGS = ["active", "renamed", "superseded", "deprecated", "discontinued", "acquired", "unknown"] as const;
-export const TERM_STANDINGS = ["current", "evolving", "outdated", "unknown"] as const;
+// model may use current information. They ask only for what the analysis page
+// shows: a link for a tool, term or person, and a verdict with its reasoning
+// for a take or tip. Links the model proposes are verified by us before being
+// stored.
 
 export const EntityEnrichment = z.object({
   link: z
     .string()
     .nullable()
-    .describe("Full URL of the official site, or official docs, or a canonical reference page (e.g. Wikipedia) for this item. Only a URL that appeared in your search results. null if none."),
-  link_kind: z.enum(["official", "docs", "reference"]).nullable().describe("What kind of page the link is. null when link is null."),
-  standing: z
-    .enum([...TOOL_STANDINGS, ...TERM_STANDINGS])
-    .describe("Tools: active|renamed|superseded|deprecated|discontinued|acquired|unknown. Terms: current|evolving|outdated|unknown."),
-  standing_reason: z
-    .string()
-    .describe("1-2 sentences on the current state as of today: what it is now, renames, who owns it, what replaced it. Plain prose, no markdown."),
-  canonical_name: z.string().describe("The name as its maker spells it today, e.g. 'Claude Code', 'PostgreSQL'."),
+    .describe("Full URL of the best page for this item: the official site, or official docs, or a canonical reference page (e.g. Wikipedia). Only a URL that appeared in your search results. null if none."),
 });
 export type EntityEnrichment = z.infer<typeof EntityEnrichment>;
 

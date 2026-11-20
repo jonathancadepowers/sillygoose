@@ -1,30 +1,58 @@
 import { Hono } from "hono";
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { db } from "../../db/client.js";
-import { analyses, analysisItems, sources, type ItemSection } from "../../db/schema.js";
+import { analyses, analysisItems, entities, sources, transcripts, type ItemSection } from "../../db/schema.js";
 import { enqueueAnalysis, enqueueEnrichment } from "../../db/queue.js";
-import { loadEntities } from "../../analysis/enrichment/run.js";
 import { config } from "../../config.js";
 import { canonicalUrl, parseYouTubeId } from "../../analysis/youtube.js";
+import { estimateCostUsd } from "../../providers/llm/pricing.js";
 
 export const analysesApi = new Hono();
 
 // Find-or-create a source and a usable analysis for it, then redirect to its page.
 // A completed analysis for the same video is reused; a running one is joined.
+// The homepage asks for JSON instead: it stays where it is, follows the work
+// through /api/analyses/:id, and goes to the page itself once it is ready.
 analysesApi.post("/analyze", async (c) => {
+  const wantsJson = (c.req.header("accept") ?? "").includes("application/json");
   const body = await c.req.parseBody();
   const input = String(body.url ?? "");
   const videoId = parseYouTubeId(input);
-  if (!videoId) return c.text("That doesn't look like a YouTube URL or video ID.", 400);
+  if (!videoId) {
+    const message = "That doesn't look like a YouTube link.";
+    return wantsJson ? c.json({ error: message }, 400) : c.text(message, 400);
+  }
 
   const force = body.force === "1";
   const id = await findOrCreateAnalysis(videoId, { force });
-  return c.redirect(`/dev/a/${id}`);
+  const path = await publicPathOf(id);
+  return wantsJson ? c.json({ id, path }) : c.redirect(path);
 });
 
+// How one analysis is getting on, by its unguessable id. Besides the status
+// it reports what has been learned so far, in the order the work learns it:
+// the video's title, channel and length, then how many words of transcript
+// were read, then how many items of each kind were found. The homepage shows
+// these as they arrive.
 analysesApi.get("/api/analyses/:id", async (c) => {
-  const row = await db.query.analyses.findFirst({ where: eq(analyses.id, c.req.param("id")) });
+  const id = c.req.param("id");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return c.json({ error: "not found" }, 404);
+  const row = await db.query.analyses.findFirst({ where: eq(analyses.id, id) });
   if (!row) return c.json({ error: "not found" }, 404);
+  const source = await db.query.sources.findFirst({ where: eq(sources.id, row.sourceId) });
+  const transcript = source
+    ? await db.query.transcripts.findFirst({ where: eq(transcripts.sourceId, source.id), columns: { wordCount: true } })
+    : undefined;
+  let counts: Record<ItemSection, number> | null = null;
+  if (row.status === "complete") {
+    counts = { tool: 0, term: 0, argument: 0, tip: 0 };
+    const tallies = await db
+      .select({ section: analysisItems.section, n: count() })
+      .from(analysisItems)
+      .where(eq(analysisItems.analysisId, id))
+      .groupBy(analysisItems.section);
+    for (const t of tallies) counts[t.section] = Number(t.n);
+  }
   return c.json({
     id: row.id,
     status: row.status,
@@ -32,6 +60,13 @@ analysesApi.get("/api/analyses/:id", async (c) => {
     model: row.model,
     enrichmentStatus: row.enrichmentStatus,
     enrichmentError: row.enrichmentError,
+    path: source ? `/a/${source.publicId}` : null,
+    title: source?.title ?? null,
+    channel: source?.channelName ?? null,
+    durationSeconds: source?.durationSeconds ?? null,
+    words: transcript?.wordCount ?? null,
+    counts,
+    costUsd: row.status === "complete" ? analysisCostUsd(row) : null,
   });
 });
 
@@ -43,7 +78,7 @@ analysesApi.post("/analyses/:id/enrich", async (c) => {
   if (row.status !== "complete") return c.text("analysis is not complete yet", 409);
   await db.update(analyses).set({ enrichmentStatus: "pending", enrichmentError: null }).where(eq(analyses.id, id));
   await enqueueEnrichment(id, true);
-  return c.redirect(`/dev/a/${id}`);
+  return c.redirect(await publicPathOf(id));
 });
 
 export async function findOrCreateAnalysis(videoId: string, opts: { force?: boolean } = {}): Promise<string> {
@@ -71,20 +106,29 @@ export async function findOrCreateAnalysis(videoId: string, opts: { force?: bool
   return created!.id;
 }
 
-export async function loadAnalysisPage(id: string) {
-  const analysis = await db.query.analyses.findFirst({ where: eq(analyses.id, id) });
-  if (!analysis) return null;
-  const source = (await db.query.sources.findFirst({ where: eq(sources.id, analysis.sourceId) }))!;
-  const items = await db.query.analysisItems.findMany({
-    where: eq(analysisItems.analysisId, id),
-    orderBy: [analysisItems.section, analysisItems.position],
-  });
-  const entityMap = await loadEntities(items.map((i) => i.entityId).filter((id): id is string => !!id));
-  return { analysis, source, items, entityMap };
+// The public page of the source an analysis belongs to: /a/<short public id>.
+async function publicPathOf(analysisId: string): Promise<string> {
+  const [row] = await db
+    .select({ publicId: sources.publicId })
+    .from(analyses)
+    .innerJoin(sources, eq(sources.id, analyses.sourceId))
+    .where(eq(analyses.id, analysisId));
+  return row ? `/a/${row.publicId}` : "/";
 }
 
 // One extracted item placed in time: what the timeline needs to plot it.
 export type Moment = { id: string; section: ItemSection; name: string; seconds: number };
+// The same item as its section lists it: the moment, plus the words shown for it.
+// `link` is the verified page of the tool or term it names, once the web check has found one.
+// `verdict` and `assessment` are the web check's reading of an argument or tip, when it has one.
+// `context` is where in the video it came up (null on older analyses).
+export type PageItem = Moment & {
+  novice: string;
+  context: string | null;
+  link: string | null;
+  verdict: string | null;
+  assessment: string | null;
+};
 
 // The public page is addressed by the source's short public ID and shows the
 // most recent completed analysis of it (falling back to the latest run of any
@@ -100,9 +144,9 @@ export async function loadPublicAnalysis(publicId: string) {
     (await db.query.analyses.findFirst({ where: eq(analyses.sourceId, source.id), orderBy: desc(analyses.createdAt) })) ??
     null;
   // Every extracted item with the moment it comes up in the source, in time
-  // order. The timeline plots these, and the count chips are tallied from the
-  // same rows so the two can never disagree.
-  const moments: Moment[] =
+  // order. The timeline plots these, the sections list them, and the count
+  // chips are tallied from the same rows so none of the three can disagree.
+  const moments: PageItem[] =
     analysis?.status === "complete"
       ? await db
           .select({
@@ -110,12 +154,39 @@ export async function loadPublicAnalysis(publicId: string) {
             section: analysisItems.section,
             name: analysisItems.name,
             seconds: analysisItems.timestampSeconds,
+            novice: analysisItems.novice,
+            context: analysisItems.context,
+            link: entities.link,
+            verdict: analysisItems.assessmentVerdict,
+            assessment: analysisItems.assessment,
           })
           .from(analysisItems)
+          .leftJoin(entities, eq(analysisItems.entityId, entities.id))
           .where(eq(analysisItems.analysisId, analysis.id))
           .orderBy(analysisItems.timestampSeconds, analysisItems.section, analysisItems.position)
       : [];
   const counts: Record<ItemSection, number> = { tool: 0, term: 0, argument: 0, tip: 0 };
   for (const m of moments) counts[m.section]++;
-  return { source, analysis, counts, moments };
+  // The names the summary mentions, each with the verified page the web
+  // check found for it (null until it has, or when it found none).
+  const named = analysis?.summaryMentions ?? [];
+  const ids = named.map((m) => m.entityId).filter((id): id is string => !!id);
+  const found = ids.length ? await db.select({ id: entities.id, link: entities.link }).from(entities).where(inArray(entities.id, ids)) : [];
+  const linkOf = new Map(found.map((e) => [e.id, e.link]));
+  const mentions: SummaryLink[] = named.map((m) => ({ text: m.text, link: (m.entityId && linkOf.get(m.entityId)) || null }));
+  const costUsd = analysis?.status === "complete" ? analysisCostUsd(analysis) : null;
+  return { source, analysis, counts, moments, mentions, costUsd };
+}
+
+// A name in the summary and where it should lead.
+export type SummaryLink = { text: string; link: string | null };
+
+// What the model calls and web searches behind one analysis cost, at list
+// price: the extraction plus the web check, as far as it has got. Null when
+// the model's price is not known. (Worked out from today's price list each
+// time, so a price change re-prices older analyses too.)
+export function analysisCostUsd(a: Pick<typeof analyses.$inferSelect, "model" | "usage" | "enrichmentUsage">): number | null {
+  const first = estimateCostUsd(a.model, a.usage);
+  if (first == null) return null;
+  return first + (estimateCostUsd(config.ENRICHMENT_MODEL || a.model, a.enrichmentUsage) ?? 0);
 }

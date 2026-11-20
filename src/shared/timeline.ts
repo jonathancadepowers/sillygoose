@@ -65,11 +65,18 @@ export type Layout = {
   moments: Nest[];
 };
 
+// The strip stands inside a panel (.rp-panel) that spans the page's text
+// column, so "the column" throughout this file is the strip itself: the text
+// column less the panel's side padding. PANEL_PAD is that padding; the
+// stylesheet (src/client/timeline.css) must agree, and a test checks it does.
+export const PANEL_PAD = 21;
+
 // Two reference layouts; a media query picks one. Positions are written as
 // fractions of the column, so each stays sound at any width and is
-// pixel-exact at its own.
-export const WIDE: LayoutOptions = { width: 1000, unitMax: 10, unitMin: 4, maxRise: 84 };
-export const NARROW: LayoutOptions = { width: 350, unitMax: 6, unitMin: 3, maxRise: 76 };
+// pixel-exact at its own: the 1000px text column of a desktop page, and the
+// 350px one of a 390px phone.
+export const WIDE: LayoutOptions = { width: 1000 - 2 * PANEL_PAD, unitMax: 10, unitMin: 4, maxRise: 84 };
+export const NARROW: LayoutOptions = { width: 350 - 2 * PANEL_PAD, unitMax: 6, unitMin: 3, maxRise: 76 };
 export const NARROW_QUERY = "(max-width: 640px)"; // the site's own breakpoint; site.css must agree
 
 // "27:14" or "1:02:05".

@@ -19,6 +19,14 @@ export const sources = pgTable(
     channelName: text("channel_name"),
     durationSeconds: integer("duration_seconds"),
     metadata: jsonb("metadata").$type<Record<string, unknown>>().default({}),
+    // When the provider was last asked for this source's metadata (views and
+    // likes drift, so page views refresh it about hourly). Null: never since
+    // this column was added.
+    metadataCheckedAt: timestamp("metadata_checked_at", { withTimezone: true }),
+    // Whether the provider lets the source play inside our page. False: its
+    // owner has turned embedding off, so the page links out instead. Null:
+    // not known yet. Checked with the metadata.
+    embeddable: boolean("embeddable"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -61,6 +69,9 @@ export const analyses = pgTable(
     inputPath: text("input_path").notNull().default("transcript"), // "transcript" | "video"
     error: text("error"),
     summary: text("summary"),
+    // The people, organizations and products the summary names, so the page
+    // can link them. Pass 2 fills in each one's entity (which carries the link).
+    summaryMentions: jsonb("summary_mentions").$type<SummaryMention[]>().default([]),
     rawExtraction: jsonb("raw_extraction").$type<unknown>(), // model output, for debugging
     usage: jsonb("usage").$type<Record<string, number>>().default({}),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -76,19 +87,23 @@ export const analyses = pgTable(
   (t) => [index("analyses_source_id").on(t.sourceId)],
 );
 
+export type SummaryMention = { text: string; kind: "person" | "organization" | "product"; entityId?: string | null };
+
 export const ENRICHMENT_STATUSES = ["pending", "running", "complete", "failed"] as const;
 export type EnrichmentStatus = (typeof ENRICHMENT_STATUSES)[number];
 
 export type WebSource = { url: string; title: string | null };
 
-// A tool or term as a thing in the world, shared across every analysis that
-// mentions it. Link and standing are looked up once here (with web grounding)
-// and refreshed on a schedule, instead of once per mention.
+// A tool, term or person as a thing in the world, shared across every
+// analysis that mentions it. Its link is looked up once here (with web
+// grounding) and refreshed on a schedule, instead of once per mention.
+// (link_kind, standing and standing_reason are no longer asked for: the page
+// never showed them. The columns remain for rows written before that.)
 export const entities = pgTable(
   "entities",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    kind: text("kind").$type<EntityKind>().notNull(), // "tool" | "term"
+    kind: text("kind").$type<EntityKind>().notNull(), // "tool" | "term" | "person"
     key: text("key").notNull(), // normalized name, for matching
     name: text("name").notNull(), // display name, from the first mention
     link: text("link"), // verified reachable before it is stored
@@ -105,7 +120,7 @@ export const entities = pgTable(
   (t) => [uniqueIndex("entities_kind_key").on(t.kind, t.key)],
 );
 
-export const ENTITY_KINDS = ["tool", "term"] as const;
+export const ENTITY_KINDS = ["tool", "term", "person"] as const;
 export type EntityKind = (typeof ENTITY_KINDS)[number];
 
 export const ITEM_SECTIONS = ["tool", "term", "argument", "tip"] as const;
@@ -122,10 +137,13 @@ export const analysisItems = pgTable(
     position: integer("position").notNull(),
     name: text("name").notNull(),
     timestampSeconds: real("timestamp_seconds").notNull(),
-    // What the video said (pass 1)
-    intermediate: text("intermediate").notNull(),
+    // What the video said (pass 1): a plain-words explanation, and the
+    // setting in which the item came up.
     novice: text("novice").notNull(),
-    example: text("example").notNull(),
+    context: text("context"), // null on rows written before it was asked for
+    // No longer asked for (the page never showed them); kept for older rows.
+    intermediate: text("intermediate"),
+    example: text("example"),
     exampleFromVideo: boolean("example_from_video").notNull().default(false),
     speaker: text("speaker"),
     // Pass 2 (enrichment). Tools and terms point at a shared entity, which

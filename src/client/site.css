@@ -11,11 +11,14 @@
   --orange: #f3743a;
   --green: #8ccf6f;
   --grey: #d3cdc2;
+  --purple: #b9a5f0; /* the views chip: every chip in the row has a colour of its own */
   --block-head-bg: #2b2a28; /* section header band: warm charcoal */
   --block-head-rule: #2b2a28; /* line under the section header (same as the band) */
   --block-head-ink: #f3f0ea; /* text and icon on the charcoal band: the page colour */
-  --grid-line: rgba(60, 45, 25, 0.055); /* graph-paper lines inside section boxes */
+  --grid-line: rgba(60, 45, 25, 0.028); /* graph-paper lines inside section boxes */
   --block-bg: #f7f4ef; /* inside every section box: a warm near-white, a touch lighter than the page */
+  --chip-plain: #e7e2d8; /* quiet chips inside a section: a darker paper */
+  --band: rgba(60, 45, 25, 0.03); /* every other row in a section: a faint tint the grid shows through */
   --nav-h: 68px;
   --sans: "Archivo Variable", "Helvetica Neue", "Arial", sans-serif;
   --hand: "Caveat Variable", "Bradley Hand", cursive; /* handwritten accent */
@@ -108,7 +111,7 @@ html, body {
 
 /* Chips under the title: small solid rectangles with tracked uppercase
    text, like the tags in the reference. */
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 11px 0 0; padding: 0; list-style: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 11px 0 0; padding: 0; list-style: none; }
 .chip {
   padding: 5px 9px 4px;
   font-size: 11px;
@@ -119,18 +122,169 @@ html, body {
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
+/* A chip that is a link (the counts jump to their sections): the link fills
+   the chip, so the whole rectangle can be pressed. */
+.chip:has(> .chip-link) { padding: 0; transition: box-shadow 0.18s ease; }
+.chip-link { display: block; padding: 5px 9px 4px; color: inherit; text-decoration: none; }
+.chip-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (hover: hover) { .chip:has(> .chip-link):hover { box-shadow: inset 0 0 0 1.5px var(--ink); } }
 .chip-yellow { background-color: var(--yellow); }
 .chip-pink { background-color: var(--pink); }
 .chip-blue { background-color: var(--blue); }
 .chip-orange { background-color: var(--orange); }
 .chip-green { background-color: var(--green); }
 .chip-grey { background-color: var(--grey); }
+.chip-purple { background-color: var(--purple); }
+/* What the analysis cost to make: a quiet chip, not one of the colours. */
+.chip-cost { background-color: var(--chip-plain); }
+/* The creator's chip with "Subscribe" joined to its right end, in charcoal. */
+.chip-pair { display: flex; }
+.chip-ink { background-color: var(--block-head-bg); color: var(--block-head-ink); }
+.chip-sub { display: flex; align-items: center; gap: 5px; }
+.chip-sub svg { display: block; width: 9px; height: 9px; margin-top: -1px; }
+/* "AI prompt" is a button, not a link: the same chip, and it opens the prompt. */
+.chip-prompt { border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.chip-prompt svg { width: 11px; height: 11px; }
+/* Every chip in the row says what it is when pointed at or tabbed to: a
+   small charcoal note under the chip (its text is the chip's data-tip). */
+.chips [data-tip] { position: relative; }
+.chips [data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  top: calc(100% + 7px);
+  width: max-content;
+  max-width: 270px;
+  padding: 7px 10px 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-transform: none;
+  white-space: normal;
+  color: var(--block-head-ink);
+  background: var(--block-head-bg);
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.15s ease, visibility 0s linear 0.15s;
+}
+.chips [data-tip]:has(:focus-visible)::after { visibility: visible; opacity: 1; transition-delay: 0s; }
+@media (hover: hover) { .chips [data-tip]:hover::after { visibility: visible; opacity: 1; transition-delay: 0.25s; } }
+/* The chip being read stands over its neighbours, so a chip on the next line cannot cover the note. */
+.chips > li:hover, .chips > li:focus-within { z-index: 5; }
+@media (max-width: 640px) { .chips [data-tip]::after { max-width: 200px; } }
+
+/* The AI prompt: a panel in the middle of the window over the dimmed page.
+   A band like the one over the large video, then the prompt itself, which
+   can be edited, and a button that copies it. */
+.prompt {
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--block-bg);
+}
+.prompt[open] { display: flex; flex-direction: column; }
+/* About the site (the navbar's question mark): the same panel, narrower,
+   holding a few lines of text. */
+.about { width: min(480px, calc(100vw - 32px)); }
+.about-stage { display: inline-block; margin: 8px 0 0; }
+.about-body { padding: 4px 24px 22px; font-size: 15px; line-height: 1.55; }
+.about-body p { margin: 0; }
+.about-body p + p { margin-top: 10px; }
+.about-body a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: #b3ad9f;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
+}
+.about-body a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (hover: hover) { .about-body a:hover { text-decoration-color: var(--ink); } }
+@media (max-width: 640px) { .about-body { padding: 4px 16px 18px; } }
+.prompt::backdrop { background: rgba(20, 20, 20, 0.86); }
+.prompt-head { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: start; padding: 16px 20px 12px 24px; }
+.prompt-title { margin: 0; font-size: 20px; font-weight: 800; font-stretch: 88%; line-height: 26px; letter-spacing: -0.005em; }
+.prompt-what { margin: 3px 0 0; font-size: 14px; line-height: 1.45; color: #4f4b44; }
+.prompt-text {
+  flex: 1 1 auto;
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 48px);
+  height: 440px;
+  min-height: 140px;
+  margin: 0 24px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  resize: none;
+  font: 13.5px/1.55 var(--sans);
+  color: var(--ink);
+  background: #fff;
+}
+.prompt-text:focus-visible { outline: 2px solid var(--ink); outline-offset: -1px; }
+.prompt-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 24px 18px; }
+.prompt-size { font-size: 12px; color: #6d685e; font-variant-numeric: tabular-nums; }
+/* Copy: the page's charcoal with the chips' type. It turns green for a moment once the prompt is on the clipboard. */
+.prompt-copy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 1px 16px 0 13px;
+  border: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--block-head-ink);
+  background: var(--block-head-bg) url("/img/grain.png?v=2") 0 0 / 128px 128px;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+.prompt-copy svg { display: block; width: 15px; height: 15px; margin-top: -1px; }
+.prompt-copy-b, .prompt-copy.is-done .prompt-copy-a { display: none; }
+.prompt-copy.is-done .prompt-copy-b { display: inline; }
+.prompt-copy.is-done { color: var(--ink); background-color: var(--green); }
+.prompt-copy:disabled { opacity: 0.45; cursor: default; }
+.prompt-copy:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (hover: hover) { .prompt-copy:not(:disabled):not(.is-done):hover { box-shadow: inset 0 0 0 1.5px var(--orange); } }
+@media (max-width: 640px) {
+  .prompt-head { padding: 14px 12px 10px 16px; }
+  .prompt-text { width: calc(100% - 32px); margin: 0 16px; }
+  .prompt-foot { padding: 12px 16px 16px; }
+}
+@media (hover: hover) { .chip-ink:has(> .chip-link):hover { box-shadow: inset 0 0 0 1.5px var(--orange); } }
 
 .analysis-summary {
   margin: 13px 0 0;
   font-size: 17px;
   line-height: 1.5;
 }
+/* A box that follows the summary sits 4px closer than boxes sit to each
+   other: the summary's last line has about that much empty leading under its
+   letters, so the space above the box looks the same as the 20px below it. */
+/* Names in the summary are links: the text's own colour over a quiet
+   underline, which darkens when pointed at. */
+.analysis-summary a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: #b3ad9f;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
+}
+.analysis-summary a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (hover: hover) { .analysis-summary a:hover { text-decoration-color: var(--ink); } }
+.analysis-summary + .rp-panel,
+.analysis-summary + .block { margin-top: 16px; }
 
 /* A section block. The accent colour is used sparingly: one block at the
    right end of the header. The header is a solid charcoal band with light text; the body below is
@@ -141,14 +295,13 @@ html, body {
   border: 1px solid var(--rule);
   border-top: 0;
   border-radius: 0 0 6px 6px; /* square top, rounded bottom */
-  overflow: hidden; /* clips the grid to the rounded bottom corners */
 }
 
 .block-head {
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 48px;
+  min-height: 64px; /* as tall as the accent block is wide, so that block is square */
   padding: 0 0 0 16px; /* no right padding: the accent block runs to the edge */
   background: var(--block-head-bg);
   color: var(--block-head-ink);
@@ -164,6 +317,206 @@ html, body {
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
   background-size: 16px 16px;
   background-position: -1px -1px;
+  border-radius: 0 0 5px 5px; /* fits the box's rounded bottom. The box does not clip, so an example can open over its edge. */
+}
+/* The entries inside a section, one row each, starting under the section
+   title. Everything sits on an 8px rhythm (24px lines, 16px padding), so the
+   rule under a row lies on a grid line or exactly between two. */
+/* Each row is its text (the name, the explanation, a line of tags) and then,
+   at the right, up to two small chips: when it is mentioned and the tool's
+   site. */
+.items { margin: 0; padding: 0; list-style: none; counter-reset: item; }
+/* Each row is numbered by a small quiet disc in the chips' tone, level with
+   the name. It stands under the section title; the text starts three grid
+   cells in. The count comes from the list itself. */
+.item::before {
+  counter-increment: item;
+  content: counter(item);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 1px 2px 0 0;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  background-color: var(--chip-plain);
+  background-image: url("/img/grain.png?v=2");
+  background-size: 128px 128px;
+}
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px 16px 15px;
+  border-bottom: 1px solid var(--rule);
+}
+.item:last-child { padding-bottom: 16px; border-bottom: 0; border-radius: 0 0 5px 5px; } /* its band follows the box's rounded bottom */
+.item:nth-child(even) { background-color: var(--band); }
+/* A ring on the timeline jumps to its row. The row stops a little short of
+   the window's top and shows a brief wash of the section's colour, so the
+   eye finds where it landed. */
+.item, .block { scroll-margin-top: 16px; }
+.item:target { animation: item-landed 1.8s ease-out; }
+@keyframes item-landed { from { background-color: color-mix(in srgb, var(--block-color) 30%, transparent); } }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+.item-main { flex: 1 1 auto; min-width: 0; padding-right: 16px; }
+/* The chips sit at the middle of the row's height. */
+.item-side { flex: none; align-self: center; display: flex; flex-direction: column; align-items: flex-end; }
+.item-chips { display: flex; gap: 8px; }
+/* Beside the text the chips stack, one to a line, flush with the right edge.
+   (Under the text, on a phone, they stay in a row.) */
+@media (min-width: 640.02px) { .item-chips { flex-direction: column; align-items: flex-end; } }
+.item-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  font-stretch: 88%;
+  line-height: 24px;
+  letter-spacing: -0.005em;
+}
+.item-novice { margin: 0; max-width: 72ch; font-size: 15px; line-height: 24px; }
+/* Every row is one height: the name, two lines of explanation (whether the
+   explanation needs both or not; a longer one is cut at the second line) and
+   the line of tags. On a phone the rows stack and the text runs to its full
+   length instead. */
+@media (min-width: 640.02px) {
+  .item-novice {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    height: 48px;
+    overflow: hidden;
+  }
+}
+
+/* Row chips: the chips' shape and type in a quiet paper tone. */
+.item .chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px; /* between an icon and its word, or a word and its time */
+  height: 22px;
+  padding: 1px 9px 0;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink);
+  text-decoration: none;
+  background-color: var(--chip-plain);
+  transition: box-shadow 0.18s ease;
+}
+/* The mention is the one chip in the section's colour: it plays the video from there. */
+.item .chip-time { background-color: var(--block-color); }
+.chip-site, .chip-search { font-size: 12px; letter-spacing: 0.03em; text-transform: none; }
+.tip { flex: none; position: relative; display: flex; }
+.chip-icon { display: block; flex: none; width: 13px; height: 13px; margin-top: -1px; }
+.item .chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (hover: hover) {
+  .item a.chip:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
+}
+
+/* Tags: one word each, quieter than the chips, drawn as outlines, in a line under the explanation. */
+.item-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.tag {
+  display: flex;
+  align-items: center;
+  height: 22px; /* as tall as the chips */
+  padding: 1px 7px 0;
+  border: 1px solid #cdc7bb;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  gap: 5px;
+  color: #6d685e;
+  background: var(--block-bg);
+}
+.tag-icon {
+  display: block;
+  flex: none;
+  width: 11px;
+  height: 11px;
+  margin-top: -1px;
+  opacity: 0.75;
+}
+@media (min-width: 640.02px) {
+  /* A description that fits on one line leaves its second line free (site.ts
+     marks such a row). The tags use the room: one above the other two, all
+     against the left. The row stays the same height. */
+  .item-short .item-novice { height: 24px; }
+  .item-short .item-tags { display: grid; grid-template-columns: repeat(3, max-content); justify-content: start; margin-top: 6px; }
+  .item-short .item-tags > :first-child { grid-column: 1 / -1; justify-self: start; }
+  /* The Context note opens under its chip, from the chip's left edge. */
+  .item-tags .pop { left: 0; right: auto; }
+}
+/* Context: a chip at the head of the tags, in the tags' small type. Its note
+   says where in the video the item came up. */
+.chip-context { border: 0; font: inherit; font-size: 10px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; cursor: default; }
+.item .chip-context { gap: 5px; padding: 1px 8px 0 7px; }
+.chip-context .chip-icon { width: 12px; height: 12px; }
+
+/* Arguments and tips are sentences, not names: the sentence sits a little
+   smaller and may take two lines, and there are no tags. Rows still share
+   one height: two lines of sentence and two of explanation. */
+.item-claim .item-name { font-size: 17px; }
+.item-claim .item-novice { margin-top: 4px; }
+.chip-verdict { border: 0; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.03em; text-transform: none; cursor: default; }
+@media (min-width: 640.02px) {
+  .item-claim .item-main { min-height: 100px; }
+  /* With a Context chip under the text the row is one line taller, and the
+     chip keeps to the bottom whether the sentence took one line or two. */
+  .item-claim .item-main:has(.item-tags) { display: flex; flex-direction: column; min-height: 132px; }
+  .item-claim .item-tags, .item-claim.item-short .item-tags { display: flex; margin-top: auto; padding-top: 10px; }
+  .item-claim .item-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .item-claim .item-novice, .item-claim.item-short .item-novice { height: auto; }
+}
+
+/* A note that opens from its icon while the icon is pointed at or has focus,
+   and stays while the pointer is on the note itself. Escape puts it away
+   (site.ts). The timeline's "i" uses it. */
+.pop {
+  position: absolute;
+  z-index: 20;
+  right: 0;
+  top: 100%;
+  width: 340px;
+  padding-top: 8px;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.15s ease, visibility 0s linear 0.15s;
+}
+.pop-in {
+  display: block;
+  padding: 10px 12px 11px;
+  font-size: 13px;
+  line-height: 1.45;
+  background: var(--block-head-bg);
+  color: var(--block-head-ink);
+}
+.pop-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #b9b3a7;
+}
+.tip:hover .pop, .tip:focus-within .pop { visibility: visible; opacity: 1; transition-delay: 0s; }
+.tip[data-closed] .pop { visibility: hidden; opacity: 0; }
+
+@media (max-width: 640px) {
+  /* Rows stack: the text, then its chips in a line beneath. An example opens across the row. */
+  .item { flex-wrap: wrap; position: relative; }
+  .item-main { flex: 1 1 0%; padding-right: 0; }
+  .item-side { flex: 0 0 100%; align-items: flex-start; padding-left: 32px; } /* under the text, not the number */
+  .tip { position: static; }
+  .pop { left: 16px; right: 16px; top: calc(100% - 8px); width: auto; }
 }
 .block-head h2 {
   margin: 0;
@@ -174,6 +527,32 @@ html, body {
   line-height: 1.2;
   text-transform: uppercase;
 }
+/* Under the title, one quieter line on what the section holds. */
+.block-title { min-width: 0; padding: 10px 0 11px; }
+.block-what { margin: 2px 0 0; font-size: 15px; line-height: 20px; color: #bdb7ab; }
+/* How many entries the section holds: a figure in the section's accent
+   colour, in the title's type, just left of the accent block. */
+.block-count {
+  margin-left: auto;
+  padding-right: 7px; /* with the header's 9px gap, 16px clear of the accent block */
+  font-size: 19px;
+  font-weight: 800;
+  font-stretch: 90%;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--block-color);
+}
+.block-count + .block-accent { margin-left: 0; }
+/* The header is the section's open-and-close control. A small chevron at
+   its far left points down while closed and up while open. A closed section
+   is the header alone, so the header takes the box's rounded bottom. */
+summary.block-head { cursor: pointer; list-style: none; user-select: none; }
+summary.block-head::-webkit-details-marker { display: none; }
+summary.block-head:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.block-fold:not([open]) > .block-head { border-radius: 0 0 5px 5px; overflow: hidden; }
+.block-chevron { flex: none; width: 16px; height: 16px; color: #bdb7ab; transition: transform 0.2s ease; }
+.block-fold[open] .block-chevron { transform: rotate(180deg); }
+@media (hover: hover) { summary.block-head:hover .block-chevron { color: var(--block-head-ink); } }
 /* The icon sits in the accent block, drawn in the header's charcoal. */
 .block-icon { width: 24px; height: 24px; color: var(--block-head-bg); }
 
@@ -198,7 +577,284 @@ html, body {
   background-image: url("/img/grain.png?v=2");
   background-size: 128px 128px;
 }
+/* More room between one section and the next than between the timeline and the first. */
+.block + .block { margin-top: 40px; }
+/* Sections are joined by a short measuring line in the gap between them: a
+   hairline with five ticks, the middle one longer and carrying a dot in the
+   colour of the section above. Where it sits along the width is --link-x,
+   which the page picks at random for each section. */
+.block { position: relative; }
+.block:has(+ .block)::after {
+  content: "";
+  position: absolute;
+  left: var(--link-x, 4%);
+  top: calc(100% + 1px);
+  width: 17px;
+  height: 40px;
+  margin-left: -8px;
+  pointer-events: none;
+  --l: #8f897e;
+  background:
+    radial-gradient(circle, var(--block-color) 0 2px, transparent 2.6px) center / 7px 7px no-repeat,
+    linear-gradient(var(--l), var(--l)) center / 1px 100% no-repeat,
+    linear-gradient(var(--l), var(--l)) 50% 6px / 9px 1px no-repeat,
+    linear-gradient(var(--l), var(--l)) 50% 13px / 9px 1px no-repeat,
+    linear-gradient(var(--l), var(--l)) 50% 20px / 17px 1px no-repeat,
+    linear-gradient(var(--l), var(--l)) 50% 27px / 9px 1px no-repeat,
+    linear-gradient(var(--l), var(--l)) 50% 34px / 9px 1px no-repeat;
+}
 .block-blue { --block-color: var(--blue); }
+.block-orange { --block-color: var(--orange); }
+.block-green { --block-color: var(--green); }
+.block-grey { --block-color: var(--grey); }
+
+/* The video itself, floating in the window's bottom-right corner and playing
+   without sound. It stays put as the page scrolls, and the small tab on its
+   corner puts it away. While it is there the page keeps enough room at its
+   foot for the last rows to scroll clear of it. */
+.pip {
+  position: fixed;
+  z-index: 50;
+  /* In the corner the video sits exactly on the television's screen: the
+     set is 232 wide at right 20 / bottom 16, and its screen is 160 by 90,
+     60 in from the set's right edge and 26 up from its feet. */
+  right: 80px;
+  bottom: 42px;
+  width: 160px;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: 10px;
+}
+.pip[hidden] { display: none; }
+/* Warming up: the player is loaded ahead of the first press, out of sight. */
+.pip.pip-warm { visibility: hidden; pointer-events: none; }
+/* Until the first picture arrives the screen says it is loading: a small
+   turning ring and, in the large view, the words. It waits a quarter of a
+   second before showing, so a player that starts at once never flashes it. */
+.pip-wait {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  border-radius: inherit;
+  color: var(--block-head-ink);
+  background: #000;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+.pip-loading .pip-wait { visibility: visible; opacity: 1; transition-delay: 0.25s; }
+.pip-wait i { width: 18px; height: 18px; border: 2.5px solid rgba(243, 240, 234, 0.22); border-top-color: var(--orange); border-radius: 50%; }
+.pip-wait span { display: none; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; }
+.pip-open .pip-wait i { width: 30px; height: 30px; border-width: 3px; }
+.pip-open .pip-wait span { display: block; }
+@keyframes pip-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) { .pip-loading .pip-wait i { animation: pip-spin 0.8s linear infinite; } }
+.pip-frame { display: block; width: 100%; height: 100%; border: 0; border-radius: inherit; }
+/* On the small set the video is only for watching: the pointer passes over
+   it, so the player never brings up its controls there. (They are far too
+   big for a screen this size.) The large view has them as usual. */
+.pip:not(.pip-open) .pip-frame { pointer-events: none; }
+/* Brought forward by a timestamp chip: the middle of the window, as large as
+   fits, over a dimmed page, with sound. "Minimize" sends it back. (No
+   transform here: it would stop the dimming from covering the window.) */
+.pip.pip-open {
+  inset: 88px 0 0; /* the band above the video counts towards the middle */
+  margin: auto;
+  width: min(960px, calc(100vw - 48px), calc((100vh - 216px) * 16 / 9));
+  border-radius: 0 0 6px 6px;
+}
+/* A frame in the band's own colour runs down both sides and under the video,
+   8px wide and rounded, so the band and the frame read as one piece. (Drawn
+   as its own layer: a shadow on the panel would be hidden under the dimming.) */
+.pip-open::after {
+  content: "";
+  position: absolute;
+  inset: 0 -8px -8px;
+  z-index: -1;
+  border-radius: 0 0 14px 14px;
+  background: var(--block-bg);
+}
+.pip-open::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: rgba(20, 20, 20, 0.93);
+  animation: pip-dim 0.2s ease-out;
+}
+@keyframes pip-dim { from { opacity: 0; } }
+/* While it is forward, a band along its top says what this moment is about:
+   the entry's name, where in the video it is mentioned (press that to hear it
+   again from there), and its description. The band is light, so it stands
+   clear of the dark video beneath it and the dimmed page around it. */
+.pip-bar { display: none; }
+.pip-open .pip-bar {
+  position: absolute;
+  left: -8px; /* as wide as the frame around the video */
+  right: -8px;
+  bottom: 100%;
+  /* The name and Minimize share the first line; the description runs the
+     band's full width beneath them both. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-items: start;
+  padding: 14px 20px 12px 24px; /* more above than below: capitals sit high in their line */
+  border-radius: 14px 14px 0 0;
+  color: var(--ink);
+  background: var(--block-bg);
+}
+.pip-what { display: contents; }
+.pip-head { grid-column: 1; grid-row: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; }
+.pip-name { font-size: 20px; font-weight: 800; font-stretch: 88%; line-height: 26px; letter-spacing: -0.005em; }
+.pip-at { border: 0; font-family: inherit; cursor: pointer; }
+/* A quiet link out to the entry's own site, when it has one. */
+.pip-site {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-left: -4px;
+  border-radius: 4px;
+  color: var(--ink);
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+.pip-site[hidden] { display: none; }
+.pip-site svg { width: 15px; height: 15px; }
+.pip-site:hover, .pip-site:focus-visible { opacity: 1; }
+.pip-site:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; }
+.pip-at:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pip-text { grid-column: 1 / -1; grid-row: 2; margin: 3px 0 0; font-size: 14px; line-height: 1.45; color: #4f4b44; }
+/* Only when the browser kept the sound off: how to get it. */
+.pip-quiet { grid-column: 1 / -1; grid-row: 3; justify-self: start; margin: 8px 0 2px; border: 0; font-family: inherit; cursor: pointer; }
+.pip-quiet:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.pip-quiet[hidden] { display: none; }
+/* Minimize: a quiet X at the band's end, which comes forward when pointed at. */
+.pip-min {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -2px -4px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: var(--ink);
+  background: none;
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+.pip-min svg { width: 12px; height: 12px; }
+.pip-min:hover, .pip-min:focus-visible { opacity: 1; }
+.pip-open .pip-close { display: none; }
+/* Keyboard focus shows as a soft plate behind the X, not a border. */
+.pip-min:focus-visible { outline: 0; background: rgba(28, 28, 28, 0.1); }
+/* The television's two knobs while it plays: the upper one enlarges the
+   video, the lower one shrinks the set back to its small self. They are drawn
+   like the dial on the resting set: the same ring, weight and tone, with an
+   arrow where the dial's pointer would be. */
+.pip-knob {
+  position: absolute;
+  left: calc(100% + 17px); /* centred on the set's side panel, x = 202 */
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 3.5px solid currentColor;
+  border-radius: 50%;
+  color: color-mix(in srgb, var(--block-head-ink) 80%, var(--block-head-bg));
+  background: var(--block-head-bg);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+.pip-knob:hover { color: var(--block-head-ink); }
+.pip-knob svg { width: 11px; height: 11px; }
+.pip-knob:focus-visible { outline: 2px solid var(--block-head-ink); outline-offset: 1px; }
+.pip-full { top: 2px; }
+.pip-close { top: 34px; }
+.pip-open .pip-knob { display: none; }
+.pip-at[hidden], .pip-text:empty { display: none; }
+.analysis:has(.pip:not([hidden]):not(.pip-warm)) { padding-bottom: 200px; }
+/* Before the video is asked for, a television stands where it will appear.
+   Its bars flicker a little, each on its own beat, a faint wash of light
+   comes and goes over the whole screen, and a soft band rolls down it. */
+.tv {
+  position: fixed;
+  z-index: 50;
+  right: 20px;
+  bottom: 16px;
+  width: 112px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform 0.18s ease;
+}
+.tv[hidden] { display: none; }
+/* Playing: the set grows to its full size, its screen goes dark behind the
+   video, and it stops being a button (the video and its knob take over). */
+.tv { transition: transform 0.18s ease, width 0.22s ease; }
+.tv.tv-on { z-index: 49; width: 232px; pointer-events: none; }
+.tv-dark, .tv-on .tv-knob { display: none; }
+/* Hidden, not removed: taking the bars out of the page stopped their flicker for good. */
+.tv-on .tv-bars, .tv-on .tv-glow, .tv-on .tv-line { visibility: hidden; }
+.tv-on .tv-dark { display: inline; }
+/* In the drawing's own units: about 13px on the resting set, on two lines. */
+.tv-label { font-size: 28px; font-weight: 800; font-stretch: 88%; letter-spacing: 0.08em; fill: var(--ink); }
+.tv-on .tv-label { display: none; }
+.tv-set { display: block; width: 100%; height: auto; filter: drop-shadow(0 4px 10px rgba(28, 28, 28, 0.18)); }
+.tv:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+@media (hover: hover) { .tv:not(.tv-on):hover { transform: translateY(-2px) scale(1.03); } }
+.tv-glow { opacity: 0; }
+.tv-line { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .tv-bars rect { animation: tv-flicker 2.7s steps(1, end) infinite; }
+  .tv-bars rect:nth-child(2) { animation-duration: 3.4s; animation-delay: -1.1s; }
+  .tv-bars rect:nth-child(3) { animation-duration: 2.3s; animation-delay: -0.6s; }
+  .tv-bars rect:nth-child(4) { animation-duration: 3.9s; animation-delay: -2.2s; }
+  .tv-bars rect:nth-child(5) { animation-duration: 2.9s; animation-delay: -1.7s; }
+  .tv-bars rect:nth-child(6) { animation-duration: 3.1s; animation-delay: -0.3s; }
+  .tv-bars rect:nth-child(7) { animation-duration: 2.5s; animation-delay: -1.9s; }
+  .tv-glow { animation: tv-glow 4.3s steps(1, end) infinite; }
+  .tv-line { animation: tv-roll 5.5s linear infinite; }
+}
+@keyframes tv-flicker {
+  0%, 100% { opacity: 1; }
+  11% { opacity: 0.9; }
+  14% { opacity: 1; }
+  47% { opacity: 0.94; }
+  50% { opacity: 0.86; }
+  53% { opacity: 1; }
+  81% { opacity: 0.92; }
+  84% { opacity: 1; }
+}
+@keyframes tv-glow {
+  0%, 100% { opacity: 0; }
+  23% { opacity: 0.07; }
+  26% { opacity: 0; }
+  61% { opacity: 0.05; }
+  63% { opacity: 0.1; }
+  66% { opacity: 0; }
+}
+@keyframes tv-roll {
+  0% { transform: translateY(-12px); opacity: 0.14; }
+  100% { transform: translateY(94px); opacity: 0.14; }
+}
+.analysis:has(.tv:not([hidden])) { padding-bottom: 150px; }
+@media (max-width: 640px) {
+  .pip { right: 72px; bottom: 36px; }
+  .tv { right: 12px; bottom: 10px; width: 84px; }
+}
 
 /* Present for screen readers, not shown. */
 .sr-only {

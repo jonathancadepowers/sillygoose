@@ -1,0 +1,1 @@
+ALTER TABLE "sources" ADD COLUMN "metadata_checked_at" timestamp with time zone;

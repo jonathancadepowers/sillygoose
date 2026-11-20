@@ -5,10 +5,518 @@ import "@fontsource-variable/archivo/wdth-italic.css";
 import "@fontsource-variable/caveat/wght.css";
 import "./site.css";
 import "./timeline.css";
+import "./home.css";
+import { startHome } from "./home.js";
 import { enhanceTimeline } from "./timeline.js";
+import { formatTime } from "../shared/timeline.js";
 
 // Browser code for the real UI goes here as the page is built up.
 // (The goose's wing loop is pure CSS; see site.css.)
+
+// An example opens while its icon is pointed at or focused (see site.css).
+// Escape puts it away until the pointer or focus has left it.
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  document.querySelectorAll<HTMLElement>(".tip:hover, .tip:focus-within").forEach((tip) => tip.setAttribute("data-closed", ""));
+});
+document.querySelectorAll<HTMLElement>(".tip").forEach((tip) => {
+  const reopen = () => tip.removeAttribute("data-closed");
+  tip.addEventListener("mouseleave", reopen);
+  tip.addEventListener("focusout", reopen);
+});
+
+// A description that fits on one line leaves its row's second line free. Mark
+// those rows (the stylesheet then stacks their tags into the room), and look
+// again whenever the text may have re-wrapped: once the fonts are in, and when
+// the window changes width.
+const markShortRows = () => {
+  document.querySelectorAll<HTMLElement>(".item").forEach((row) => {
+    const text = row.querySelector<HTMLElement>(".item-novice");
+    if (!text) return;
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const lines = new Set(Array.from(range.getClientRects(), (box) => Math.round(box.top))).size;
+    if (lines === 0) return; // inside a closed section: nothing to measure yet
+    row.classList.toggle("item-short", lines <= 1);
+  });
+};
+markShortRows();
+void document.fonts?.ready.then(markShortRows);
+
+// Sections start closed. A link to a section, or to a row inside one (a count
+// chip, a ring on the timeline), opens it first so there is somewhere to land.
+const openForHash = () => {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const target = id ? document.getElementById(id) : null;
+  const fold = target?.closest(".block")?.querySelector<HTMLDetailsElement>(".block-fold");
+  if (!target || !fold) return;
+  if (!fold.open) {
+    fold.open = true;
+    target.scrollIntoView();
+  }
+};
+document.querySelectorAll<HTMLDetailsElement>(".block-fold").forEach((fold) => fold.addEventListener("toggle", markShortRows));
+window.addEventListener("hashchange", openForHash);
+// The same link pressed twice leaves the hash as it is, so listen for the press too.
+document.addEventListener("click", (e) => {
+  const link = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
+  if (link) window.setTimeout(openForHash, 0);
+});
+// A link from elsewhere that names a section or row opens it on arrival. A
+// reload does not: the address may still carry the last thing pressed, and
+// the page should come back with everything closed.
+const arrival = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+if (arrival?.type !== "reload") openForHash();
+
+let rewrap = 0;
+window.addEventListener("resize", () => {
+  cancelAnimationFrame(rewrap);
+  rewrap = requestAnimationFrame(markShortRows);
+});
+
+// The floating video. It plays without sound in the corner. A timestamp chip
+// brings it to the middle of the window at that moment, with sound;
+// a band along its top then says what that moment is about. "Minimize",
+// Escape, or a click on the dimmed page sends it back to the corner, muted
+// again. Its small tab puts it away, and the next timestamp
+// chip brings it back. The player is YouTube's, in a frame, and takes its
+// orders as messages.
+const pip = document.querySelector<HTMLElement>(".pip");
+const frame = pip?.querySelector<HTMLIFrameElement>(".pip-frame");
+const tv = document.querySelector<HTMLElement>(".tv");
+if (pip && frame) {
+  // The video is not loaded until it is asked for (the television, or a
+  // Mention chip). Until then its address waits in data-src.
+  const videoUrl = frame.dataset.src ?? frame.src;
+  const playerOrigin = new URL(videoUrl).origin;
+  const tell = (func: string, ...args: unknown[]) => frame.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), playerOrigin);
+
+  // Captions go away on the small set and come back in the large view.
+  const captions = (on: boolean) => tell(on ? "loadModule" : "unloadModule", "captions");
+
+  // Orders sent before the player has loaded are lost, so hold them until it has.
+  let ready = false;
+  const waiting: (() => void)[] = [];
+  const markReady = () => {
+    if (ready) return;
+    ready = true;
+    waiting.splice(0).forEach((order) => order());
+  };
+  frame.addEventListener("load", () => window.setTimeout(markReady, 400));
+  // Fetch the player into the frame.
+  let loaded = false;
+  let bootAt = -1; // the start the player was loaded with, until it is used
+  const boot = (url: string) => {
+    loaded = true;
+    frame.src = url;
+    window.setTimeout(markReady, 4000); // in case the frame never says it has loaded
+    // No captions on the small set: they are unreadable at that size. The
+    // player may switch them on a moment after it starts, so ask twice.
+    whenReady(() => {
+      captions(false);
+      window.setTimeout(() => {
+        if (!pip.classList.contains("pip-open")) captions(false);
+      }, 2000);
+    });
+  };
+  // Get the player ready ahead of the first press: loaded, out of sight, and
+  // not playing. Two reasons. Some browsers let a page start a video with
+  // sound only in the very moment of a press, and a player that still has to
+  // load misses that moment. And a player that is loading shows nothing but
+  // black. The page does this once a section is opened (that is where the
+  // Mention chips are) or the television is pointed at.
+  const warm = () => {
+    if (loaded || unavailable) return;
+    pip.classList.add("pip-warm");
+    pip.hidden = false;
+    boot(videoUrl.replace("autoplay=1", "autoplay=0"));
+  };
+  // Show the video in the panel, in place of the television, loading it now
+  // if it has not been warmed up. `from` is where a player loaded here should
+  // start: put in its address, so that it begins there by itself.
+  let everPlayed = false;
+  const load = (from = 0) => {
+    tv?.classList.add("tv-on");
+    pip.classList.remove("pip-warm");
+    pip.hidden = false;
+    if (!everPlayed) {
+      // Until the first picture arrives the panel says it is loading.
+      pip.classList.add("pip-loading");
+      window.setTimeout(() => pip.classList.remove("pip-loading"), 7000); // never hide the player's own play button for long
+    }
+    if (loaded) return;
+    bootAt = Math.max(0, Math.floor(from));
+    boot(bootAt > 0 ? `${videoUrl}&start=${bootAt}` : videoUrl);
+  };
+  const whenReady = (order: () => void) => {
+    if (ready) order();
+    else waiting.push(order);
+  };
+
+  // Some videos will not play inside another site: their owner does not allow
+  // it. The server checks for that before drawing the player, but the player
+  // has the final word. Ask it to report to this page (it starts once it
+  // hears "listening"), and if it reports that it cannot play, put the panel
+  // away for good and leave the timestamp chips as plain links to the video.
+  let unavailable = false;
+  let heard = false;
+  // What the player says it is doing: 1 playing, 2 paused, 3 buffering,
+  // -1 not started, 5 waiting to be started. Null until it has said.
+  let state: number | null = null;
+  const setState = (now: number) => {
+    state = now;
+    if (now === 1) {
+      everPlayed = true;
+      pip.classList.remove("pip-loading");
+    }
+  };
+  // Where the video is now, as the player reports it (several times a second).
+  let onPosition: (seconds: number) => void = () => {};
+  const CANNOT_PLAY = [100, 101, 150, 153];
+  frame.addEventListener("load", () => {
+    let tries = 0;
+    const ask = window.setInterval(() => {
+      if (heard || ++tries > 12) window.clearInterval(ask);
+      else frame.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), playerOrigin);
+    }, 500);
+  });
+  window.addEventListener("message", (e) => {
+    if (e.origin !== playerOrigin || e.source !== frame.contentWindow || typeof e.data !== "string") return;
+    let report: { event?: string; info?: unknown };
+    try {
+      report = JSON.parse(e.data) as typeof report;
+    } catch {
+      return;
+    }
+    heard = true;
+    if (report.event === "onReady") markReady();
+    if (report.event === "onStateChange" && typeof report.info === "number") setState(report.info);
+    if ((report.event === "infoDelivery" || report.event === "initialDelivery") && typeof report.info === "object" && report.info !== null) {
+      const info = report.info as { currentTime?: unknown; playerState?: unknown };
+      if (typeof info.playerState === "number") setState(info.playerState);
+      if (typeof info.currentTime === "number") onPosition(info.currentTime);
+    }
+    if (report.event === "onError" && CANNOT_PLAY.includes(Number(report.info))) {
+      unavailable = true;
+      pip.classList.remove("pip-open");
+      pip.hidden = true;
+      if (tv) tv.hidden = true;
+    }
+  });
+
+  // Play with sound. Browsers differ on when a page may start sound in a
+  // player that is not its own. Some allow it only in the very moment of a
+  // press, so with the player already loaded the order goes out at once,
+  // inside the press. A player that is still loading cannot take it then: it
+  // is left to start silently (always allowed), and the sound is switched on
+  // once it is playing. Either way, if a moment later the video is not
+  // playing, the browser has refused: carry on without sound and say how to
+  // get it.
+  const quietNote = pip.querySelector<HTMLElement>(".pip-quiet");
+  let aloudTry = 0;
+  // The way out when the browser has refused: a press on the note itself,
+  // which carries the permission the earlier press had lost.
+  quietNote?.addEventListener("click", () => {
+    aloudTry++;
+    tell("unMute");
+    tell("playVideo");
+    quietNote.hidden = true;
+  });
+  const playAloud = () => {
+    const mine = ++aloudTry;
+    if (quietNote) quietNote.hidden = true;
+    let soundAt = 0; // when the sound was asked for
+    if (ready) {
+      tell("unMute");
+      tell("playVideo");
+      soundAt = performance.now();
+    }
+    whenReady(() => {
+      tell("addEventListener", "onStateChange");
+      if (!soundAt) tell("playVideo");
+      const began = performance.now();
+      let nudged = false;
+      const watch = window.setInterval(() => {
+        if (mine !== aloudTry) return window.clearInterval(watch);
+        const now = performance.now();
+        if (!soundAt) {
+          // Not playing yet. Once it is, switch the sound on.
+          if (state === 1 || (state === null && now - began > 2000)) {
+            tell("unMute");
+            if (state === null) tell("playVideo"); // the player is not reporting: just ask
+            soundAt = now;
+          } else if (!nudged && now - began > 1500) {
+            nudged = true; // it has not started by itself: start it silently
+            tell("mute");
+            tell("playVideo");
+          } else if (now - began > 8000) window.clearInterval(watch);
+          return;
+        }
+        const since = now - soundAt;
+        if (state === null) {
+          if (since > 1500) window.clearInterval(watch); // no reports to go by
+        } else if (state === 1 && since > 600) {
+          window.clearInterval(watch); // playing, with sound
+        } else if (state !== 1 && state !== 3 && since > 1200) {
+          tell("mute");
+          tell("playVideo");
+          if (quietNote) quietNote.hidden = false;
+          window.clearInterval(watch);
+        } else if (since > 6000) window.clearInterval(watch);
+      }, 100);
+    });
+  };
+
+  const minButton = pip.querySelector<HTMLElement>(".pip-min");
+  let opener: HTMLElement | null = null;
+  let counting = false; // from bringing the video forward until it reaches the mention
+  let clock = 0; // the stand-in countdown timer, if one is running
+
+  const minimize = () => {
+    if (!pip.classList.contains("pip-open")) return;
+    pip.classList.remove("pip-open");
+    counting = false;
+    window.clearInterval(clock);
+    aloudTry++; // an unfinished start with sound is called off
+    if (quietNote) quietNote.hidden = true;
+    whenReady(() => {
+      tell("mute");
+      captions(false);
+    });
+    opener?.focus();
+    opener = null;
+  };
+  // The band over the forward video: which entry this is, where it is
+  // mentioned, and its description, all read from the row that was pressed.
+  const barName = pip.querySelector<HTMLElement>(".pip-name");
+  const barText = pip.querySelector<HTMLElement>(".pip-text");
+  const barAt = pip.querySelector<HTMLElement>(".pip-at");
+  const barSite = pip.querySelector<HTMLAnchorElement>(".pip-site");
+
+  // The video starts a little before the mention, so the lead-in is heard,
+  // and the pink chip counts down to it: "Mentioned in 5", "in 4", ... and
+  // then "Mentioned at 2:17" once the video gets there.
+  const LEAD_IN = 5;
+  let startAt = 0; // the moment the entry is mentioned
+  let target = 0; // where the video is sent: LEAD_IN seconds earlier
+  let landed = false; // the player has reported a position at the target
+  let openedAt = 0;
+  const showMention = () => {
+    counting = false;
+    window.clearInterval(clock);
+    if (barAt) barAt.textContent = `Mentioned at ${formatTime(startAt)}`;
+  };
+  const showCountdown = (remaining: number) => {
+    if (barAt) barAt.textContent = `Mentioned in ${Math.max(1, Math.ceil(remaining))}`;
+  };
+  // The countdown follows the player's own reports of where it is, so it
+  // waits while the video buffers or is paused. Reports from before the jump
+  // has landed are ignored.
+  onPosition = (seconds) => {
+    if (!counting) return;
+    if (!landed) {
+      if (seconds < target - 3 || seconds > startAt + 1) return;
+      landed = true;
+    }
+    if (seconds >= startAt) showMention();
+    else showCountdown(startAt - seconds);
+  };
+  // Send the video to just before the mention and start counting.
+  const cue = () => {
+    target = Math.max(0, startAt - LEAD_IN);
+    landed = false;
+    counting = startAt > target;
+    openedAt = performance.now();
+    window.clearInterval(clock);
+    if (!counting) showMention();
+    else {
+      showCountdown(startAt - target);
+      // The player should report its position. If it never does, count by the clock.
+      clock = window.setInterval(() => {
+        if (!counting || landed) return;
+        const waited = (performance.now() - openedAt) / 1000;
+        if (waited < 2.5) return;
+        const remaining = startAt - target - (waited - 1.5);
+        if (remaining <= 0) showMention();
+        else showCountdown(remaining);
+      }, 250);
+    }
+    // A player loaded for this very moment is already on its way there.
+    const there = bootAt === target;
+    bootAt = -1;
+    whenReady(() => {
+      if (!there) tell("seekTo", target, true);
+      captions(true);
+    });
+    playAloud();
+  };
+  const playFrom = (seconds: number, from: HTMLElement, byKeyboard: boolean) => {
+    opener = from;
+    startAt = seconds;
+    if (barAt) barAt.hidden = false;
+    const row = from.closest(".item");
+    if (barName) barName.textContent = row?.querySelector(".item-name")?.textContent ?? "";
+    if (barText) barText.textContent = row?.querySelector(".item-novice")?.textContent ?? "";
+    // The link out to the entry's site is the row's own, when the row has one.
+    const site = row?.querySelector<HTMLAnchorElement>(".chip-site");
+    if (barSite) {
+      barSite.hidden = !site;
+      if (site) {
+        const host = site.textContent?.trim() ?? "";
+        barSite.href = site.href;
+        barSite.title = `Open ${host}`;
+        barSite.setAttribute("aria-label", `Open ${host} in a new tab`);
+      }
+    }
+    load(Math.max(0, seconds - LEAD_IN));
+    pip.classList.add("pip-open");
+    cue();
+    // Someone using the keyboard is taken to the X; a pointer is left alone.
+    if (byKeyboard) minButton?.focus();
+  };
+  // The upper knob brings the video forward as it is, where it is, with
+  // sound. No entry was pressed, so the band just names the video.
+  pip.querySelector<HTMLElement>(".pip-full")?.addEventListener("click", (e) => {
+    const knob = e.currentTarget as HTMLElement;
+    const byKeyboard = (e as MouseEvent).detail === 0;
+    opener = byKeyboard ? knob : null;
+    counting = false;
+    window.clearInterval(clock);
+    if (barName) barName.textContent = document.querySelector(".analysis-title")?.textContent ?? "";
+    if (barText) barText.textContent = "";
+    if (barAt) barAt.hidden = true;
+    if (barSite) barSite.hidden = true;
+    pip.classList.add("pip-open");
+    whenReady(() => captions(true));
+    playAloud();
+    if (byKeyboard) minButton?.focus();
+  });
+  // Pressing the pink chip plays the lead-in and the mention again.
+  barAt?.addEventListener("click", cue);
+
+  pip.querySelector(".pip-close")?.addEventListener("click", (e) => {
+    aloudTry++;
+    whenReady(() => tell("pauseVideo"));
+    pip.hidden = true;
+    // The television comes back, and brings the video back when pressed.
+    if (tv) {
+      tv.classList.remove("tv-on");
+      // Someone using the keyboard keeps their place, on the television. A
+      // pointer is left alone, so no focus outline appears around the set.
+      if ((e as MouseEvent).detail === 0) tv.focus({ preventScroll: true });
+    }
+  });
+  tv?.addEventListener("click", () => {
+    const again = loaded;
+    load();
+    bootAt = -1;
+    if (again) whenReady(() => tell("playVideo"));
+  });
+  minButton?.addEventListener("click", minimize);
+  // The dimmed page around the player belongs to the panel itself.
+  pip.addEventListener("click", (e) => {
+    if (e.target === pip) minimize();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") minimize();
+  });
+
+  // Warm the player up (see warm) when a section opens or the television is pointed at.
+  document.querySelectorAll<HTMLDetailsElement>(".block-fold").forEach((fold) =>
+    fold.addEventListener("toggle", () => {
+      if (fold.open) warm();
+    }),
+  );
+  tv?.addEventListener("pointerenter", warm);
+  tv?.addEventListener("focus", warm);
+
+  document.querySelectorAll<HTMLAnchorElement>(".chip-time[data-t]").forEach((chip) => {
+    chip.addEventListener("click", (e) => {
+      // A modified click keeps its usual meaning: open the video in a new tab.
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      if (unavailable) return; // the player cannot play this one: follow the link
+      e.preventDefault();
+      playFrom(Number(chip.dataset.t), chip, e.detail === 0);
+    });
+  });
+}
+
+// The AI prompt: its chip opens a panel in the middle of the window with a
+// prompt for talking the video over with an AI assistant. The text carries
+// the whole transcript, so it is fetched the first time the panel opens. It
+// can be edited there, and one button copies it.
+const promptBox = document.querySelector<HTMLDialogElement>(".prompt[data-src]");
+const promptText = promptBox?.querySelector<HTMLTextAreaElement>(".prompt-text");
+const promptCopy = promptBox?.querySelector<HTMLButtonElement>(".prompt-copy");
+if (promptBox && promptText && promptCopy) {
+  const size = promptBox.querySelector<HTMLElement>(".prompt-size");
+  const label = promptCopy.querySelector<HTMLElement>(".prompt-copy-label");
+  const measure = () => {
+    const words = promptText.value.trim().split(/\s+/).filter(Boolean).length;
+    if (size) size.textContent = words ? `${words.toLocaleString("en")} words` : "";
+    promptCopy.disabled = words === 0;
+  };
+  let asked = false;
+  const fetchPrompt = async () => {
+    asked = true;
+    promptText.placeholder = "Putting the prompt together...";
+    try {
+      const res = await fetch(promptBox.dataset.src ?? "");
+      if (!res.ok) throw new Error(String(res.status));
+      promptText.value = await res.text();
+      promptText.scrollTop = 0;
+    } catch {
+      asked = false; // opening it again tries again
+      promptText.placeholder = "The prompt could not be loaded. Close this and try again.";
+    }
+    measure();
+  };
+  document.querySelector(".chip-prompt")?.addEventListener("click", () => {
+    promptBox.showModal();
+    if (!asked) void fetchPrompt();
+  });
+  promptBox.querySelector(".prompt-close")?.addEventListener("click", () => promptBox.close());
+  // A press on the dimmed page around the panel lands on the dialog itself.
+  promptBox.addEventListener("click", (e) => {
+    if (e.target === promptBox) promptBox.close();
+  });
+  promptText.addEventListener("input", measure);
+  let doneTimer = 0;
+  promptCopy.addEventListener("click", async () => {
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(promptText.value);
+      copied = true;
+    } catch {
+      // No clipboard access (a page not served over https has none): select
+      // the text and copy it the old way.
+      promptText.select();
+      copied = document.execCommand("copy");
+    }
+    promptCopy.classList.toggle("is-done", copied);
+    if (label) label.textContent = copied ? "Copied" : "Press Ctrl or Cmd + C";
+    window.clearTimeout(doneTimer);
+    doneTimer = window.setTimeout(() => {
+      promptCopy.classList.remove("is-done");
+      if (label) label.textContent = "Copy prompt";
+    }, 2200);
+  });
+}
+
+// About the site: the navbar's question mark opens a small panel. Its X, a
+// press on the dimmed page around it, or Escape puts it away.
+const aboutBox = document.querySelector<HTMLDialogElement>(".about");
+if (aboutBox) {
+  document.querySelector(".nav-help")?.addEventListener("click", () => aboutBox.showModal());
+  aboutBox.querySelector(".prompt-close")?.addEventListener("click", () => aboutBox.close());
+  aboutBox.addEventListener("click", (e) => {
+    if (e.target === aboutBox) aboutBox.close();
+  });
+}
+
+// The homepage: sending a link, following the work, and the way into the page.
+const home = document.querySelector<HTMLElement>(".home");
+if (home) startHome(home);
 
 // The timeline is drawn by the server; this adds pointing, touch, keyboard
 // stepping and the link to the count chips above it.

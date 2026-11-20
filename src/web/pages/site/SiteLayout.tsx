@@ -3,7 +3,8 @@ import { Navbar } from "./Navbar.js";
 import { asset } from "../../assets.js";
 
 // Shell for the real UI: page background, navbar, then the page content.
-export const SiteLayout: FC<PropsWithChildren<{ title?: string }>> = ({ title, children }) => (
+// "bare" leaves the navbar out (the homepage has nothing along its top).
+export const SiteLayout: FC<PropsWithChildren<{ title?: string; bare?: boolean }>> = ({ title, bare, children }) => (
   <html lang="en">
     <head>
       <meta charset="utf-8" />
@@ -21,7 +22,7 @@ export const SiteLayout: FC<PropsWithChildren<{ title?: string }>> = ({ title, c
       <link rel="stylesheet" href={asset("site.css")} />
     </head>
     <body>
-      <Navbar />
+      {!bare && <Navbar />}
       <main>{children}</main>
       <script type="module" src={asset("site.js")}></script>
     </body>

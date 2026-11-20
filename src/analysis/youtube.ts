@@ -24,3 +24,21 @@ export function parseYouTubeId(input: string): string | null {
 }
 
 export const canonicalUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
+
+// Whether a video may be played inside another site's page. YouTube's oEmbed
+// endpoint needs no key and no model: it answers 200 for a video that can be
+// embedded, and a 4xx for one that cannot (401 when its owner has turned
+// embedding off, 403 when it is private, 400 or 404 when it is gone).
+// Anything else (an outage, a rate limit, a timeout) is "don't know": null.
+export async function checkEmbeddable(videoId: string): Promise<boolean | null> {
+  try {
+    const res = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(canonicalUrl(videoId))}`, {
+      signal: AbortSignal.timeout(8000),
+    });
+    if (res.ok) return true;
+    if (res.status >= 400 && res.status < 500 && res.status !== 429) return false;
+    return null;
+  } catch {
+    return null;
+  }
+}

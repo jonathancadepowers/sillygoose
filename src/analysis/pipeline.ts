@@ -1,3 +1,4 @@
+import { checkEmbeddable } from "./youtube.js";
 import { eq } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { analyses, analysisItems, sources, transcripts, type AnalysisStatus, type ItemSection } from "../db/schema.js";
@@ -7,6 +8,9 @@ import { config } from "../config.js";
 import { enqueueEnrichment } from "../db/queue.js";
 import { Extraction, extractionJsonSchema, type ExtractedItem } from "./schema.js";
 import { EXTRACTION_SYSTEM, extractionUserPrompt, formatTranscript } from "./prompts.js";
+
+// The caption language to ask for. The analysis is written in English.
+const TRANSCRIPT_LANG = "en";
 
 // Thrown for failures that should not be retried (no captions, private video).
 export class PermanentFailure extends Error {}
@@ -35,7 +39,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
       const meta = await provider.fetchMetadata(source.externalId);
       await db
         .update(sources)
-        .set({ title: meta.title, channelName: meta.channelName, durationSeconds: meta.durationSeconds, metadata: meta.raw ?? {}, updatedAt: new Date() })
+        .set({ title: meta.title, channelName: meta.channelName, durationSeconds: meta.durationSeconds, metadata: meta.raw ?? {}, embeddable: await checkEmbeddable(source.externalId), metadataCheckedAt: new Date(), updatedAt: new Date() })
         .where(eq(sources.id, source.id));
       source.title = meta.title;
       source.channelName = meta.channelName;
@@ -47,7 +51,11 @@ export async function runAnalysis(analysisId: string): Promise<void> {
 
     let transcript = await db.query.transcripts.findFirst({ where: eq(transcripts.sourceId, source.id) });
     if (!transcript) {
-      const fetched = await provider.fetchTranscript(source.externalId);
+      // Ask for English captions. A video can carry several caption tracks
+      // (translations among them), and left to itself the provider may hand
+      // back one that is not in the language being spoken. Where there is no
+      // English track it falls back to the first one the video has.
+      const fetched = await provider.fetchTranscript(source.externalId, { preferredLang: TRANSCRIPT_LANG });
       const [row] = await db
         .insert(transcripts)
         .values({
@@ -86,6 +94,8 @@ export async function runAnalysis(analysisId: string): Promise<void> {
           status: "complete",
           model: res.model,
           summary: res.data.summary,
+          // Only names that really are in the summary can be made into links.
+          summaryMentions: res.data.summary_mentions.filter((m) => m.text.trim() !== "" && res.data.summary.includes(m.text)),
           rawExtraction: res.data,
           usage: { ...res.usage },
           completedAt: new Date(),
@@ -117,11 +127,8 @@ function toRows(analysisId: string, section: ItemSection, items: ExtractedItem[]
     position: i,
     name: it.name,
     timestampSeconds: it.timestamp_seconds,
-    intermediate: it.intermediate,
     novice: it.novice,
-    example: it.example,
-    exampleFromVideo: it.example_from_video,
-    speaker: it.speaker,
+    context: it.context,
   }));
 }
 

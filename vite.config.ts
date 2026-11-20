@@ -13,7 +13,7 @@ export default defineConfig({
     emptyOutDir: true,
     manifest: false,
     rollupOptions: {
-      input: { app: "src/client/app.ts", site: "src/client/site.ts" },
+      input: { site: "src/client/site.ts" },
       output: {
         entryFileNames: "[name].js",
         assetFileNames: "[name][extname]",

@@ -3,13 +3,16 @@ import type { TranscriptSegment } from "../db/schema.js";
 export const EXTRACTION_SYSTEM = `You analyze transcripts of technology and AI videos (talks, interviews, podcasts) for a viewer who wants to know what was mentioned, what the jargon means, and what opinions were argued, without watching.
 
 Rules:
-- Work only from the transcript. Do not add facts, products, or opinions that are not in it. The one exception: when the video gives no practical example for an item, you may supply one, and you must set example_from_video to false.
+- Work only from the transcript. Do not add facts, products, or opinions that are not in it.
+- Summary: write it for a reader from outside the field, who does not know the people, the companies, or the vocabulary. Zoom out before zooming in. Say who is speaking and, in a few words, who they are (as far as the transcript, title, or channel says); say what kind of video it is and what the broad subject is in everyday words; then give the main point and why it matters. Do not use a term from the video unless the same sentence explains it in plain words. Never leave a name, an idea, or a phrase the speaker coined unexplained. Short sentences. If someone finishes the summary and still cannot say what the video is about, it has failed.
+- Summary mentions: list every person, company, organization and product named in the summary, each written exactly as the summary writes it.
 - Timestamps: every item needs timestamp_seconds, taken from the [h:mm:ss] markers, for where the item is first mentioned or best explained.
 - Tools: every product, tool, platform, model, library, or company named. Include things mentioned only in passing.
 - Terms: jargon a complete newcomer would not know, defined as this video uses it. Product and company names go in tools, never in terms.
-- Arguments: claims, opinions, and predictions a reasonable person could disagree with. Leave out neutral facts and descriptions. When there are several speakers, name who says it in the speaker field.
+- Arguments: claims, opinions, and predictions a reasonable person could disagree with. Leave out neutral facts and descriptions.
 - Tips: practical suggestions, tips, tricks, workflows, settings, and guidance the video gives, things a viewer could act on. Phrase the name as a short imperative ("Use X to do Y"). Advice is a tip; a debatable claim is an argument; when something is both, put it where it fits best and do not duplicate it.
-- Intermediate and novice are two different explanations of the same point. Novice is a re-explanation in plain language with a simple comparison where it helps, not a shorter copy.
+- Novice is an explanation in plain language for a complete beginner, with a simple comparison where it helps.
+- Context says where the item sat in the video, not what it is: what the speaker was talking about at that moment, and why this item came up (as an example, a comparison, a recommendation, a warning, a step in an argument). When there are several speakers, say who brought it up.
 - Be precise and neutral. No marketing language. Do not agree or disagree with the speakers.
 - Transcripts come from automatic captions and may misspell names. Correct obvious misspellings of well-known products and people; otherwise keep the transcript's wording.
 - Write plain prose. No Markdown, LaTeX, or code formatting inside any field.

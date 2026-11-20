@@ -9,10 +9,72 @@
    fractions), all with a second set suffixed "n" for the phone layout. The media query
    below must match NARROW_QUERY in that file. */
 
+/* ---- the panel and its label ---------------------------------------------
+   The strip stands on a sheet of its own, so it reads as one contained thing:
+   no border, only a ground a shade lighter than the section boxes'. PANEL_PAD in
+   src/shared/timeline.ts is the side padding and must match it. */
+.rp-panel {
+  --ground: #faf8f4;            /* what the strip stands on; the "+N" plate and the focus ring's gap match it */
+  --tip: #a69f93;               /* tips: the TIPS chip grey, darkened until a line of it holds on the ground */
+  --mute: #6d685e;              /* end labels and caption time */
+  margin: 20px 0 0;             /* below the summary; the section box brings its own 20px */
+  padding: 16px 21px;
+  background: var(--ground);
+  border-radius: 0 0 6px 6px;   /* as the section boxes: square top, rounded bottom */
+}
+/* The label: a small heading in the chips' type. At the row's far end, a
+   small "i": point at it, or tab to it, for a note on how to read the strip.
+   (The note itself is the page's .tip and .pop, styled in site.css.) */
+.rp-label { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
+/* The count in the label is underlined. */
+.rp-count { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.rp-info { margin-left: auto; }
+.rp-info-btn {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: -2px 0; /* the row stays one 16px line tall */
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--mute);
+  background: none;
+  opacity: 0.8;
+  cursor: default;
+  transition: opacity 0.15s ease, color 0.15s ease;
+}
+.rp-info-btn svg { width: 16px; height: 16px; }
+.rp-info:hover .rp-info-btn, .rp-info-btn:focus-visible { color: var(--ink); opacity: 1; }
+.rp-info-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+/* Where the window is wide enough to leave a margin beside the page, the note
+   opens to the right of the "i", in that margin, as wide as the margin allows
+   (the page is 1080px wide at most, and the "i" stands 61px inside it). In a
+   narrower window it opens beneath the "i" instead. */
+@media (min-width: 1300px) {
+  .rp-info .pop {
+    left: 100%;
+    right: auto;
+    top: -10px;
+    width: min(250px, calc((100vw - 1080px) / 2 + 49px));
+    padding: 0 0 0 10px; /* the gap is part of the note, so the pointer can cross it */
+  }
+}
+@media (max-width: 640px) {
+  /* On a phone the note still hangs from the "i", kept inside the window. */
+  .rp-info.tip { position: relative; }
+  .rp-info .pop { left: auto; right: 0; top: 100%; width: min(340px, calc(100vw - 82px)); }
+}
+.rp-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  line-height: 16px;
+  text-transform: uppercase;
+}
+
 .rp {
-  margin-top: 22px; /* below the summary; the section box brings its own 20px */
-  --tip: #a69f93;               /* tips: the TIPS chip grey, darkened until a line of it holds on paper */
-  --mute: #6d685e;              /* end labels and caption time: 4.9:1 on the paper */
   --below: 28px;                /* ticks + one caption row under the waterline */
   --_rise: var(--rise); --_sw: var(--sw); --_u: var(--u); --_a0: var(--a0); --_a1: var(--a1);
   position: relative;
@@ -28,8 +90,9 @@
 .rp-tip { --c: var(--tip); --chip: var(--grey); }
 
 @media (max-width: 640px) {
-  /* a long name may take a second caption line: half of it borrows from the gap below */
-  .rp { --_rise: var(--rise-n); --_sw: var(--sw-n); --_u: var(--u-n); --_a0: var(--a0-n); --_a1: var(--a1-n); --below: 44px; margin-bottom: -10px; }
+  /* a long name may take a second caption line; the panel keeps room for it, and 8px clear below */
+  .rp-panel { padding-bottom: 8px; }
+  .rp { --_rise: var(--rise-n); --_sw: var(--sw-n); --_u: var(--u-n); --_a0: var(--a0-n); --_a1: var(--a1-n); --below: 44px; }
   .rp-item { --_x: var(--xn); --_r: var(--rn); --_z: var(--zn); --_d: var(--dn); }
 }
 
@@ -46,10 +109,10 @@
   border: var(--_sw) solid var(--c);
   border-bottom: 0;
   border-radius: 999px 999px 0 0;
-  clip-path: inset(-16px -16px 8px -16px);
+  clip-path: inset(-30px -30px 8px -30px); /* room above and beside for the echo and the glow; square at the waterline */
   transform-origin: 50% calc(100% - 8px);
   outline: none;
-  transition: opacity 0.28s ease, box-shadow 0.2s ease;
+  transition: opacity 0.28s ease, box-shadow 0.2s ease, filter 0.9s ease;
   animation: rp-ring-in 1.1s cubic-bezier(0.22, 0.61, 0.36, 1) var(--_d) backwards;
 }
 /* touch the water: the ring you land on sends out one faint echo */
@@ -215,7 +278,7 @@
 .rp-item[data-on] .rp-ring::after { animation: rp-echo 0.9s cubic-bezier(0.22, 0.61, 0.36, 1); }
 .rp .rp-item .rp-ring:focus-visible {
   z-index: 99999;
-  box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink);
+  box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--ink);
 }
 /* Everything but the lit ring, or the isolated kind, recedes. A ring with
    keyboard focus never does: its focus indicator must stay at full strength. */
@@ -241,19 +304,28 @@
 .rp[data-quiet] .rp-ring:focus-visible ~ .rp-cap, .rp[data-quiet] .rp-ring:focus-visible ~ .rp-stem { opacity: 0; }
 .rp[data-quiet]:has(.rp-ring:focus-visible) .rp-ends { opacity: 1; }
 
-/* The count chips above are the legend. The script marks the chips whose kind
-   appears on this timeline (.chip-legend) and puts a real button inside each,
-   so they can be reached and pressed from the keyboard. The button takes on
-   the chip's own type; the chip keeps its shape and shows the focus ring. */
-.chips .chip-legend { cursor: pointer; transition: box-shadow 0.18s ease; }
-.chip-btn { all: unset; cursor: pointer; }
-.chips .chip-legend:has(.chip-btn:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* ---- at rest -------------------------------------------------------------
+   While nobody is pointing at the strip, tabbing through it or filtering it
+   by a chip, a few rings at a time light up: the ring takes on a halo of its
+   own colour and sends out one slow echo. The script picks which rings and
+   for how long (--glow); these rules only draw it, and stop it the moment
+   the strip is in use. The halo is a filter, eased by the ring's transition,
+   because the ring's animation property belongs to its entrance. */
+.rp:not([data-on]):not([data-kind]) .rp-item[data-glow] .rp-ring { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 90%, transparent)); }
+.rp:not([data-on]):not([data-kind]) .rp-item[data-glow] .rp-ring::after { animation: rp-glow var(--glow, 3s) ease-in-out; }
+@keyframes rp-glow {
+  0% { opacity: 0; transform: scale(1); box-shadow: 0 0 0 0 transparent; }
+  28% { opacity: 0.9; box-shadow: 0 0 12px 1px color-mix(in srgb, var(--c) 80%, transparent); }
+  100% { opacity: 0; transform: scale(1.22); box-shadow: 0 0 18px 2px transparent; }
+}
+
+/* The count chips above double as the legend. Each is a link to its section
+   (site.css); pointing at one, or tabbing to it, also lights its kind here,
+   and the chip of the lit ring's kind is marked in turn. */
 .chips[data-rp-kind="tool"] .chip[data-kind="tool"],
 .chips[data-rp-kind="term"] .chip[data-kind="term"],
 .chips[data-rp-kind="argument"] .chip[data-kind="argument"],
-.chips[data-rp-kind="tip"] .chip[data-kind="tip"],
-.chips .chip[data-rp-lock] { box-shadow: inset 0 0 0 1.5px var(--ink); }
-@media (hover: hover) { .chips .chip-legend:hover { box-shadow: inset 0 0 0 1.5px var(--ink); } }
+.chips[data-rp-kind="tip"] .chip[data-kind="tip"] { box-shadow: inset 0 0 0 1.5px var(--ink); }
 
 /* ---- a nest too tall to draw: the rest fold into a count at its heart ----- */
 .rp-more {
@@ -268,7 +340,7 @@
   line-height: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
-  background: var(--paper);     /* a neighbour's ring may pass behind the count, never through it */
+  background: var(--ground);    /* a neighbour's ring may pass behind the count, never through it */
   animation: rp-fade-in 0.9s ease 0.9s backwards;
 }
 @media (min-width: 640.02px) {
@@ -290,12 +362,14 @@
 
 /* ---- a way past ------------------------------------------------------------
    Every ring is a link, so the strip is many tab stops. The first one is this
-   link, shown only while it has keyboard focus, which jumps to the end. */
+   link, shown only while it has keyboard focus, which jumps to the end. It
+   appears in the label's row (16px of type and 12px of gap above the strip),
+   at its right-hand end, just left of the "i". */
 .rp-skip {
   position: absolute;
   z-index: 100004;
-  left: 0;
-  top: -19px;
+  right: 30px;
+  top: -28px;
   padding: 0 6px;
   font-size: 10px;
   font-weight: 700;
@@ -309,6 +383,11 @@
   pointer-events: none;
 }
 .rp-skip:focus-visible { opacity: 1; pointer-events: auto; outline: 2px solid var(--ink); outline-offset: 2px; }
+/* Where the row is too short for both (a phone, or a page zoomed far in),
+   the label steps aside while the skip link is showing. */
+@media (max-width: 520px) {
+  .rp-panel:has(.rp-skip:focus-visible) .rp-title { visibility: hidden; }
+}
 .rp-end:focus { outline: none; }
 
 /* ---- motion -------------------------------------------------------------- */

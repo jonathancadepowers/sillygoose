@@ -36,6 +36,27 @@
       "when": 1795106626243,
       "tag": "0004_source_public_id",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795131137516,
+      "tag": "0005_source_metadata_checked_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795131423429,
+      "tag": "0006_source_embeddable",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795191719517,
+      "tag": "0007_item_context_summary_mentions",
+      "breakpoints": true
     }
   ]
 }

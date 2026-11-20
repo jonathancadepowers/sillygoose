@@ -4,8 +4,9 @@
 //   - touch: a first tap reveals, a second tap (or a tap on the caption) opens
 //   - keyboard: arrow keys, Home and End step through the rings; Escape puts
 //     the caption away without losing your place
-//   - the count chips above become the legend: buttons that isolate a kind
+//   - the count chips above double as the legend: pointing at one lights its kind
 //   - an exact refit when the column is not one of the two reference widths
+//   - at rest: a few rings at a time glow faintly, at random
 import {
   cssText,
   layoutTimeline,
@@ -41,7 +42,6 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
   let armed = -1;
   let lastPointer = "mouse";
   let downAt = -1e9;
-  let kindLock: string | null = null;
   let redirecting = false;
 
   function setActive(i: number): void {
@@ -99,7 +99,7 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
   });
   // A mouse click opens the ring the pointer is nearest to (not whichever box
   // happens to be on top). A first tap only reveals. A click on a "+N" steps
-  // through the items folded into it; the caption is the way through to the source.
+  // through the items folded into it; the caption is the way through to the entry.
   root.addEventListener("click", (e) => {
     if (redirecting) return;
     // Only clicks that follow a real pointer press are ours to steer. Keyboard
@@ -162,11 +162,10 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
     }
   });
 
-  // The count chips above are the legend: point at one, or focus it, and its
-  // kind stays lit; press it to hold that. Only chips for kinds that actually
-  // appear on this timeline are wired up. Each gets a real button inside it so
-  // the legend can be reached and operated from the keyboard and its held
-  // state is announced. Without this script the chips stay plain labels.
+  // The count chips above double as the legend: point at one, or tab to it,
+  // and its kind is lit here while the rest recede. (Pressing a chip is the
+  // page's business: each is a link to its section.) Only chips for kinds
+  // that actually appear on this timeline are wired up.
   if (chips) {
     const present = new Set(items.map((li) => li.dataset.kind));
     const kindChips = Array.from(chips.querySelectorAll<HTMLElement>("[data-kind]")).filter((c) => present.has(c.dataset.kind));
@@ -174,39 +173,20 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
       if (kind) root.setAttribute("data-kind", kind);
       else root.removeAttribute("data-kind");
     };
-    const buttons = kindChips.map((chip) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "chip-btn";
-      button.setAttribute("aria-pressed", "false");
-      button.setAttribute("aria-label", `${(chip.textContent ?? "").trim()}: show only these on the timeline`);
-      button.append(...Array.from(chip.childNodes));
-      chip.append(button);
-      chip.classList.add("chip-legend");
-      return button;
-    });
-    kindChips.forEach((chip, n) => {
+    kindChips.forEach((chip) => {
       const kind = chip.dataset.kind ?? "";
+      chip.classList.add("chip-legend");
       chip.addEventListener("pointerenter", (e) => {
         if (e.pointerType !== "touch") show(kind);
       });
       chip.addEventListener("pointerleave", (e) => {
-        if (e.pointerType !== "touch") show(kindLock);
+        if (e.pointerType !== "touch") show(null);
       });
-      buttons[n]!.addEventListener("focus", () => {
-        if (buttons[n]!.matches(":focus-visible")) show(kind);
+      const link = chip.querySelector<HTMLElement>("a");
+      link?.addEventListener("focus", () => {
+        if (link.matches(":focus-visible")) show(kind);
       });
-      buttons[n]!.addEventListener("blur", () => show(kindLock));
-      // The button's click bubbles here, so this covers mouse, touch, Enter and Space.
-      chip.addEventListener("click", () => {
-        kindLock = kindLock === kind ? null : kind;
-        kindChips.forEach((c, m) => {
-          const held = c.dataset.kind === kindLock;
-          c.toggleAttribute("data-rp-lock", held);
-          buttons[m]!.setAttribute("aria-pressed", String(held));
-        });
-        show(kindLock);
-      });
+      link?.addEventListener("blur", () => show(null));
     });
   }
 
@@ -261,6 +241,47 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
       raf = requestAnimationFrame(refit);
     }).observe(root);
   }
+  // At rest, a few rings at a time send out a slow, faint echo: a random
+  // ring, for a random length of time, never more than four at once, and
+  // never while the strip is being pointed at, tabbed through or filtered by
+  // a chip. Not at all for readers who have asked for less motion.
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const glowing = new Set<HTMLElement>();
+    const most = Math.min(4, Math.ceil(items.length / 5));
+    const still = () => {
+      glowing.forEach((li) => li.removeAttribute("data-glow"));
+      glowing.clear();
+    };
+    const atRest = () =>
+      document.visibilityState === "visible" &&
+      !root.matches(":hover") &&
+      !root.contains(document.activeElement) &&
+      !root.hasAttribute("data-on") &&
+      !root.hasAttribute("data-kind");
+    const breathe = () => {
+      if (!atRest()) still();
+      else if (glowing.size < most) {
+        const L = layout();
+        const free = items.filter((li, i) => !glowing.has(li) && !L.rings[i]!.folded);
+        const li = free[Math.floor(Math.random() * free.length)];
+        if (li) {
+          const ms = Math.round(2200 + Math.random() * 2600);
+          li.style.setProperty("--glow", `${ms}ms`);
+          li.setAttribute("data-glow", "");
+          glowing.add(li);
+          window.setTimeout(() => {
+            li.removeAttribute("data-glow");
+            glowing.delete(li);
+          }, ms + 60);
+        }
+      }
+      window.setTimeout(breathe, 350 + Math.random() * 900);
+    };
+    window.setTimeout(breathe, 3800); // once the entrance has finished
+    root.addEventListener("pointerenter", still);
+    root.addEventListener("focusin", still);
+  }
+
   // Crossing the phone breakpoint swaps every ring's entrance delay. Rings
   // that had already appeared would vanish and replay, so the entrance simply
   // ends there.

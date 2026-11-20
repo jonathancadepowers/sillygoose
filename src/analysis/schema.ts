@@ -1,30 +1,22 @@
 import { z } from "zod";
 
-// Pass 1 (extraction) output. Everything here must come from the transcript,
-// except `example` when example_from_video is false. Enrichment fields (links,
-// standing, assessment) are a separate pass and a separate schema.
+// Pass 1 (extraction) output. Everything here must come from the transcript.
+// It asks only for what the analysis page shows: nothing is requested "in
+// case". Links and verdicts come from a separate pass with its own schema.
 
 const baseItem = {
   name: z.string().describe("Short name of the item as the video refers to it."),
   timestamp_seconds: z
     .number()
     .describe("Seconds into the video where this is first mentioned or best explained. Use the [h:mm:ss] markers."),
-  intermediate: z
-    .string()
-    .describe("1-2 sentences for someone moderately familiar with the domain, as the video uses it."),
   novice: z
     .string()
-    .describe("1-2 sentences re-explained for a complete beginner in plain language, with a simple comparison where it helps. Not a shortened copy of intermediate."),
-  example: z
+    .describe("1-2 sentences explaining it to a complete beginner in plain language, with a simple comparison where it helps."),
+  context: z
     .string()
-    .describe("2-3 sentence real-world, practical example a novice can follow. Use the video's own example if it gives one."),
-  example_from_video: z
-    .boolean()
-    .describe("true if the example is the video's own; false if you supplied it."),
-  speaker: z
-    .string()
-    .nullable()
-    .describe("Who says it, when identifiable and there are several speakers; otherwise null."),
+    .describe(
+      "1-2 sentences on the setting in which the video brought this up: what was being discussed at that moment, and why this came up. Not a definition, and not a repeat of the explanation.",
+    ),
 };
 
 export const ToolItem = z.object(baseItem);
@@ -38,9 +30,23 @@ export const TipItem = z.object({
   name: z.string().describe("The tip, trick, or piece of guidance, stated as a short imperative sentence."),
 });
 
+// A person, organization or product named in the summary, so the page can
+// turn the name into a link.
+export const SUMMARY_MENTION_KINDS = ["person", "organization", "product"] as const;
+export const SummaryMention = z.object({
+  text: z.string().describe("The name exactly as it is written in the summary, character for character."),
+  kind: z.enum(SUMMARY_MENTION_KINDS),
+});
+
 export const Extraction = z.object({
-  summary: z.string().describe("1-2 sentence neutral summary of what the video is about."),
-  speakers: z.array(z.string()).describe("Names or roles of speakers, if identifiable. Empty if unknown."),
+  summary: z
+    .string()
+    .describe(
+      "3-4 sentences introducing the video to someone who knows nothing about its field. Start wide: who is speaking, what kind of video it is, and the broad subject in everyday words. Then the main point, and why it matters. No jargon: if a term from the video is needed, explain it in plain words in the same sentence.",
+    ),
+  summary_mentions: z
+    .array(SummaryMention)
+    .describe("Every person, company, organization and product named in the summary, once each."),
   tools: z
     .array(ToolItem)
     .describe("Every product, tool, platform, model, library, or company named in the video."),

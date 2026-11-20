@@ -2,15 +2,21 @@ import type { EntityKind } from "../../db/schema.js";
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export const ENTITY_SYSTEM = `You research a single tool, product, model, company, or technical term that was mentioned in a technology video, using web search, and report where it stands today.
+export const ENTITY_SYSTEM = `You find the best web page for a single tool, product, model, company, person, or technical term that was mentioned in a technology video, using web search.
 
 Rules:
-- Always run a web search before answering, even for things you know well; the point is to report today's state, not your training data. Base everything on what you find; say "unknown" when the search does not settle it.
-- The link must be a URL that appeared in your search results: the official site, or official documentation, or a canonical reference page. Never construct or guess a URL. If you did not see a suitable one, return null.
-- Prefer the official site over docs, and docs over a reference page. For a general technical term with no owner, a Wikipedia or standards page is the reference.
-- Standing is about the thing itself today: is it still offered and maintained, has it been renamed, replaced, discontinued, or acquired. Name the successor or new owner when there is one.
-- Be concise and neutral. No marketing language. Plain prose, no markdown.
+- Always run a web search before answering, even for things you know well.
+- The link must be a URL that appeared in your search results. Never construct or guess a URL. If you did not see a suitable one, return null.
+- Tools, products, models, companies: the official site first, then official documentation, then a canonical reference page.
+- A general technical term with no owner: a Wikipedia or standards page.
+- People: their own site first, then their page at the organization they work for, then Wikipedia, then their main public profile. Be sure it is the person the video means, not someone who shares the name; if you cannot tell, return null.
 - Return only JSON matching the schema.`;
+
+const KIND_LABEL: Record<EntityKind, string> = {
+  tool: "tool, product, model, library, or company",
+  term: "technical term",
+  person: "person",
+};
 
 export function entityUserPrompt(opts: {
   kind: EntityKind;
@@ -20,12 +26,12 @@ export function entityUserPrompt(opts: {
 }): string {
   return [
     `Today's date: ${today()}`,
-    `Kind: ${opts.kind === "tool" ? "tool, product, model, library, or company" : "technical term"}`,
+    `Kind: ${KIND_LABEL[opts.kind]}`,
     `Name as the video said it: ${opts.name}`,
     opts.videoTitle ? `Video: ${opts.videoTitle}` : null,
     `How the video described it: ${opts.context}`,
     "",
-    "Find the official link and current standing.",
+    "Find the best link.",
   ]
     .filter((l) => l !== null)
     .join("\n");
@@ -52,19 +58,17 @@ Rules:
 export function assessmentUserPrompt(opts: {
   section: "argument" | "tip";
   name: string;
-  intermediate: string;
-  example: string | null;
-  speaker: string | null;
+  explanation: string;
+  context: string | null; // where in the video it came up
   videoTitle: string | null;
   channel: string | null;
 }): string {
   return [
     `Today's date: ${today()}`,
     opts.videoTitle ? `Video: ${opts.videoTitle}${opts.channel ? ` (${opts.channel})` : ""}` : null,
-    opts.speaker ? `Speaker: ${opts.speaker}` : null,
     `${opts.section === "argument" ? "Claim" : "Advice"}: ${opts.name}`,
-    `As explained in the video: ${opts.intermediate}`,
-    opts.example ? `Example given: ${opts.example}` : null,
+    `As explained in the video: ${opts.explanation}`,
+    opts.context ? `Where it came up: ${opts.context}` : null,
     "",
     opts.section === "argument" ? "Assess this claim." : "Evaluate this advice.",
   ]
