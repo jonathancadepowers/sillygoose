@@ -238,3 +238,22 @@ export const sessions = pgTable(
   },
   (t) => [uniqueIndex("sessions_token_hash").on(t.tokenHash), index("sessions_user_id").on(t.userId)],
 );
+
+// Sign-in links sent by email (see src/web/auth/emailLink.ts). The link
+// carries a random token; only its hash is kept, so this table alone cannot
+// be used to sign in. A link works once (`usedAt`) and for an hour.
+// `network` is a keyed hash of the part of the internet the request came
+// from, kept only to count how many links one network has asked for.
+export const signInLinks = pgTable(
+  "sign_in_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email").notNull(), // lower case
+    tokenHash: text("token_hash").notNull(),
+    next: text("next").notNull().default("/"),
+    network: text("network"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("sign_in_links_token_hash").on(t.tokenHash), index("sign_in_links_email_created").on(t.email, t.createdAt), index("sign_in_links_created").on(t.createdAt)],
+);

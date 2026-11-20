@@ -536,6 +536,50 @@ if (navMenus.length) {
   });
 }
 
+// Signing in by email. "Continue with email" swaps itself for the form; the
+// form is sent from here (the server answers nothing else), and the answer,
+// "check your inbox" or what went wrong, is shown in its place.
+const emailOpen = document.querySelector<HTMLButtonElement>(".acct-email-open");
+const emailForm = document.querySelector<HTMLFormElement>(".acct-email");
+if (emailOpen && emailForm) {
+  const input = emailForm.querySelector<HTMLInputElement>(".acct-input")!;
+  const trap = emailForm.querySelector<HTMLInputElement>(".acct-hp")!;
+  const send = emailForm.querySelector<HTMLButtonElement>(".acct-send")!;
+  const msg = emailForm.querySelector<HTMLElement>(".acct-msg")!;
+  const say = (text: string, kind: "ok" | "error") => {
+    msg.textContent = text;
+    msg.dataset.kind = kind;
+    msg.hidden = false;
+  };
+  emailOpen.addEventListener("click", () => {
+    emailOpen.hidden = true;
+    emailForm.hidden = false;
+    input.focus();
+  });
+  emailForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (send.disabled) return;
+    send.disabled = true;
+    msg.hidden = true;
+    try {
+      const res = await fetch(emailForm.action, {
+        method: "POST",
+        headers: { "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({ email: input.value.trim(), comment: trap.value }),
+      });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string; error?: string };
+      if (!res.ok || !data.ok) throw new Error(data.error ?? "Something went wrong. Try again in a moment.");
+      // Sent: the form has done its work.
+      input.hidden = true;
+      send.hidden = true;
+      say(data.message ?? "Check your inbox.", "ok");
+    } catch (err) {
+      send.disabled = false;
+      say(err instanceof TypeError ? "Could not reach Silly Goose. Check your connection and try again." : (err as Error).message, "error");
+    }
+  });
+}
+
 // About the site: the navbar's question mark opens a small panel. Its X, a
 // press on the dimmed page around it, or Escape puts it away.
 const aboutBox = document.querySelector<HTMLDialogElement>(".about");

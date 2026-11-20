@@ -17,8 +17,8 @@ import { config } from "../../../config.js";
 // Right corner: a question mark drawn in the same line style as the bars.
 // It opens a small panel about the site (the dialog below; site.ts opens it).
 // Far right: the account. Signed out, the outline of a person, and under it
-// when pressed the ways in: Google and Apple (signing up and logging in are
-// the same step; a new address simply gets an account). Signed in, the first
+// when pressed the ways in: Google, Apple, and a link sent by email (signing
+// up and logging in are the same step; a new address simply gets an account). Signed in, the first
 // letter of the address in a disc, and under it who that is and the way out.
 // It is a <details> like the menu, and site.ts treats the two alike.
 // Centre: SILLY [goose] GOOSE, with the goose at the horizontal centre of the page.
@@ -116,7 +116,33 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
                 Continue with Apple
               </a>
             )}
-            <p class="acct-note">New here? This creates your account.</p>
+            {(config.NODE_ENV !== "production" || config.RESEND_API_KEY) && (
+              <>
+                <button type="button" class="acct-with acct-email-open">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <g fill="none" stroke="#1f1f1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="2.5" y="5" width="19" height="14" rx="2" />
+                      <path d="M3.5 7l8.5 6.5L20.5 7" />
+                    </g>
+                  </svg>
+                  Continue with email
+                </button>
+                {/* The email form. It is answered only when sent by site.ts; the
+                    "comment" field is a trap no person can see or reach. */}
+                <form class="acct-email" method="post" action="/auth/email" hidden>
+                  <label class="sr-only" for="acct-email">
+                    Email address
+                  </label>
+                  <input class="acct-input" id="acct-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" autocapitalize="off" spellcheck={false} required />
+                  <input class="acct-hp" name="comment" type="text" tabindex={-1} autocomplete="off" aria-hidden="true" />
+                  <button type="submit" class="acct-send">
+                    Email me a sign-in link
+                  </button>
+                  <p class="acct-msg" role="status" hidden></p>
+                </form>
+              </>
+            )}
+            <p class="acct-note">No password needed. New here? This creates your account.</p>
           </div>
         )}
       </details>

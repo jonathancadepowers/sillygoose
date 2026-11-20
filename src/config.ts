@@ -50,6 +50,12 @@ const schema = z.object({
   // empty value to switch Apple sign-in off.
   APPLE_CLIENT_ID: z.string().default("tv.sillygoose.web"),
 
+  // Sign in by email: a one-time link, sent through Resend. With no key set,
+  // a local copy prints the email to the server's log instead of sending it,
+  // and the live site does not offer email sign-in at all.
+  RESEND_API_KEY: z.string().default(""),
+  EMAIL_FROM: z.string().default("Silly Goose <hi@sillygoose.tv>"),
+
   // The site's public address, and whether production refuses requests that
   // did not come through Cloudflare (see src/web/cloudflare.ts). Set
   // REQUIRE_CLOUDFLARE=false if the Cloudflare proxy is ever switched off.

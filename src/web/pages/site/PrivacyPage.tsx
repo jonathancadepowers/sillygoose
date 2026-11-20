@@ -19,14 +19,15 @@ export const PrivacyPage: FC<{ viewer?: Viewer | null }> = ({ viewer }) => (
       </p>
 
       <h2>If you sign in</h2>
-      <p>You can use Silly Goose without an account. If you choose to sign in with Google or with Apple, we receive and keep:</p>
+      <p>You can use Silly Goose without an account. If you choose to sign in, with Google, with Apple or with a link sent to your email, we keep:</p>
       <ul>
         <li>Your email address. It is also your Silly Goose username.</li>
-        <li>The identifier Google or Apple uses for your account, so we can recognise you the next time you sign in.</li>
+        <li>If you used Google or Apple, the identifier they use for your account, so we can recognise you the next time you sign in.</li>
       </ul>
       <p>We do not ask Google or Apple for your name, your picture, your contacts or anything else, and we never see your password for either.</p>
       <p>If you sign in with Apple and choose "Hide My Email", the address we receive is the private relay address Apple creates for you, not your real one.</p>
-      <p>If you sign in with Google and with Apple using the same email address, both lead to the same Silly Goose account.</p>
+      <p>If you sign in by email, we send a one-time sign-in link to the address you give. There is no password. We keep a record that a link was sent to that address, and whether it was used.</p>
+      <p>Whichever ways you sign in, the same email address always leads to the same Silly Goose account.</p>
       <p>We use your email address only to identify your account. We do not send marketing email, and we do not sell or share your address with anyone.</p>
 
       <h2>Cookies</h2>
@@ -35,12 +36,13 @@ export const PrivacyPage: FC<{ viewer?: Viewer | null }> = ({ viewer }) => (
 
       <h2>Videos you submit</h2>
       <p>When you paste a YouTube link, the video's public transcript is analysed and the result is published on the site, where anyone can read it. The analysis is about the video, not about you, and it does not show who asked for it.</p>
-      <p>To keep costs in check there is a daily limit on new analyses. To count it, we store a scrambled fingerprint of the internet address a request came from, not the address itself.</p>
+      <p>To keep costs in check there is a daily limit on new analyses. To count it, we store a scrambled fingerprint of the internet address a request came from, not the address itself. We do the same to limit how many sign-in emails can be requested, so the form cannot be used to send people unwanted mail.</p>
 
       <h2>Services we rely on</h2>
       <ul>
         <li>Google, for signing in and for the AI model that analyses transcripts. The model is sent the video's transcript, never your email address.</li>
         <li>Apple, for signing in.</li>
+        <li>Resend, which delivers our sign-in emails. It is given your email address and the email itself.</li>
         <li>Supadata, which fetches video transcripts.</li>
         <li>Cloudflare and Heroku, which deliver and host the site. Like any web host, they process the internet address of each request and keep short-lived technical logs.</li>
         <li>YouTube. A video is loaded from YouTube only when you press play, and YouTube's own privacy policy applies to the player.</li>

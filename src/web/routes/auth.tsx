@@ -5,6 +5,12 @@ import { config, isProduction } from "../../config.js";
 import { googleSignInUrl, readGoogleToken } from "../auth/google.js";
 import { appleSignInUrl, readAppleToken } from "../auth/apple.js";
 import { safeNext, SignInRefused } from "../auth/shared.js";
+import { consumeLink, issueLink, LINK_MINUTES, linkMail, networkKey, peekLink, validEmail } from "../auth/emailLink.js";
+import { sendMail } from "../auth/mail.js";
+import { visitorAddress } from "../limits.js";
+import { eq } from "drizzle-orm";
+import { db } from "../../db/client.js";
+import { users } from "../../db/schema.js";
 import { endSession, SESSION_COOKIE, SESSION_SECONDS, signIn, startSession, viewerOf, type Viewer } from "../auth/session.js";
 import { SiteLayout } from "../pages/site/SiteLayout.js";
 
@@ -15,6 +21,12 @@ import { SiteLayout } from "../pages/site/SiteLayout.js";
 //   POST /auth/<provider>/callback   the provider sends the browser back here with its answer
 //   POST /auth/<provider>/finish     the answer is checked and the browser signed in
 //   POST /auth/logout
+//
+// Signing in by email has steps of its own (see auth/emailLink.ts):
+//
+//   POST /auth/email                  asks for a sign-in link to be sent
+//   GET  /auth/email/verify/<token>   the link in the email: a page with one button
+//   POST /auth/email/verify/<token>   the button: the link is spent and the browser signed in
 //
 // Why two steps on the way back: the sign-in is tied to the browser that
 // began it by a cookie, and browsers do not send that cookie with a form
@@ -49,6 +61,68 @@ const providerOf = (c: Context): (Provider & { key: "google" | "apple" }) | null
 
 const PENDING_COOKIE = "sg_signin";
 const originOf = (c: Context): string => (isProduction ? config.PUBLIC_ORIGIN.replace(/\/$/, "") : new URL(c.req.url).origin);
+
+// Whether email sign-in is on offer: always on a local copy (where the email
+// is printed to the log), and on the live site once it can really send.
+export const emailSignInOn = (): boolean => !isProduction || !!config.RESEND_API_KEY;
+
+const signedInCookie = async (c: Context, userId: string) =>
+  setCookie(c, SESSION_COOKIE, await startSession(userId), { httpOnly: true, sameSite: "Lax", secure: isProduction, path: "/", maxAge: SESSION_SECONDS });
+
+// Asks for a sign-in link. Only the page's own script is answered for real:
+// it sends JSON, which a form on another site cannot, and which the simple
+// bots that fill in forms do not. Everything else gets a page that looks
+// like success and sends nothing. So does a request that fills in the field
+// no person can see, and one over a limit: nothing is learned by probing.
+authRoutes.post("/auth/email", async (c) => {
+  if (!emailSignInOn()) return c.text("Signing in by email is not set up yet.", 503);
+  const next = safeNext(c.req.header("referer"), originOf(c));
+  if (!(c.req.header("content-type") ?? "").includes("application/json")) {
+    return c.html(<AuthPage title="Check your inbox." next={next}>If that address can receive mail, a sign-in link is on its way.</AuthPage>);
+  }
+  const from = c.req.header("origin");
+  if (from && from !== originOf(c)) return c.json({ error: "That request did not come from this site." }, 403);
+  const body = (await c.req.json().catch(() => ({}))) as { email?: unknown; comment?: unknown };
+  const email = String(body.email ?? "").trim().toLowerCase();
+  if (!validEmail(email)) return c.json({ error: "Enter a valid email address." }, 400);
+  const sent = { ok: true, message: `Check your inbox at ${email}.` };
+  if (String(body.comment ?? "") !== "") return c.json(sent);
+
+  const token = await issueLink({ email, next, network: networkKey(visitorAddress(c.req.header("x-forwarded-for"), c.req.header("cf-connecting-ip"))) });
+  if (!token) return c.json(sent);
+  try {
+    await sendMail(linkMail(email, `${originOf(c)}/auth/email/verify/${token}`));
+  } catch (err) {
+    console.error("[auth] sign-in link not sent:", err);
+    return c.json({ error: "We couldn't send the email just now. Please try again." }, 502);
+  }
+  const known = await db.query.users.findFirst({ where: eq(users.email, email), columns: { id: true } });
+  return c.json(known ? { ok: true, message: `That email already has a Silly Goose account. We sent a sign-in link to ${email}. Open it to log back in.` } : sent);
+});
+
+const EXPIRED = `Sign-in links work once and expire after ${LINK_MINUTES === 60 ? "an hour" : `${LINK_MINUTES} minutes`}. Head back and ask for a fresh one.`;
+
+// The link in the email. Opening it does not spend it (mail scanners open
+// every link before the reader does): it shows one button, which does.
+authRoutes.get("/auth/email/verify/:token", async (c) => {
+  if (!(await peekLink(c.req.param("token")))) return c.html(<AuthPage title="This link has expired." next="/">{EXPIRED}</AuthPage>, 410);
+  return c.html(
+    <AuthPage title="Sign in to Silly Goose">
+      <form method="post" action={`/auth/email/verify/${c.req.param("token")}`} class="auth-go">
+        <button type="submit" class="auth-btn">
+          Sign in
+        </button>
+      </form>
+    </AuthPage>,
+  );
+});
+
+authRoutes.post("/auth/email/verify/:token", async (c) => {
+  const link = await consumeLink(c.req.param("token"));
+  if (!link) return c.html(<AuthPage title="This link has expired." next="/">{EXPIRED}</AuthPage>, 410);
+  await signedInCookie(c, await signIn({ provider: "email", subject: link.email, email: link.email }));
+  return c.redirect(safeNext(link.next), 303);
+});
 
 authRoutes.get("/auth/:provider", (c) => {
   const provider = providerOf(c);
@@ -116,7 +190,7 @@ authRoutes.post("/auth/:provider/finish", async (c) => {
     if (field("error") || !field("id_token")) throw new SignInRefused(`${provider.name} did not complete the sign-in.`);
     const who = await provider.read(field("id_token"), { clientId: provider.clientId, nonce: pending.nonce });
     const userId = await signIn({ provider: provider.key, subject: who.subject, email: who.email });
-    setCookie(c, SESSION_COOKIE, await startSession(userId), { httpOnly: true, sameSite: "Lax", secure: isProduction, path: "/", maxAge: SESSION_SECONDS });
+    await signedInCookie(c, userId);
     return c.redirect(next, 303);
   } catch (err) {
     if (!(err instanceof SignInRefused)) console.error("[auth] sign-in failed:", err);
@@ -147,6 +221,27 @@ const SignInFailedPage = ({ title, why, next, retry }: { title: string; why: str
           <a href={next}>Go back</a>
         )}
       </p>
+    </article>
+  </SiteLayout>
+);
+
+// A small page in the site's frame for the email steps: a title, a line or a
+// button under it, and (when there is somewhere to go) a way back.
+const AuthPage = ({ title, next, children }: { title: string; next?: string; children?: unknown }) => (
+  <SiteLayout title="Sign-in">
+    <article class="analysis">
+      <div class="analysis-head">
+        <h1 class="analysis-title">{title}</h1>
+      </div>
+      <div class="analysis-summary">
+        {children}
+        {next && (
+          <>
+            {" "}
+            <a href={next}>Go back</a>.
+          </>
+        )}
+      </div>
     </article>
   </SiteLayout>
 );
