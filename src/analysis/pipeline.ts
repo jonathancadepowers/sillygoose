@@ -248,7 +248,22 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     const summarize = async (): Promise<boolean> => {
       for (let attempt = 1; attempt <= 2; attempt++) {
         try {
-          const res = await llm.generateStructured({ system: EXTRACTION_SYSTEM, user: `${user}\n\n${ONLY.summary}`, schema: SummaryPart, jsonSchema: summaryPartJsonSchema, thinking: "low" });
+          // The summary is the first thing a reader looks for, and it is a
+          // short answer: nearly all of its wait is the model getting started,
+          // which now and then takes many seconds. So if no answer has come
+          // after three seconds a second, identical request is sent, and
+          // whichever answers first is used.
+          const ask = () => llm.generateStructured({ system: EXTRACTION_SYSTEM, user: `${user}\n\n${ONLY.summary}`, schema: SummaryPart, jsonSchema: summaryPartJsonSchema, thinking: "low" });
+          let answered = false;
+          const first = ask();
+          const backup = new Promise<Awaited<typeof first>>((resolve, reject) => {
+            setTimeout(() => {
+              if (!answered) ask().then(resolve, reject);
+            }, 3000);
+          });
+          const res = await Promise.any([first, backup]).finally(() => (answered = true));
+          first.catch(() => undefined);
+          backup.catch(() => undefined);
           usage = addUsage(usage, res.usage);
           const summary = res.data.summary;
           await db
