@@ -43,6 +43,13 @@ const schema = z.object({
   // locally or on Heroku. Set it to an empty value to switch Google sign-in off.
   GOOGLE_CLIENT_ID: z.string().default("103899433287-2c5s9gnhlg8mg4vi2meio3u67cpmuu1q.apps.googleusercontent.com"),
 
+  // Sign in with Apple: the Services ID registered for the site (again not a
+  // secret, and again no key is kept: see src/web/auth/apple.ts). Apple
+  // returns people only to https://sillygoose.tv, so it works on the live
+  // site alone. The default is this site's own Services ID. Set it to an
+  // empty value to switch Apple sign-in off.
+  APPLE_CLIENT_ID: z.string().default("tv.sillygoose.web"),
+
   // The site's public address, and whether production refuses requests that
   // did not come through Cloudflare (see src/web/cloudflare.ts). Set
   // REQUIRE_CLOUDFLARE=false if the Cloudflare proxy is ever switched off.

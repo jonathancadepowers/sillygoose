@@ -1042,12 +1042,13 @@ summary.block-head:focus-visible { outline: 2px solid var(--ink); outline-offset
 .acct-label { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; line-height: 1.2; text-transform: uppercase; color: #b9b3a7; }
 .acct-name { margin: -4px 0 14px; font-size: 14px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .acct-note { margin: 10px 0 0; font-size: 12px; line-height: 1.4; color: #b9b3a7; }
-/* Google's own button: its mark in its colours, on white. */
-.acct-google { display: flex; align-items: center; justify-content: center; gap: 10px; height: 40px; border-radius: 4px; font-size: 14px; font-weight: 600; text-decoration: none; color: #1f1f1f; background: #fff; transition: background-color 0.15s ease; }
-.acct-google svg { flex: none; width: 18px; height: 18px; }
+/* A provider's button: its own mark, on white. One under another. */
+.acct-with + .acct-with { margin-top: 8px; }
+.acct-with { display: flex; align-items: center; justify-content: center; gap: 10px; height: 40px; border-radius: 4px; font-size: 14px; font-weight: 600; text-decoration: none; color: #1f1f1f; background: #fff; transition: background-color 0.15s ease; }
+.acct-with svg { flex: none; width: 18px; height: 18px; }
 .acct-out { display: block; width: 100%; height: 36px; border: 1px solid rgba(243, 240, 234, 0.3); border-radius: 4px; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--block-head-ink); background: none; cursor: pointer; transition: background-color 0.15s ease; }
-.acct-google:focus-visible, .acct-out:focus-visible { outline: 2px solid var(--block-head-ink); outline-offset: 2px; }
-@media (hover: hover) { .acct-google:hover { background-color: #ece9e2; } .acct-out:hover { background-color: rgba(243, 240, 234, 0.1); } }
+.acct-with:focus-visible, .acct-out:focus-visible { outline: 2px solid var(--block-head-ink); outline-offset: 2px; }
+@media (hover: hover) { .acct-with:hover { background-color: #ece9e2; } .acct-out:hover { background-color: rgba(243, 240, 234, 0.1); } }
 /* The menu: the three bars, and under them, when pressed, a small charcoal
    panel with the site's pages. The bars sit where the question mark sits on
    the other side, and behave as it does. */

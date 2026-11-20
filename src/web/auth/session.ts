@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import { sessions, userLogins, users, type LoginProvider } from "../../db/schema.js";
+import { SignInRefused } from "./shared.js";
 
 // Accounts and signed-in browsers.
 //
@@ -24,13 +25,16 @@ const hashOf = (token: string): string => createHash("sha256").update(token).dig
 //   - no, but an account has this email address: that account, which gains
 //     this way of signing in (so one person, one account, however they come)
 //   - neither: a new account, whose username is the address
-export async function signIn(who: { provider: LoginProvider; subject: string; email: string }): Promise<string> {
-  const email = who.email.trim().toLowerCase();
+// The address is needed only the first time: a provider that has signed
+// this person in before is recognised by its own id for them.
+export async function signIn(who: { provider: LoginProvider; subject: string; email: string | null }): Promise<string> {
   const known = await db.query.userLogins.findFirst({ where: and(eq(userLogins.provider, who.provider), eq(userLogins.subject, who.subject)) });
   if (known) {
     await db.update(userLogins).set({ lastUsedAt: new Date() }).where(eq(userLogins.id, known.id));
     return known.userId;
   }
+  const email = who.email?.trim().toLowerCase();
+  if (!email) throw new SignInRefused("No email address came with that sign-in, so an account could not be made for it.");
   // Two sign-ins at the same moment may both try to make the account: the
   // second insert does nothing, and the row is read back either way.
   await db.insert(users).values({ email, username: email }).onConflictDoNothing();

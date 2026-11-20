@@ -1,4 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
+import { SignInRefused } from "./shared.js";
 
 // Sign in with Google, by OpenID Connect.
 //
@@ -30,8 +31,6 @@ export function googleSignInUrl(opts: { clientId: string; redirectUri: string; s
   return `${GOOGLE_AUTH}?${q}`;
 }
 
-export class SignInRefused extends Error {}
-
 // Checks an ID token and says who it is for. Throws SignInRefused, with a
 // sentence fit to show, if it is not a good token for this sign-in.
 export async function readGoogleToken(token: string, opts: { clientId: string; nonce: string }): Promise<{ subject: string; email: string }> {
@@ -45,22 +44,4 @@ export async function readGoogleToken(token: string, opts: { clientId: string; n
   if (typeof claims.sub !== "string" || typeof claims.email !== "string" || !claims.email) throw new SignInRefused("Google did not say which account that was.");
   if (claims.email_verified !== true) throw new SignInRefused("That Google account's email address has not been verified.");
   return { subject: claims.sub, email: claims.email };
-}
-
-// Where to go after signing in or out: a path on this site and nothing else.
-export function safeNext(next: string | undefined | null, origin?: string): string {
-  if (!next) return "/";
-  let path = next;
-  // A whole address (the Referer header) counts only when it is this site's.
-  if (/^https?:\/\//i.test(next)) {
-    try {
-      const url = new URL(next);
-      if (!origin || url.origin !== origin) return "/";
-      path = url.pathname + url.search;
-    } catch {
-      return "/";
-    }
-  }
-  if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\") || path.startsWith("/auth/")) return "/";
-  return path;
 }

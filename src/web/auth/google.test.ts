@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { googleSignInUrl, safeNext } from "./google.js";
+import { googleSignInUrl } from "./google.js";
+import { appleSignInUrl } from "./apple.js";
+import { safeNext } from "./shared.js";
 
 test("after signing in, only a path on this site is gone to", () => {
   assert.equal(safeNext("/a/abc123?x=1"), "/a/abc123?x=1");
@@ -24,4 +26,14 @@ test("the sign-in address asks Google for an id and an email, nothing more", () 
   assert.equal(url.searchParams.get("response_mode"), "form_post");
   assert.equal(url.searchParams.get("nonce"), "n");
   assert.equal(url.searchParams.get("state"), "s");
+});
+
+test("the Apple sign-in address asks for an email, and for the answer by post", () => {
+  const url = new URL(appleSignInUrl({ clientId: "tv.example.web", redirectUri: "https://sillygoose.tv/auth/apple/callback", state: "s", nonce: "n" }));
+  assert.equal(url.origin + url.pathname, "https://appleid.apple.com/auth/authorize");
+  assert.equal(url.searchParams.get("client_id"), "tv.example.web");
+  assert.equal(url.searchParams.get("scope"), "email");
+  assert.equal(url.searchParams.get("response_type"), "code id_token");
+  assert.equal(url.searchParams.get("response_mode"), "form_post");
+  assert.equal(url.searchParams.get("nonce"), "n");
 });

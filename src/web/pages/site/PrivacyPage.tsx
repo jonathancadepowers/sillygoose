@@ -19,12 +19,14 @@ export const PrivacyPage: FC<{ viewer?: Viewer | null }> = ({ viewer }) => (
       </p>
 
       <h2>If you sign in</h2>
-      <p>You can use Silly Goose without an account. If you choose to sign in with Google, we receive and keep:</p>
+      <p>You can use Silly Goose without an account. If you choose to sign in with Google or with Apple, we receive and keep:</p>
       <ul>
         <li>Your email address. It is also your Silly Goose username.</li>
-        <li>The identifier Google uses for your account, so we can recognise you the next time you sign in.</li>
+        <li>The identifier Google or Apple uses for your account, so we can recognise you the next time you sign in.</li>
       </ul>
-      <p>We do not ask Google for your name, your picture, your contacts or anything else, and we never see your Google password.</p>
+      <p>We do not ask Google or Apple for your name, your picture, your contacts or anything else, and we never see your password for either.</p>
+      <p>If you sign in with Apple and choose "Hide My Email", the address we receive is the private relay address Apple creates for you, not your real one.</p>
+      <p>If you sign in with Google and with Apple using the same email address, both lead to the same Silly Goose account.</p>
       <p>We use your email address only to identify your account. We do not send marketing email, and we do not sell or share your address with anyone.</p>
 
       <h2>Cookies</h2>
@@ -38,6 +40,7 @@ export const PrivacyPage: FC<{ viewer?: Viewer | null }> = ({ viewer }) => (
       <h2>Services we rely on</h2>
       <ul>
         <li>Google, for signing in and for the AI model that analyses transcripts. The model is sent the video's transcript, never your email address.</li>
+        <li>Apple, for signing in.</li>
         <li>Supadata, which fetches video transcripts.</li>
         <li>Cloudflare and Heroku, which deliver and host the site. Like any web host, they process the internet address of each request and keep short-lived technical logs.</li>
         <li>YouTube. A video is loaded from YouTube only when you press play, and YouTube's own privacy policy applies to the player.</li>
@@ -46,7 +49,7 @@ export const PrivacyPage: FC<{ viewer?: Viewer | null }> = ({ viewer }) => (
 
       <h2>Deleting your data</h2>
       <p>
-        Email <a href="mailto:jp@jpowers.io">jp@jpowers.io</a> from the address you signed in with and we will delete your account and everything tied to it. You can also remove Silly Goose's access at any time from your Google Account's settings.
+        Email <a href="mailto:jp@jpowers.io">jp@jpowers.io</a> from the address you signed in with and we will delete your account and everything tied to it. You can also remove Silly Goose's access at any time from your Google Account's settings, or under "Sign in with Apple" in your Apple Account's settings.
       </p>
 
       <h2>Changes and contact</h2>

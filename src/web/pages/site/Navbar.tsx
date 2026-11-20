@@ -1,6 +1,7 @@
 import type { FC } from "hono/jsx";
 import { Goose } from "./Goose.js";
 import type { Viewer } from "../../auth/session.js";
+import { config } from "../../../config.js";
 
 // Alignment: both corner icons are drawn in the same 32-unit box with the
 // same stroke. The bars' ink starts at 1 and the question mark's ends at 31,
@@ -16,8 +17,8 @@ import type { Viewer } from "../../auth/session.js";
 // Right corner: a question mark drawn in the same line style as the bars.
 // It opens a small panel about the site (the dialog below; site.ts opens it).
 // Far right: the account. Signed out, the outline of a person, and under it
-// when pressed the one way in: Google (signing up and logging in are the
-// same step; a new address simply gets an account). Signed in, the first
+// when pressed the ways in: Google and Apple (signing up and logging in are
+// the same step; a new address simply gets an account). Signed in, the first
 // letter of the address in a disc, and under it who that is and the way out.
 // It is a <details> like the menu, and site.ts treats the two alike.
 // Centre: SILLY [goose] GOOSE, with the goose at the horizontal centre of the page.
@@ -95,7 +96,7 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
         ) : (
           <div class="nav-panel">
             <p class="acct-label">Sign up or log in</p>
-            <a class="acct-google" href="/auth/google" rel="nofollow">
+            <a class="acct-with" href="/auth/google" rel="nofollow">
               <svg viewBox="0 0 48 48" aria-hidden="true">
                 <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
                 <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
@@ -104,6 +105,17 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
               </svg>
               Continue with Google
             </a>
+            {config.APPLE_CLIENT_ID && (
+              <a class="acct-with" href="/auth/apple" rel="nofollow">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="#000"
+                    d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"
+                  />
+                </svg>
+                Continue with Apple
+              </a>
+            )}
             <p class="acct-note">New here? This creates your account.</p>
           </div>
         )}
