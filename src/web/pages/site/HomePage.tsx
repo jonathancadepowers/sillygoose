@@ -2,8 +2,8 @@ import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
 import { Goose } from "./Goose.js";
 
-// The homepage: nothing but the goose and, under it, one box to paste a
-// YouTube link into. No navbar. The box is drawn like a section header on an
+// The homepage: under the same navbar as every other page, the goose and one
+// box to paste a YouTube link into. The box is drawn like a section header on an
 // analysis page: a charcoal bar closed off at its right end by a block of
 // accent colour, which here is the button that sends the link.
 //
@@ -12,11 +12,11 @@ import { Goose } from "./Goose.js";
 // shape (src/client/home.ts drives it; what it needs is already in the
 // markup here, out of sight): the box becomes a status line, and the video's
 // title and first chips appear under it, exactly as the analysis page shows
-// them. Then the goose flies up into the navbar, the title and chips slide to
-// their places, and the analysis page is there, filling itself in.
+// them. Then the title and chips slide to their places under the navbar,
+// which stays where it is, and the analysis page is there, filling itself in.
 // Without JavaScript the form simply posts and the server redirects.
 export const HomePage: FC = () => (
-  <SiteLayout bare>
+  <SiteLayout current="home">
     <article class="home" data-state="idle">
       <Goose class="home-goose" />
 

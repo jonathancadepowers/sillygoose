@@ -8,8 +8,9 @@
   place-content: center;
   justify-items: center;
   gap: 44px;
-  min-height: 100vh;
-  min-height: 100svh;
+  /* The window, less the navbar above. */
+  min-height: calc(100vh - var(--nav-h) - 1px);
+  min-height: calc(100svh - var(--nav-h) - 1px);
   padding: 24px 20px 14vh;
 }
 .home-goose { display: block; width: 232px; height: auto; }
@@ -158,10 +159,14 @@
 /* Moving between states and pages. Where the browser can do it, the goose,
    the box, the title and each chip keep their identity across a change: from
    the idle homepage to the working one, and from there into the analysis
-   page, where the goose lands in the navbar and the header slides into
-   place. Everything else cross-fades. Browsers without this simply switch. */
+   page, where the navbar holds still and the header slides into place.
+   Everything else cross-fades. Browsers without this simply switch. */
 @view-transition { navigation: auto; }
-.home-goose, .nav-logo { view-transition-name: goose; }
+/* The navbar's goose keeps its place from page to page. The homepage's own
+   large goose has a name of its own, so it glides when this screen changes
+   shape, and simply fades when the page is left. */
+.nav-logo { view-transition-name: goose; }
+.home-goose { view-transition-name: home-goose; }
 .ask { view-transition-name: ask; }
 .found-title, .analysis-title { view-transition-name: page-title; }
 ::view-transition-group(*) { animation-duration: 0.55s; animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1); }
