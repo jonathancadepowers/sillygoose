@@ -61,15 +61,20 @@ const Drops: FC<{ layout: Layout; variant: "w" | "n" }> = ({ layout, variant }) 
 //
 // The strip sits in a panel of its own, a part of the page like the section
 // boxes below it, under a small label that says what it is.
-export const Timeline: FC<{ source: Source; moments: Moment[] }> = ({ source, moments }) => {
-  if (moments.length === 0) return null;
+//
+// While an analysis is still being made (`live`) the strip is drawn even with
+// nothing on it yet, and rings are added as insights are found: the browser
+// swaps in a fresh copy each time (`still` draws that copy without replaying
+// the entrance). `v` is the stamp the page uses to tell when it has changed.
+export const Timeline: FC<{ source: Source; moments: Moment[]; live?: boolean; still?: boolean; v?: string }> = ({ source, moments, live, still, v }) => {
+  if (moments.length === 0 && !live) return null;
   const items = moments.map((m) => ({ id: m.id, section: m.section, name: m.name, t: m.seconds }));
   const wide = layoutTimeline(items, source.durationSeconds, WIDE);
   const narrow = layoutTimeline(items, source.durationSeconds, NARROW);
   const n = wide.rings.length;
-  if (n === 0) return null;
+  if (n === 0 && !live) return null;
   // Ids for this strip's title, hidden note and end, unique when a page holds several.
-  const uid = wide.rings[0]!.id;
+  const uid = wide.rings[0]?.id ?? "live";
   const titleId = `rp-title-${uid}`;
   const infoId = `rp-info-${uid}`;
   const noun = source.kind === "youtube" ? "video" : "source";
@@ -77,14 +82,20 @@ export const Timeline: FC<{ source: Source; moments: Moment[] }> = ({ source, mo
   const endId = `rp-end-${uid}`;
 
   return (
-    <section class="rp-panel" aria-labelledby={titleId}>
+    <section class="rp-panel" id={v ? "live-timeline" : undefined} data-v={v} aria-labelledby={titleId}>
       {/* The label: a small heading that says what this is. At the row's far
           end, a small "i" opens a note on how to read the strip (the note is
           the page's own .tip and .pop, as on an entry's example). */}
       <div class="rp-label">
         {/* The label says what the strip holds: how many insights, and in what. */}
         <h2 class="rp-title" id={titleId}>
-          This {noun} contains <span class="rp-count">{n}</span> insight{n === 1 ? "" : "s"}
+          {n === 0 ? (
+            <>Finding this {noun}'s insights</>
+          ) : (
+            <>
+              This {noun} contains <span class="rp-count">{n}</span> insight{n === 1 ? "" : "s"}
+            </>
+          )}
         </h2>
         <span class="tip rp-info">
           <button type="button" class="rp-info-btn" aria-label="About this timeline" aria-describedby={infoId}>
@@ -103,7 +114,7 @@ export const Timeline: FC<{ source: Source; moments: Moment[] }> = ({ source, mo
         </span>
       </div>
       <div
-        class="rp"
+        class={still || n === 0 ? "rp rp-still rp-js" : "rp"}
         role="group"
         aria-label={`${n} item${n === 1 ? "" : "s"} across ${formatTime(wide.duration)}`}
         data-duration={wide.duration}

@@ -5,6 +5,7 @@ import { analyses, analysisItems, entities, sources, transcripts, type ItemSecti
 import { enqueueAnalysis, enqueueEnrichment } from "../../db/queue.js";
 import { config, isProduction } from "../../config.js";
 import { refusalToStart, visitorKey } from "../limits.js";
+import { progressOf } from "../progress.js";
 import { canonicalUrl, parseYouTubeId } from "../../analysis/youtube.js";
 import { estimateCostUsd } from "../../providers/llm/pricing.js";
 
@@ -140,51 +141,64 @@ export type Moment = { id: string; section: ItemSection; name: string; seconds: 
 // `link` is the verified page of the tool or term it names, once the web check has found one.
 // `verdict` and `assessment` are the web check's reading of an argument or tip, when it has one.
 // `context` is where in the video it came up (null on older analyses).
+// `waiting`: the web check is still running and has not reached this item.
 export type PageItem = Moment & {
   novice: string;
   context: string | null;
   link: string | null;
   verdict: string | null;
   assessment: string | null;
+  waiting: boolean;
 };
 
 // The public page is addressed by the source's short public ID and shows the
-// most recent completed analysis of it (falling back to the latest run of any
-// status, so an in-progress source still has a page).
+// source's latest analysis, finished or not: a page can be read while its
+// analysis is still being made. (If the latest run failed and an earlier one
+// finished, the earlier one is shown.)
 export async function loadPublicAnalysis(publicId: string) {
   const source = await db.query.sources.findFirst({ where: eq(sources.publicId, publicId) });
   if (!source) return null;
-  const analysis =
-    (await db.query.analyses.findFirst({
-      where: and(eq(analyses.sourceId, source.id), eq(analyses.status, "complete")),
-      orderBy: desc(analyses.createdAt),
-    })) ??
-    (await db.query.analyses.findFirst({ where: eq(analyses.sourceId, source.id), orderBy: desc(analyses.createdAt) })) ??
-    null;
-  // Every extracted item with the moment it comes up in the source, in time
-  // order. The timeline plots these, the sections list them, and the count
-  // chips are tallied from the same rows so none of the three can disagree.
-  const moments: PageItem[] =
-    analysis?.status === "complete"
-      ? await db
-          .select({
-            id: analysisItems.id,
-            section: analysisItems.section,
-            name: analysisItems.name,
-            seconds: analysisItems.timestampSeconds,
-            novice: analysisItems.novice,
-            context: analysisItems.context,
-            link: entities.link,
-            verdict: analysisItems.assessmentVerdict,
-            assessment: analysisItems.assessment,
-          })
-          .from(analysisItems)
-          .leftJoin(entities, eq(analysisItems.entityId, entities.id))
-          .where(eq(analysisItems.analysisId, analysis.id))
-          .orderBy(analysisItems.timestampSeconds, analysisItems.section, analysisItems.position)
-      : [];
+  let analysis = (await db.query.analyses.findFirst({ where: eq(analyses.sourceId, source.id), orderBy: desc(analyses.createdAt) })) ?? null;
+  if (analysis?.status === "failed") {
+    analysis =
+      (await db.query.analyses.findFirst({
+        where: and(eq(analyses.sourceId, source.id), eq(analyses.status, "complete")),
+        orderBy: desc(analyses.createdAt),
+      })) ?? analysis;
+  }
+  // Every item extracted so far with the moment it comes up in the source, in
+  // time order. The timeline plots these, the sections list them, and the
+  // count chips are tallied from the same rows so none of the three can disagree.
+  const rows = analysis
+    ? await db
+        .select({
+          id: analysisItems.id,
+          section: analysisItems.section,
+          name: analysisItems.name,
+          seconds: analysisItems.timestampSeconds,
+          novice: analysisItems.novice,
+          context: analysisItems.context,
+          link: entities.link,
+          verdict: analysisItems.assessmentVerdict,
+          assessment: analysisItems.assessment,
+          itemChecked: analysisItems.enrichedAt,
+          entityChecked: entities.enrichedAt,
+          entityError: entities.enrichmentError,
+        })
+        .from(analysisItems)
+        .leftJoin(entities, eq(analysisItems.entityId, entities.id))
+        .where(eq(analysisItems.analysisId, analysis.id))
+        .orderBy(analysisItems.timestampSeconds, analysisItems.section, analysisItems.position)
+    : [];
   const counts: Record<ItemSection, number> = { tool: 0, term: 0, argument: 0, tip: 0 };
-  for (const m of moments) counts[m.section]++;
+  for (const r of rows) counts[r.section]++;
+  const progress = progressOf(analysis, counts, !!source.title);
+  const moments: PageItem[] = rows.map(({ itemChecked, entityChecked, entityError, ...r }) => ({
+    ...r,
+    // While the web check runs, an item it has not reached yet is "waiting":
+    // a tool or term with no link and no finished lookup, a take or tip not yet assessed.
+    waiting: progress.checking && (r.section === "tool" || r.section === "term" ? !r.link && !entityChecked && !entityError : !itemChecked),
+  }));
   // The names the summary mentions, each with the verified page the web
   // check found for it (null until it has, or when it found none).
   const named = analysis?.summaryMentions ?? [];
@@ -193,7 +207,7 @@ export async function loadPublicAnalysis(publicId: string) {
   const linkOf = new Map(found.map((e) => [e.id, e.link]));
   const mentions: SummaryLink[] = named.map((m) => ({ text: m.text, link: (m.entityId && linkOf.get(m.entityId)) || null }));
   const costUsd = analysis?.status === "complete" ? analysisCostUsd(analysis) : null;
-  return { source, analysis, counts, moments, mentions, costUsd };
+  return { source, analysis, counts, moments, mentions, costUsd, progress };
 }
 
 // A name in the summary and where it should lead.

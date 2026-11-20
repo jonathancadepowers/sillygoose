@@ -18,6 +18,27 @@ Rules:
 - Write plain prose. No Markdown, LaTeX, or code formatting inside any field.
 - Return only JSON matching the schema.`;
 
+// Added to the request of each of the calls the extraction is split into.
+export const ONLY = {
+  summary: "For this request return only the summary and its mentions.",
+  tools: "For this request return only the tools. Be thorough: every one that is named, including those mentioned in passing.",
+  terms: "For this request return only the terms. Product and company names are handled separately: leave them out.",
+  claims: "For this request return only the arguments and the tips.",
+} as const;
+
+// The second, slower pass: find what the first pass missed.
+export const SWEEP_SYSTEM = `${EXTRACTION_SYSTEM}
+
+This is a second pass. A first pass has already extracted the items listed in the request. Read the transcript again with care and return only items that are in the transcript and missing from those lists. Do not repeat an item already found, under the same name or another wording. Do not pad: when nothing is missing from a list, return an empty array for it.`;
+
+export function sweepUserPrompt(opts: { user: string; found: { section: string; name: string }[] }): string {
+  const list = (section: string, label: string) => {
+    const names = opts.found.filter((f) => f.section === section).map((f) => `- ${f.name}`);
+    return `${label} already found:\n${names.length ? names.join("\n") : "- (none)"}`;
+  };
+  return `${opts.user}\n\n${list("tool", "Tools")}\n\n${list("term", "Terms")}\n\n${list("argument", "Arguments")}\n\n${list("tip", "Tips")}\n\nReturn only what is missing.`;
+}
+
 // Caption segments are a few seconds each. Merging them into ~25 second
 // blocks keeps timestamps usable while cutting token count substantially.
 export function formatTranscript(segments: TranscriptSegment[], blockSeconds = 25): string {

@@ -1,7 +1,7 @@
 /* The homepage, and the one screen it turns into while a video is analysed.
    home.ts sets data-state on .home: "idle" (the goose and the link box),
-   "working" (the box is a status line; steps, the assembling header and a
-   lesson sit under it) and "done" (a beat before the analysis page opens). */
+   "working" (the box is a status line, with the video's title and first
+   chips under it) and "done" (a beat before the analysis page opens). */
 
 .home {
   display: grid;
@@ -20,7 +20,7 @@
   padding: clamp(36px, 9vh, 104px) 20px 48px;
 }
 .home:not([data-state="idle"]) .home-goose { width: 132px; }
-.home[data-state="idle"] :is(.steps, .found, .learn) { display: none; }
+.home[data-state="idle"] .found { display: none; }
 
 /* The link box: a charcoal bar with the page-coloured text of a section
    header, closed at its right end by a square of the goose's orange that
@@ -124,30 +124,6 @@
 }
 @keyframes ask-run { from { background-position: -70% 0; } to { background-position: 170% 0; } }
 
-/* The four steps, ticking off under the box. Done: ink. Now: an orange dot
-   sending out a ring, like the rings on the timeline. Still to come: faint. */
-.steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; margin: -4px 0 0; padding: 0; list-style: none; }
-.step {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  line-height: 1;
-  text-transform: uppercase;
-  color: #a9a296;
-  transition: color 0.4s ease;
-}
-.step-dot { flex: none; width: 8px; height: 8px; border: 1.5px solid currentColor; border-radius: 50%; transition: background-color 0.4s ease, border-color 0.4s ease; }
-.step.is-done, .step.is-now { color: var(--ink); }
-.step.is-done .step-dot { background: var(--ink); }
-.step.is-now .step-dot { border-color: var(--orange); background: var(--orange); animation: step-ring 1.6s ease-out infinite; }
-@keyframes step-ring {
-  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--orange) 60%, transparent); }
-  to { box-shadow: 0 0 0 9px transparent; }
-}
-
 /* The analysis page's header, assembling: the title, then its chips, in the
    very shapes and colours they have on the page they are about to become. */
 .found { display: grid; justify-items: center; align-content: start; width: min(680px, calc(100vw - 40px)); min-height: 96px; margin-top: 8px; text-align: center; }
@@ -167,75 +143,6 @@
 .found-chips .chip { animation: chip-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
 .found-chips .chip-plain { background-color: var(--chip-plain); }
 @keyframes chip-in { from { opacity: 0; transform: translateY(6px) scale(0.92); } }
-.found-skip { margin-top: 14px; font-size: 12px; font-weight: 600; color: #6d685e; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; animation: found-in 0.6s ease both; }
-.found-skip[hidden] { display: none; }
-.found-skip:hover { color: var(--ink); }
-
-/* The lesson: one idea at a time, under a hairline. Each is a small drawing
-   made of the page's own parts, a heading and a sentence. They change on
-   their own every few seconds; the dots choose one. */
-.learn {
-  width: min(460px, calc(100vw - 40px));
-  margin-top: 4px;
-  padding-top: 22px;
-  border-top: 1px solid var(--rule);
-  text-align: center;
-  opacity: 0;
-  transition: opacity 0.7s ease;
-}
-.learn.is-on { opacity: 1; }
-.learn-label { margin: 0 0 16px; font-size: 10px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #8f897e; }
-.learn-count { margin-left: 6px; color: #b3ac9f; font-variant-numeric: tabular-nums; }
-.learn-stage { display: grid; }
-.lesson {
-  grid-area: 1 / 1;
-  visibility: hidden;
-  opacity: 0;
-  transform: translateY(8px);
-  transition: opacity 0.45s ease, transform 0.45s ease, visibility 0s linear 0.45s;
-}
-.lesson.is-on { visibility: visible; opacity: 1; transform: none; transition-delay: 0.15s, 0.15s, 0s; }
-.lesson-art { display: grid; place-items: center; height: 56px; margin-bottom: 14px; }
-.lesson-head { margin: 0; font-size: 18px; font-weight: 800; font-stretch: 88%; line-height: 24px; letter-spacing: -0.005em; }
-.lesson-text { max-width: 40ch; margin: 6px auto 0; font-size: 15px; line-height: 22px; color: #4f4b44; text-wrap: balance; }
-.learn-dots { display: flex; justify-content: center; gap: 2px; margin-top: 14px; }
-.learn-dot {
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle, #cdc7bb 0 3px, transparent 3.6px);
-  cursor: pointer;
-}
-.learn-dot.is-on { background: radial-gradient(circle, var(--ink) 0 3px, transparent 3.6px); }
-.learn-dot:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
-
-/* The lessons' drawings. */
-.art-row { display: flex; gap: 6px; }
-.art-chip { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 1px 9px 0; line-height: 1; }
-.art-plain { background-color: var(--chip-plain); font-size: 12px; letter-spacing: 0.03em; text-transform: none; }
-.art-plain svg { width: 13px; height: 13px; margin-top: -1px; }
-.art-timeline { display: block; width: 220px; height: auto; }
-.art-section {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 220px;
-  height: 36px;
-  padding-left: 10px;
-  border-radius: 0 0 4px 4px;
-  overflow: hidden;
-  background: var(--block-head-bg);
-  color: var(--block-head-ink);
-}
-.art-section svg { width: 12px; height: 12px; color: #bdb7ab; }
-.art-section b { font-size: 12px; font-weight: 800; font-stretch: 90%; letter-spacing: 0.07em; text-transform: uppercase; }
-.art-section i { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 800; color: var(--blue); }
-.art-section span { align-self: stretch; width: 36px; background: var(--blue) url("/img/grain.png?v=2") 0 0 / 128px 128px; }
-.art-tv { display: block; width: 80px; }
-.art-tv .tv-set { filter: none; }
-
 @media (max-width: 520px) {
   .home { gap: 32px; }
   .home-goose { width: 176px; }
@@ -246,7 +153,6 @@
   .home:not([data-state="idle"]) .ask-status { padding: 0 12px 0 16px; font-size: 15px; }
   .home[data-state="working"] .ask::after { right: 56px; }
   .ask-error { margin-top: -18px; }
-  .steps { gap: 8px 16px; }
 }
 
 /* Moving between states and pages. Where the browser can do it, the goose,
@@ -262,5 +168,5 @@
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.45s; }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
-  .ask-spin, .step.is-now .step-dot, .home[data-state="working"] .ask::after { animation: none; }
+  .ask-spin, .home[data-state="working"] .ask::after { animation: none; }
 }

@@ -14,7 +14,9 @@ const schema = z.object({
   GEMINI_MODEL: z.string().default("gemini-3.8-flash"),
   // Pass 2 can run on a different model than extraction. Empty = same as GEMINI_MODEL.
   ENRICHMENT_MODEL: z.string().default(""),
-  ENRICHMENT_CONCURRENCY: z.coerce.number().int().positive().default(3),
+  ENRICHMENT_CONCURRENCY: z.coerce.number().int().positive().default(8),
+  // How many videos the worker analyses, and web-checks, at the same time.
+  WORKER_CONCURRENCY: z.coerce.number().int().positive().default(3),
   ENTITY_REFRESH_DAYS: z.coerce.number().int().positive().default(30),
 
   // Transcripts

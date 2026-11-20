@@ -8,6 +8,7 @@ import "./timeline.css";
 import "./home.css";
 import { startHome } from "./home.js";
 import { enhanceTimeline } from "./timeline.js";
+import { startLive } from "./live.js";
 import { formatTime } from "../shared/timeline.js";
 
 // Browser code for the real UI goes here as the page is built up.
@@ -19,11 +20,14 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   document.querySelectorAll<HTMLElement>(".tip:hover, .tip:focus-within").forEach((tip) => tip.setAttribute("data-closed", ""));
 });
-document.querySelectorAll<HTMLElement>(".tip").forEach((tip) => {
-  const reopen = () => tip.removeAttribute("data-closed");
-  tip.addEventListener("mouseleave", reopen);
-  tip.addEventListener("focusout", reopen);
-});
+// (Rows can arrive after the page has loaded, so none of the page's
+// listeners is tied to a row: the page listens once and finds what was meant.)
+const reopenTip = (e: MouseEvent | FocusEvent) => {
+  const tip = e.target instanceof Element ? e.target.closest<HTMLElement>(".tip[data-closed]") : null;
+  if (tip && !(e.relatedTarget instanceof Node && tip.contains(e.relatedTarget))) tip.removeAttribute("data-closed");
+};
+document.addEventListener("mouseout", reopenTip);
+document.addEventListener("focusout", reopenTip);
 
 // A description that fits on one line leaves its row's second line free. Mark
 // those rows (the stylesheet then stacks their tags into the room), and look
@@ -55,7 +59,14 @@ const openForHash = () => {
     target.scrollIntoView();
   }
 };
-document.querySelectorAll<HTMLDetailsElement>(".block-fold").forEach((fold) => fold.addEventListener("toggle", markShortRows));
+// ("toggle" does not bubble, so it is caught on its way down.)
+document.addEventListener(
+  "toggle",
+  (e) => {
+    if (e.target instanceof Element && e.target.matches(".block-fold")) markShortRows();
+  },
+  true,
+);
 window.addEventListener("hashchange", openForHash);
 // The same link pressed twice leaves the hash as it is, so listen for the press too.
 document.addEventListener("click", (e) => {
@@ -422,22 +433,24 @@ if (pip && frame) {
   });
 
   // Warm the player up (see warm) when a section opens or the television is pointed at.
-  document.querySelectorAll<HTMLDetailsElement>(".block-fold").forEach((fold) =>
-    fold.addEventListener("toggle", () => {
-      if (fold.open) warm();
-    }),
+  document.addEventListener(
+    "toggle",
+    (e) => {
+      if (e.target instanceof HTMLDetailsElement && e.target.matches(".block-fold") && e.target.open) warm();
+    },
+    true,
   );
   tv?.addEventListener("pointerenter", warm);
   tv?.addEventListener("focus", warm);
 
-  document.querySelectorAll<HTMLAnchorElement>(".chip-time[data-t]").forEach((chip) => {
-    chip.addEventListener("click", (e) => {
-      // A modified click keeps its usual meaning: open the video in a new tab.
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-      if (unavailable) return; // the player cannot play this one: follow the link
-      e.preventDefault();
-      playFrom(Number(chip.dataset.t), chip, e.detail === 0);
-    });
+  document.addEventListener("click", (e) => {
+    const chip = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>(".chip-time[data-t]") : null;
+    if (!chip) return;
+    // A modified click keeps its usual meaning: open the video in a new tab.
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (unavailable) return; // the player cannot play this one: follow the link
+    e.preventDefault();
+    playFrom(Number(chip.dataset.t), chip, e.detail === 0);
   });
 }
 
@@ -471,7 +484,9 @@ if (promptBox && promptText && promptCopy) {
     }
     measure();
   };
-  document.querySelector(".chip-prompt")?.addEventListener("click", () => {
+  // The chip is part of the chips row, which is redrawn while an analysis is still being made.
+  document.addEventListener("click", (e) => {
+    if (!(e.target instanceof Element) || !e.target.closest(".chip-prompt")) return;
     promptBox.showModal();
     if (!asked) void fetchPrompt();
   });
@@ -524,3 +539,7 @@ document.querySelectorAll<HTMLElement>(".rp").forEach((root) => {
   // The count chips in the same article are this timeline's legend.
   enhanceTimeline(root, root.closest("article")?.querySelector<HTMLElement>(".chips") ?? null);
 });
+
+// An analysis that is still being made fills the page in as it goes.
+const analysisPage = document.querySelector<HTMLElement>(".analysis");
+if (analysisPage) startLive(analysisPage, { rowsChanged: markShortRows });

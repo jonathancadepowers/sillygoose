@@ -1,56 +1,105 @@
+import { and, eq, inArray } from "drizzle-orm";
+import type { ZodType } from "zod";
 import { checkEmbeddable } from "./youtube.js";
-import { eq } from "drizzle-orm";
 import { db } from "../db/client.js";
-import { analyses, analysisItems, sources, transcripts, type AnalysisStatus, type ItemSection } from "../db/schema.js";
+import { analyses, analysisItems, sources, transcripts, type AnalysisParts, type AnalysisStatus, type ItemSection, type PartState } from "../db/schema.js";
 import { getTranscriptProvider, TranscriptError } from "../providers/transcript/index.js";
-import { getLlmProvider, LlmError } from "../providers/llm/index.js";
+import { getLlmProvider, LlmError, type LlmUsage } from "../providers/llm/index.js";
+import { addUsage } from "../providers/llm/pricing.js";
 import { config } from "../config.js";
 import { enqueueEnrichment } from "../db/queue.js";
-import { Extraction, extractionJsonSchema, type ExtractedItem } from "./schema.js";
-import { EXTRACTION_SYSTEM, extractionUserPrompt, formatTranscript } from "./prompts.js";
+import {
+  ArgumentItem,
+  claimsPartJsonSchema,
+  SummaryPart,
+  summaryPartJsonSchema,
+  sweepPartJsonSchema,
+  termsPartJsonSchema,
+  TermItem,
+  TipItem,
+  ToolItem,
+  toolsPartJsonSchema,
+  type ExtractedItem,
+} from "./schema.js";
+import { EXTRACTION_SYSTEM, extractionUserPrompt, formatTranscript, ONLY, SWEEP_SYSTEM, sweepUserPrompt } from "./prompts.js";
+import { ItemStream } from "./streamJson.js";
+import { entityKey } from "./names.js";
+
+// Thrown for failures that should not be retried (no captions, private video).
+export class PermanentFailure extends Error {}
 
 // The caption language to ask for. The analysis is written in English.
 const TRANSCRIPT_LANG = "en";
 
-// Thrown for failures that should not be retried (no captions, private video).
-export class PermanentFailure extends Error {}
+// Which section an item belongs to, by the key of the array the model put it in.
+const SECTION_OF: Record<string, ItemSection> = { tools: "tool", terms: "term", arguments: "argument", tips: "tip" };
+const ITEM_SCHEMA: Record<ItemSection, ZodType<ExtractedItem>> = { tool: ToolItem, term: TermItem, argument: ArgumentItem, tip: TipItem };
+const NO_USAGE: LlmUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0, searchQueries: 0 };
 
 async function setStatus(analysisId: string, status: AnalysisStatus, extra: Partial<typeof analyses.$inferInsert> = {}) {
   await db.update(analyses).set({ status, ...extra }).where(eq(analyses.id, analysisId));
   console.log(`[pipeline] ${analysisId} -> ${status}`);
 }
 
-// Runs one analysis from queued to complete. Each stage is idempotent enough
-// that a retry after a crash picks up cached work (transcript) rather than
-// paying for it again.
+// Runs one analysis from queued to complete, built so that a reader can be
+// shown each piece the moment it exists:
+//
+//   1. The video's details and its transcript are fetched at the same time.
+//   2. Four model calls then run side by side (the summary; tools; terms;
+//      takes and tips), each at a low thinking setting so it starts writing
+//      at once. Every item is saved as soon as the model finishes writing it.
+//      The web check (pass 2) is started here too and follows the items in.
+//   3. The analysis is marked complete. A slower, more careful call then
+//      sweeps the transcript for anything the quick calls missed and adds it.
+//
+// `parts` on the analysis records how far each piece has got; the page reads
+// it to show progress. A retry after a crash starts the items again from
+// nothing (the transcript is cached, so that is only model time).
 export async function runAnalysis(analysisId: string): Promise<void> {
   const analysis = await db.query.analyses.findFirst({ where: eq(analyses.id, analysisId) });
   if (!analysis) throw new PermanentFailure(`analysis ${analysisId} not found`);
-  if (analysis.status === "complete") return;
+  if (analysis.status === "complete") {
+    // A run that died during the sweep: the analysis is whole without it.
+    if (analysis.parts?.sweep === "working") await db.update(analyses).set({ parts: { ...analysis.parts, sweep: "failed" } }).where(eq(analyses.id, analysisId));
+    return;
+  }
   const source = await db.query.sources.findFirst({ where: eq(sources.id, analysis.sourceId) });
   if (!source) throw new PermanentFailure(`source ${analysis.sourceId} not found`);
 
   try {
-    // Stage 1: transcript (cached per source)
-    await setStatus(analysisId, "fetching_transcript", { startedAt: new Date(), error: null });
+    await setStatus(analysisId, "fetching_transcript", {
+      startedAt: new Date(),
+      error: null,
+      parts: {},
+      enrichmentStatus: "pending",
+      enrichmentError: null,
+      checkDone: 0,
+      checkTotal: 0,
+    });
+    await db.delete(analysisItems).where(eq(analysisItems.analysisId, analysisId));
     const provider = getTranscriptProvider();
 
-    if (!source.title) {
-      const meta = await provider.fetchMetadata(source.externalId);
-      await db
-        .update(sources)
-        .set({ title: meta.title, channelName: meta.channelName, durationSeconds: meta.durationSeconds, metadata: meta.raw ?? {}, embeddable: await checkEmbeddable(source.externalId), metadataCheckedAt: new Date(), updatedAt: new Date() })
-        .where(eq(sources.id, source.id));
-      source.title = meta.title;
-      source.channelName = meta.channelName;
-      source.durationSeconds = meta.durationSeconds;
+    // Stage 1: the video's details and its transcript, at the same time.
+    const details = source.title
+      ? Promise.resolve()
+      : provider.fetchMetadata(source.externalId).then(async (meta) => {
+          await db
+            .update(sources)
+            .set({ title: meta.title, channelName: meta.channelName, durationSeconds: meta.durationSeconds, metadata: meta.raw ?? {}, metadataCheckedAt: new Date(), updatedAt: new Date() })
+            .where(eq(sources.id, source.id));
+          source.title = meta.title;
+          source.channelName = meta.channelName;
+          source.durationSeconds = meta.durationSeconds;
+        });
+    // Whether the video may be played inside the page is not needed to start: look it up on the side.
+    if (source.embeddable == null) {
+      void checkEmbeddable(source.externalId)
+        .then((embeddable) => (embeddable === null ? undefined : db.update(sources).set({ embeddable }).where(eq(sources.id, source.id))))
+        .catch(() => undefined);
     }
-    if (source.durationSeconds && source.durationSeconds > config.MAX_VIDEO_SECONDS) {
-      throw new PermanentFailure(`Video is ${Math.round(source.durationSeconds / 60)} minutes; the limit is ${config.MAX_VIDEO_SECONDS / 60}.`);
-    }
-
-    let transcript = await db.query.transcripts.findFirst({ where: eq(transcripts.sourceId, source.id) });
-    if (!transcript) {
+    const reading = (async () => {
+      const cached = await db.query.transcripts.findFirst({ where: eq(transcripts.sourceId, source.id) });
+      if (cached) return cached;
       // Ask for English captions. A video can carry several caption tracks
       // (translations among them), and left to itself the provider may hand
       // back one that is not in the language being spoken. Where there is no
@@ -66,48 +115,161 @@ export async function runAnalysis(analysisId: string): Promise<void> {
           wordCount: fetched.segments.reduce((n, s) => n + s.text.split(/\s+/).length, 0),
         })
         .returning();
-      transcript = row!;
+      return row!;
+    })();
+    // Wait for both, so that one failing never leaves the other unattended.
+    const [detailsDone, readingDone] = await Promise.allSettled([details, reading]);
+    if (detailsDone.status === "rejected") throw detailsDone.reason;
+    if (source.durationSeconds && source.durationSeconds > config.MAX_VIDEO_SECONDS) {
+      throw new PermanentFailure(`Video is ${Math.round(source.durationSeconds / 60)} minutes; the limit is ${config.MAX_VIDEO_SECONDS / 60}.`);
     }
+    if (readingDone.status === "rejected") throw readingDone.reason;
+    const transcript = readingDone.value;
 
-    // Stage 2: extraction
-    await setStatus(analysisId, "extracting");
-    const llm = getLlmProvider();
-    const res = await llm.generateStructured({
-      system: EXTRACTION_SYSTEM,
-      user: extractionUserPrompt({ title: source.title, channel: source.channelName, transcript: formatTranscript(transcript.segments) }),
-      schema: Extraction,
-      jsonSchema: extractionJsonSchema,
-    });
-
-    const rows = [
-      ...toRows(analysisId, "tool", res.data.tools),
-      ...toRows(analysisId, "term", res.data.terms),
-      ...toRows(analysisId, "argument", res.data.arguments),
-      ...toRows(analysisId, "tip", res.data.tips),
-    ];
-    await db.transaction(async (tx) => {
-      await tx.delete(analysisItems).where(eq(analysisItems.analysisId, analysisId));
-      if (rows.length) await tx.insert(analysisItems).values(rows);
-      await tx
-        .update(analyses)
-        .set({
-          status: "complete",
-          model: res.model,
-          summary: res.data.summary,
-          // Only names that really are in the summary can be made into links.
-          summaryMentions: res.data.summary_mentions.filter((m) => m.text.trim() !== "" && res.data.summary.includes(m.text)),
-          rawExtraction: res.data,
-          usage: { ...res.usage },
-          completedAt: new Date(),
-          enrichmentStatus: "pending",
-          enrichmentError: null,
-        })
-        .where(eq(analyses.id, analysisId));
-    });
-    console.log(`[pipeline] ${analysisId} -> complete (${rows.length} items, ${res.usage.totalTokens} tokens)`);
-
-    // Pass 2 runs as its own job so the breakdown is readable right away.
+    // Stage 2: extraction, in four calls at once.
+    const parts: AnalysisParts = { summary: "working", tool: "working", term: "working", argument: "working", tip: "working" };
+    // Progress is written by this job alone, one write after another, so a
+    // slow write can never overwrite a newer one.
+    let writing: Promise<unknown> = Promise.resolve();
+    const saveParts = () => (writing = writing.then(() => db.update(analyses).set({ parts: { ...parts } }).where(eq(analyses.id, analysisId))).catch((err) => console.warn("[pipeline] progress not saved:", err)));
+    const setPart = (name: keyof AnalysisParts, state: PartState) => {
+      if (parts[name] === state) return;
+      parts[name] = state;
+      void saveParts();
+    };
+    await setStatus(analysisId, "extracting", { parts: { ...parts } });
+    // The web check starts now and follows the items as they land.
     await enqueueEnrichment(analysisId);
+
+    const llm = getLlmProvider();
+    const user = extractionUserPrompt({ title: source.title, channel: source.channelName, transcript: formatTranscript(transcript.segments) });
+    let usage: LlmUsage = NO_USAGE;
+    const duration = source.durationSeconds ?? Infinity;
+    const position: Record<ItemSection, number> = { tool: 0, term: 0, argument: 0, tip: 0 };
+    const known = new Set<string>(); // "section|name", so nothing is saved twice
+    const saves: Promise<unknown>[] = [];
+    // Save one item the moment the model has finished writing it.
+    const keep = (section: ItemSection, raw: unknown): boolean => {
+      const item = ITEM_SCHEMA[section].safeParse(raw);
+      if (!item.success) return false;
+      const name = item.data.name.trim();
+      const mark = `${section}|${entityKey(name)}`;
+      if (!name || known.has(mark)) return false;
+      // A term that is really a product belongs to Tools, which has it already.
+      if (section === "term" && known.has(`tool|${entityKey(name)}`)) return false;
+      known.add(mark);
+      saves.push(
+        db
+          .insert(analysisItems)
+          .values({
+            analysisId,
+            section,
+            position: position[section]++,
+            name,
+            timestampSeconds: Math.min(Math.max(0, item.data.timestamp_seconds), duration),
+            novice: item.data.novice,
+            context: item.data.context,
+          })
+          .catch((err) => console.warn(`[pipeline] could not save ${section} "${name}":`, err)),
+      );
+      return true;
+    };
+
+    // One streamed call for one or two sections, tried twice.
+    const extract = async (label: string, sections: ItemSection[], jsonSchema: Record<string, unknown>, only: string): Promise<boolean> => {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          const stream = new ItemStream((key, raw) => {
+            const section = SECTION_OF[key];
+            if (!section || !sections.includes(section)) return;
+            // Sections come one after another: the first item of a later one means the earlier ones are finished.
+            for (const earlier of sections.slice(0, sections.indexOf(section))) setPart(earlier, "done");
+            keep(section, raw);
+          });
+          const res = await llm.streamJson({ system: EXTRACTION_SYSTEM, user: `${user}\n\n${only}`, jsonSchema, thinking: "low" }, (piece) => stream.push(piece));
+          usage = addUsage(usage, res.usage);
+          for (const s of sections) setPart(s, "done");
+          return true;
+        } catch (err) {
+          console.warn(`[pipeline] ${analysisId} ${label} attempt ${attempt} failed: ${err instanceof Error ? err.message : err}`);
+          // Start this call's sections again from nothing.
+          await Promise.all(saves);
+          await db.delete(analysisItems).where(and(eq(analysisItems.analysisId, analysisId), inArray(analysisItems.section, sections)));
+          for (const s of sections) {
+            position[s] = 0;
+            for (const mark of [...known]) if (mark.startsWith(`${s}|`)) known.delete(mark);
+          }
+          if (err instanceof LlmError && !err.retryable) break;
+        }
+      }
+      for (const s of sections) setPart(s, "failed");
+      return false;
+    };
+    const summarize = async (): Promise<boolean> => {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          const res = await llm.generateStructured({ system: EXTRACTION_SYSTEM, user: `${user}\n\n${ONLY.summary}`, schema: SummaryPart, jsonSchema: summaryPartJsonSchema, thinking: "low" });
+          usage = addUsage(usage, res.usage);
+          const summary = res.data.summary;
+          await db
+            .update(analyses)
+            .set({
+              summary,
+              // Only names that really are in the summary can be made into links.
+              summaryMentions: res.data.summary_mentions.filter((m) => m.text.trim() !== "" && summary.includes(m.text)),
+            })
+            .where(eq(analyses.id, analysisId));
+          setPart("summary", "done");
+          return true;
+        } catch (err) {
+          console.warn(`[pipeline] ${analysisId} summary attempt ${attempt} failed: ${err instanceof Error ? err.message : err}`);
+          if (err instanceof LlmError && !err.retryable) break;
+        }
+      }
+      setPart("summary", "failed");
+      return false;
+    };
+
+    const [, gotTools, gotTerms, gotClaims] = await Promise.all([
+      summarize(),
+      extract("tools", ["tool"], toolsPartJsonSchema, ONLY.tools),
+      extract("terms", ["term"], termsPartJsonSchema, ONLY.terms),
+      extract("takes and tips", ["argument", "tip"], claimsPartJsonSchema, ONLY.claims),
+    ]);
+    await Promise.all(saves);
+    if (!gotTools && !gotTerms && !gotClaims) throw new Error("The analysis model did not answer. Retrying.");
+
+    // A term the tools call also found (it arrived after the term was saved).
+    const mine = await db.query.analysisItems.findMany({ where: eq(analysisItems.analysisId, analysisId), columns: { id: true, section: true, name: true } });
+    const toolKeys = new Set(mine.filter((i) => i.section === "tool").map((i) => entityKey(i.name)));
+    const doubled = mine.filter((i) => i.section === "term" && toolKeys.has(entityKey(i.name))).map((i) => i.id);
+    if (doubled.length) await db.delete(analysisItems).where(inArray(analysisItems.id, doubled));
+
+    // Readable from here. The sweep below only adds to it.
+    parts.sweep = "working";
+    await writing;
+    await setStatus(analysisId, "complete", { model: llm.model, usage: { ...usage }, completedAt: new Date(), parts: { ...parts } });
+    console.log(`[pipeline] ${analysisId} quick pass: ${mine.length - doubled.length} items, ${usage.totalTokens} tokens`);
+
+    // Stage 3: a slower, more careful look for anything the quick calls missed.
+    try {
+      const found = mine.filter((i) => !doubled.includes(i.id));
+      let added = 0;
+      const stream = new ItemStream((key, raw) => {
+        const section = SECTION_OF[key];
+        if (section && keep(section, raw)) added++;
+      });
+      const res = await llm.streamJson({ system: SWEEP_SYSTEM, user: sweepUserPrompt({ user, found }), jsonSchema: sweepPartJsonSchema }, (piece) => stream.push(piece));
+      usage = addUsage(usage, res.usage);
+      await Promise.all(saves);
+      parts.sweep = "done";
+      console.log(`[pipeline] ${analysisId} sweep added ${added} items`);
+    } catch (err) {
+      parts.sweep = "failed";
+      console.warn(`[pipeline] ${analysisId} sweep failed: ${err instanceof Error ? err.message : err}`);
+    }
+    await writing;
+    await db.update(analyses).set({ usage: { ...usage }, parts: { ...parts } }).where(eq(analyses.id, analysisId));
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     const permanent =
@@ -118,18 +280,6 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     if (permanent) throw new PermanentFailure(message);
     throw err; // retryable: pg-boss will retry with backoff
   }
-}
-
-function toRows(analysisId: string, section: ItemSection, items: ExtractedItem[]) {
-  return items.map((it, i) => ({
-    analysisId,
-    section,
-    position: i,
-    name: it.name,
-    timestampSeconds: it.timestamp_seconds,
-    novice: it.novice,
-    context: it.context,
-  }));
 }
 
 function userFacingError(err: unknown, fallback: string): string {

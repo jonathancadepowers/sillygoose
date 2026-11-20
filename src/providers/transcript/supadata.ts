@@ -79,10 +79,19 @@ export class SupadataProvider implements TranscriptProvider {
   }
 
   private async request(path: string): Promise<Response> {
-    const res = await fetch(`${BASE}${path}`, {
-      headers: { "x-api-key": this.apiKey },
-      signal: AbortSignal.timeout(60_000),
-    });
+    // The service allows only so many requests a second, and the pipeline
+    // asks for a video's details and its transcript at the same moment. A
+    // request turned away for that reason is simply asked again shortly.
+    let res: Response;
+    for (let attempt = 1; ; attempt++) {
+      res = await fetch(`${BASE}${path}`, {
+        headers: { "x-api-key": this.apiKey },
+        signal: AbortSignal.timeout(60_000),
+      });
+      if (res.status !== 429 || attempt === 4) break;
+      await res.body?.cancel().catch(() => undefined);
+      await new Promise((r) => setTimeout(r, 700 * attempt));
+    }
     if (res.ok || res.status === 202) return res;
 
     let err: SupadataError = {};

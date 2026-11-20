@@ -1,42 +1,30 @@
-// The homepage's behaviour. Sending a link does not leave the page: the same
-// screen follows the work and then turns into the analysis page.
+// The homepage's behaviour. Sending a link does not leave the page at once:
+// the same screen finds the video, and then turns into its analysis page.
 //
 //   idle     the goose and the link box
-//   working  the box reads out what is being done; four steps tick off; the
-//            analysis page's header assembles as its facts arrive; a short
-//            lesson on the site plays underneath, one idea at a time
-//   done     a beat, then on to the page (the stylesheet lets the goose,
-//            title and chips travel there rather than vanish and reappear)
+//   working  the box says what is being done; the video's title and first
+//            chips appear under it as soon as they are known
+//   then     on to the analysis page, as soon as the video's details and
+//            transcript are in (a few seconds). The page fills itself in from
+//            there (src/client/live.ts); the stylesheet lets the goose, the
+//            title and the chips travel there rather than vanish and reappear.
 //
-// The work itself runs on the server. This asks how it is getting on every
-// second and a half (GET /api/analyses/:id) and shows what comes back.
+// A video that cannot be analysed (no captions, private) is found out before
+// the hand-off, so the reason is shown here, under the box.
+//
+// The work itself runs on the server. This asks how it is getting on
+// (GET /api/analyses/:id) until it is time to go.
 
 type Report = {
   status: "queued" | "fetching_transcript" | "extracting" | "complete" | "failed";
   error: string | null;
-  enrichmentStatus: "pending" | "running" | "complete" | "failed";
   path: string | null;
   title: string | null;
   channel: string | null;
   durationSeconds: number | null;
-  words: number | null;
-  counts: Record<"tool" | "term" | "argument" | "tip", number> | null;
-  costUsd: number | null;
 };
 
-const POLL_MS = 1500;
-const LESSON_MS = 7500;
-const CHECK_LIMIT_MS = 90_000; // the web check is a bonus: do not wait on it for ever
-
-// What the box says at each step. Steps: 0 find, 1 read, 2 extract, 3 check.
-const STAGE_TEXT = ["Finding the video...", "Reading the transcript...", "Pulling out the insights...", "Checking facts and finding links..."];
-
-const COUNT_CHIPS = [
-  { key: "tool", one: "tool", many: "tools", color: "blue" },
-  { key: "term", one: "term", many: "terms", color: "orange" },
-  { key: "argument", one: "take", many: "takes", color: "green" },
-  { key: "tip", one: "tip", many: "tips", color: "grey" },
-] as const;
+const POLL_MS = 700;
 
 // "27:14" or "1:02:05".
 function clock(totalSeconds: number): string {
@@ -54,23 +42,21 @@ export function startHome(root: HTMLElement): void {
   const stageEl = root.querySelector<HTMLElement>(".ask-stage");
   const clockEl = root.querySelector<HTMLElement>(".ask-clock");
   const errorEl = root.querySelector<HTMLElement>(".ask-error");
-  const steps = Array.from(root.querySelectorAll<HTMLElement>(".step"));
   const titleEl = root.querySelector<HTMLElement>(".found-title");
   const chipsEl = root.querySelector<HTMLElement>(".found-chips");
-  const skip = root.querySelector<HTMLAnchorElement>(".found-skip");
-  const learn = root.querySelector<HTMLElement>(".learn");
-  const lessons = Array.from(root.querySelectorAll<HTMLElement>(".lesson"));
-  const dots = Array.from(root.querySelectorAll<HTMLElement>(".learn-dot"));
-  const countEl = root.querySelector<HTMLElement>(".learn-count");
   if (!form || !input || !go || !stageEl || !clockEl || !errorEl || !titleEl || !chipsEl) return;
 
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Change the page inside a view transition where the browser has them, so
   // the goose and the box glide to their new places instead of jumping.
   const morph = (change: () => void) => {
-    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
-    if (doc.startViewTransition && !calm) doc.startViewTransition(change);
-    else change();
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready?: Promise<unknown>; finished?: Promise<unknown> } };
+    if (doc.startViewTransition && !calm) {
+      // Leaving for the analysis page can cut a transition short; that is not an error.
+      const transition = doc.startViewTransition(change);
+      transition.ready?.catch(() => {});
+      transition.finished?.catch(() => {});
+    } else change();
   };
   // The goose beats its wings faster while it is working.
   const flap = (rate: number) => {
@@ -80,13 +66,9 @@ export function startHome(root: HTMLElement): void {
   let job: string | null = null; // the analysis being followed
   let path: string | null = null; // where its page will be
   let startedAt = 0;
-  let step = -1;
-  let checkSince = 0;
   let misses = 0;
   let pollTimer = 0;
   let clockTimer = 0;
-  let lessonTimer = 0;
-  let learnTimer = 0;
   let leaving = false;
   const shown = new Set<string>(); // which facts are already on screen
 
@@ -96,13 +78,6 @@ export function startHome(root: HTMLElement): void {
     stageEl.classList.remove("swap");
     void stageEl.offsetWidth; // restart the little rise-in
     stageEl.classList.add("swap");
-  };
-  const setStep = (now: number) => {
-    step = now;
-    steps.forEach((li, i) => {
-      li.classList.toggle("is-done", i < now);
-      li.classList.toggle("is-now", i === now);
-    });
   };
   const addChip = (key: string, color: string, text: string) => {
     if (shown.has(key)) return;
@@ -115,33 +90,9 @@ export function startHome(root: HTMLElement): void {
     chipsEl.append(li);
   };
 
-  // The lesson: one card at a time, changing by itself, or by its dots.
-  let lesson = -1;
-  const showLesson = (i: number) => {
-    lesson = (i + lessons.length) % lessons.length;
-    lessons.forEach((el, n) => el.classList.toggle("is-on", n === lesson));
-    dots.forEach((el, n) => {
-      el.classList.toggle("is-on", n === lesson);
-      el.setAttribute("aria-current", n === lesson ? "true" : "false");
-    });
-    if (countEl) countEl.textContent = `${lesson + 1} / ${lessons.length}`;
-  };
-  const runLessons = () => {
-    window.clearInterval(lessonTimer);
-    lessonTimer = window.setInterval(() => showLesson(lesson + 1), LESSON_MS);
-  };
-  dots.forEach((dot, i) =>
-    dot.addEventListener("click", () => {
-      showLesson(i);
-      runLessons(); // a fresh full turn for the card that was asked for
-    }),
-  );
-
   const stopTimers = () => {
     window.clearTimeout(pollTimer);
     window.clearInterval(clockTimer);
-    window.clearInterval(lessonTimer);
-    window.clearTimeout(learnTimer);
   };
 
   // Back to the empty box, optionally saying what went wrong.
@@ -150,7 +101,6 @@ export function startHome(root: HTMLElement): void {
     job = null;
     path = null;
     leaving = false;
-    step = -1;
     shown.clear();
     history.replaceState(null, "", location.pathname);
     morph(() => {
@@ -158,9 +108,6 @@ export function startHome(root: HTMLElement): void {
       titleEl.textContent = "";
       titleEl.classList.remove("in");
       chipsEl.replaceChildren();
-      if (skip) skip.hidden = true;
-      learn?.classList.remove("is-on");
-      steps.forEach((li) => li.classList.remove("is-done", "is-now"));
       errorEl.hidden = !message;
       errorEl.textContent = message ?? "";
       input.disabled = false;
@@ -179,17 +126,6 @@ export function startHome(root: HTMLElement): void {
     history.replaceState(null, "", location.pathname);
     location.assign(path);
   };
-  const finish = () => {
-    if (root.dataset.state === "done") return;
-    window.clearTimeout(pollTimer);
-    window.clearInterval(clockTimer);
-    root.dataset.state = "done";
-    setStep(steps.length);
-    say("Ready. Opening it now...");
-    flap(1);
-    if (skip) skip.hidden = true;
-    window.setTimeout(leave, calm ? 400 : 1300);
-  };
 
   const apply = (r: Report) => {
     path = r.path;
@@ -197,7 +133,7 @@ export function startHome(root: HTMLElement): void {
       reset(r.error ?? "That video could not be analysed.");
       return;
     }
-    // Facts, in the order the work learns them.
+    // The first facts, as the work learns them.
     if (r.title && !shown.has("title")) {
       shown.add("title");
       titleEl.textContent = r.title;
@@ -206,37 +142,17 @@ export function startHome(root: HTMLElement): void {
     }
     if (r.channel) addChip("channel", "yellow", r.channel);
     if (r.durationSeconds != null) addChip("length", "pink", clock(r.durationSeconds));
-    if (r.counts) {
-      const counts = r.counts;
-      COUNT_CHIPS.forEach((c, i) => {
-        const n = counts[c.key];
-        // One after another, not all at once.
-        window.setTimeout(() => addChip(c.key, c.color, `${n} ${n === 1 ? c.one : c.many}`), shown.has(c.key) ? 0 : i * 160);
-      });
-    }
 
-    // Which step that puts us on.
-    let now = 0;
-    if (r.status === "fetching_transcript" && r.title) now = 1;
-    if (r.status === "extracting") now = 2;
-    if (r.status === "complete") now = 3;
-    if (now === 1 && r.words) say(`Read ${r.words.toLocaleString("en")} words of transcript...`);
-    if (now !== step) {
-      setStep(now);
-      say(STAGE_TEXT[now] ?? "");
-      if (now === 3) checkSince = performance.now();
+    if (r.status === "extracting" || r.status === "complete") {
+      // The video and its transcript are in: the page takes over from here.
+      say("Opening it...");
+      flap(1);
+      root.dataset.state = "done";
+      // A beat, so the title and chips are seen before they travel.
+      window.setTimeout(leave, calm ? 0 : 450);
+      return;
     }
-    if (r.status === "complete") {
-      // The breakdown is readable from here; the web check adds links and verdicts.
-      if (skip && path) {
-        skip.href = path;
-        skip.hidden = false;
-      }
-      const checked = r.enrichmentStatus === "complete" || r.enrichmentStatus === "failed";
-      // Last of all, what the whole thing cost (worded as the analysis page words it).
-      if (checked && r.costUsd != null) addChip("cost", "cost", (r.costUsd < 0.005 ? "<$0.01" : "$" + r.costUsd.toFixed(2)) + " cost");
-      if (checked || performance.now() - checkSince > CHECK_LIMIT_MS) finish();
-    }
+    say(r.title ? "Reading the transcript..." : "Finding the video...");
   };
 
   const poll = async () => {
@@ -264,15 +180,13 @@ export function startHome(root: HTMLElement): void {
     job = id;
     startedAt = performance.now();
     misses = 0;
-    step = -1;
     history.replaceState(null, "", `${location.pathname}?w=${encodeURIComponent(id)}`);
     morph(() => {
       root.dataset.state = "working";
       errorEl.hidden = true;
       input.disabled = true;
       go.disabled = true;
-      setStep(0);
-      say(STAGE_TEXT[0]!);
+      say("Finding the video...");
       clockEl.textContent = "0:00";
       // Only now ask how the work is going: an answer that arrived before
       // this change had been made would be overwritten by it.
@@ -280,13 +194,6 @@ export function startHome(root: HTMLElement): void {
     });
     flap(1.7);
     clockTimer = window.setInterval(() => (clockEl.textContent = clock((performance.now() - startedAt) / 1000)), 500);
-    // The lesson waits a moment: a video analysed before opens almost at once.
-    learnTimer = window.setTimeout(() => {
-      if (root.dataset.state !== "working") return;
-      showLesson(0);
-      learn?.classList.add("is-on");
-      runLessons();
-    }, 2600);
   };
 
   form.addEventListener("submit", async (e) => {
@@ -308,10 +215,6 @@ export function startHome(root: HTMLElement): void {
       errorEl.hidden = false;
       input.select();
     }
-  });
-  skip?.addEventListener("click", (e) => {
-    e.preventDefault();
-    leave();
   });
 
   // Reloading mid-wait picks the wait back up.

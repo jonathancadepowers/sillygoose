@@ -176,6 +176,69 @@ html, body {
 .chips > li:hover, .chips > li:focus-within { z-index: 5; }
 @media (max-width: 640px) { .chips [data-tip]::after { max-width: 200px; } }
 
+/* The progress pill: what is being done now, in the corner opposite the
+   television, in the page's charcoal. It stays put as the page scrolls.
+   Pressing it opens the list of steps above it. Under its one line, a tip
+   about the page (or, if the analysis failed, why). */
+.pill {
+  position: fixed;
+  z-index: 48;
+  left: 20px;
+  bottom: 16px;
+  width: 300px;
+  max-width: calc(100vw - 150px);
+  color: var(--block-head-ink);
+  background: var(--block-head-bg) url("/img/grain.png?v=2") 0 0 / 128px 128px;
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(20, 20, 20, 0.18);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.pill.is-leaving { opacity: 0; transform: translateY(8px); }
+.pill-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 14px 0;
+  border: 0;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+.pill-main:focus-visible { outline: 2px solid var(--block-head-ink); outline-offset: -3px; border-radius: 10px; }
+.pill-text { flex: 1 1 auto; min-width: 0; font-variant-numeric: tabular-nums; }
+.pill-clock { flex: none; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: #b9b3a7; }
+.pill-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--orange); }
+.pill[data-state="done"] .pill-dot { background: var(--green); }
+.pill[data-state="failed"] .pill-dot { background: var(--pink); }
+@keyframes pill-ring { from { box-shadow: 0 0 0 0 rgba(243, 116, 58, 0.55); } to { box-shadow: 0 0 0 8px rgba(243, 116, 58, 0); } }
+@media (prefers-reduced-motion: no-preference) { .pill[data-state="live"] .pill-dot { animation: pill-ring 1.6s ease-out infinite; } }
+.pill-note { margin: 0; padding: 5px 14px 12px 33px; font-size: 12px; line-height: 1.4; color: #b9b3a7; }
+.pill-note a { color: var(--block-head-ink); }
+/* The tips share one place and take turns. */
+.pill-tips { display: grid; }
+.pill-tips span { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity 0.4s ease, visibility 0s linear 0.4s; }
+.pill-tips span.is-on { visibility: visible; opacity: 1; transition-delay: 0.2s, 0s; }
+.pill[data-state="done"] .pill-note { display: none; }
+.pill[data-state="done"] .pill-main { padding-bottom: 11px; }
+.pill-steps { margin: 0; padding: 12px 14px 10px; list-style: none; border-bottom: 1px solid rgba(243, 240, 234, 0.14); font-size: 12px; line-height: 1.3; }
+.pill-steps[hidden] { display: none; }
+.pill-steps li { display: flex; align-items: center; gap: 10px; padding: 3px 0; color: #8f897e; }
+.pill-steps li[data-state="done"], .pill-steps li[data-state="now"] { color: var(--block-head-ink); }
+.pill-steps li[data-state="failed"] { color: var(--pink); }
+.pill-steps i { flex: none; width: 9px; height: 9px; border: 1.5px solid currentColor; border-radius: 50%; }
+.pill-steps li[data-state="done"] i { background: currentColor; }
+.pill-steps li[data-state="now"] i { border-color: var(--orange); background: var(--orange); }
+.pill-steps b { margin-left: auto; font-weight: 500; font-variant-numeric: tabular-nums; color: #b9b3a7; }
+@media (max-width: 640px) {
+  .pill { left: 12px; bottom: 10px; max-width: calc(100vw - 120px); }
+  .pill-note { padding-left: 14px; }
+}
+
 /* The AI prompt: a panel in the middle of the window over the dimmed page.
    A band like the one over the large video, then the prompt itself, which
    can be edited, and a button that copies it. */
@@ -283,6 +346,17 @@ html, body {
 }
 .analysis-summary a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 @media (hover: hover) { .analysis-summary a:hover { text-decoration-color: var(--ink); } }
+/* Until the summary is written: three soft lines where it will be. */
+.analysis-summary.is-wait { display: grid; gap: 11px; padding: 7px 0 5px; }
+.analysis-summary[hidden] { display: none; }
+.analysis-summary.is-wait i {
+  display: block;
+  height: 12px;
+  background: linear-gradient(90deg, #e4dfd5 0%, #eeeae2 40%, #e4dfd5 80%) 0 0 / 200% 100%;
+}
+.analysis-summary.is-wait i:last-child { width: 62%; }
+@keyframes wait-sheen { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: no-preference) { .analysis-summary.is-wait i { animation: wait-sheen 1.6s linear infinite; } }
 .analysis-summary + .rp-panel,
 .analysis-summary + .block { margin-top: 16px; }
 
@@ -459,6 +533,30 @@ html, body {
 .chip-context { border: 0; font: inherit; font-size: 10px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; cursor: default; }
 .item .chip-context { gap: 5px; padding: 1px 8px 0 7px; }
 .chip-context .chip-icon { width: 12px; height: 12px; }
+
+/* While the page is still filling in. A section's count has a small dot
+   beating beside it until that section is finished; a row that has just
+   arrived fades in; and a chip the web check has not filled yet sits quietly
+   in its place. */
+.block[data-state="working"] .block-count::before,
+.block[data-state="wait"] .block-count::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 9px;
+  border-radius: 50%;
+  vertical-align: 0.14em;
+  background: var(--block-color);
+}
+.item-new { animation: item-in 0.5s ease both; }
+@keyframes item-in { from { opacity: 0; transform: translateY(4px); } }
+.chip-wait { color: #8a857a; font-size: 12px; letter-spacing: 0.03em; text-transform: none; }
+@keyframes wait-beat { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: no-preference) {
+  .block[data-state="working"] .block-count::before, .block[data-state="wait"] .block-count::before, .chip-wait { animation: wait-beat 1.4s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .item-new { animation: none; } }
 
 /* Arguments and tips are sentences, not names: the sentence sits a little
    smaller and may take two lines, and there are no tags. Rows still share

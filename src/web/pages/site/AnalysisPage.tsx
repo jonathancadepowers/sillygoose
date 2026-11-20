@@ -2,6 +2,7 @@ import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
 import type { analyses, ItemSection, sources } from "../../../db/schema.js";
 import type { PageItem, SummaryLink } from "../../routes/analyses.js";
+import type { Progress } from "../../progress.js";
 import { itemAnchor, momentUrl, Timeline } from "./Timeline.js";
 import { formatTime } from "../../../shared/timeline.js";
 
@@ -12,6 +13,7 @@ type Props = {
   moments: PageItem[];
   mentions: SummaryLink[];
   costUsd: number | null;
+  progress: Progress;
 };
 
 // One chip per kind of extracted item, in page order.
@@ -70,7 +72,7 @@ function sampleTags(name: string, pool: string[] = TAG_POOL): string[] {
 // name: a row has the name, its explanation, tags, and a chip to its page.
 // Arguments and tips are sentences ("claims"): a row has the sentence, its
 // explanation, and the web check's verdict where there is one.
-type SectionDef = {
+export type SectionDef = {
   section: ItemSection;
   id: string;
   color: string;
@@ -132,16 +134,333 @@ const formatCount = (n: number): string => new Intl.NumberFormat("en", { notatio
 // sections. A row has the item's name and plain-words explanation, a Context
 // chip for where in the video it came up, and chips for when it is mentioned
 // and its site or verdict.
-export const AnalysisPage: FC<Props> = ({ source, analysis, counts, moments, mentions, costUsd }) => {
-  const title = source.title ?? "Untitled";
-  const noun = source.kind === "youtube" ? "video" : "source";
+//
+// The page can be shown while the analysis is still being made. It is built
+// from parts (the chips, the summary, the timeline, each section), each of
+// which can be drawn in a waiting state and carries a stamp of its content
+// (data-v). While more is coming the browser asks /a/:id/live for the parts
+// whose stamp has changed and puts them in place (src/client/live.ts), so
+// the page fills in without ever reloading. A pill in the corner says how
+// far the work has got.
+
+export type PageData = Props;
+export type PartName = "chips" | "summary" | "timeline" | "tools" | "terms" | "takes" | "tips";
+
+// A short stamp of some content: different content, different stamp.
+const stamp = (text: string): string => {
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+};
+// What a row shows of the web check: still waiting, a result, or nothing found.
+const rowStamp = (t: PageItem): string => (t.waiting ? "w" : t.link || t.verdict ? "r" : "n");
+const rowsOf = (d: PageData, section: ItemSection): PageItem[] => d.moments.filter((m) => m.section === section);
+// A section is on the page while it has rows, or may yet get some.
+const sectionShown = (d: PageData, section: ItemSection): boolean => {
+  const piece = d.progress.pieces[section];
+  return rowsOf(d, section).length > 0 || piece === "wait" || piece === "working";
+};
+const playableOf = (d: PageData): boolean => !!d.analysis && d.analysis.status !== "failed" && d.source.kind === "youtube" && d.source.embeddable !== false;
+
+// The stamp of every part, as the page would draw it now. "gone" marks a part that is not on the page.
+export function partVersions(d: PageData): Record<PartName, string> {
+  const complete = d.analysis?.status === "complete";
+  const section = (s: ItemSection) =>
+    sectionShown(d, s)
+      ? stamp(
+          `${d.progress.pieces[s]}|${playableOf(d)}|${rowsOf(d, s)
+            .map((t) => t.id + rowStamp(t))
+            .join("")}`,
+        )
+      : "gone";
+  return {
+    chips: stamp([d.source.channelName, d.source.durationSeconds, viewsOf(d.source.metadata), complete, d.counts.tool, d.counts.term, d.counts.argument, d.counts.tip, d.costUsd?.toFixed(2)].join("|")),
+    summary: stamp(`${d.progress.pieces.summary}|${d.analysis?.summary ?? ""}|${d.mentions.map((m) => m.link ?? "").join("|")}`),
+    timeline: d.moments.length > 0 || d.progress.live ? stamp(`${d.source.durationSeconds}|${d.moments.map((m) => m.id).join("")}`) : "gone",
+    tools: section("tool"),
+    terms: section("term"),
+    takes: section("argument"),
+    tips: section("tip"),
+  };
+}
+
+// The chips under the title.
+export const Chips: FC<PageData & { v: string }> = ({ source, analysis, counts, costUsd, v }) => {
   const views = viewsOf(source.metadata);
   const channelUrl = channelUrlOf(source);
   const openTitle = source.kind === "youtube" ? "Watch the video on YouTube" : "Open the source";
+  const complete = analysis?.status === "complete";
+  return (
+    <ul class="chips" id="live-chips" data-v={v} aria-label="About this video">
+      {source.channelName && (
+        // Who made it leads to their channel; joined to it, a way to subscribe to them.
+        <li class="chip-pair" style="view-transition-name:chip-channel">
+          <span class="chip chip-yellow" data-tip={channelUrl ? `Who made the video. Opens ${source.channelName}'s channel on YouTube.` : `Who made the video. ${openTitle}.`}>
+            <a class="chip-link" href={channelUrl ?? source.url} target="_blank" rel="noopener noreferrer">
+              <span class="sr-only">By </span>
+              {source.channelName}
+            </a>
+          </span>
+          {channelUrl && (
+            <span class="chip chip-ink" data-tip={`Subscribe to ${source.channelName} on YouTube.`}>
+              <a class="chip-link chip-sub" href={`${channelUrl}?sub_confirmation=1`} target="_blank" rel="noopener noreferrer">
+                <svg viewBox="0 0 12 12" aria-hidden="true">
+                  <path d="M6 1.5v9M1.5 6h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                </svg>
+                Subscribe
+                <span class="sr-only"> to {source.channelName}</span>
+              </a>
+            </span>
+          )}
+        </li>
+      )}
+      {source.durationSeconds != null && (
+        <li class="chip chip-pink" style="view-transition-name:chip-length" data-tip={`How long the video is. ${openTitle}.`}>
+          <a class="chip-link" href={source.url} target="_blank" rel="noopener noreferrer">
+            <span class="sr-only">Length </span>
+            {formatLength(source.durationSeconds)}
+          </a>
+        </li>
+      )}
+      {views != null && (
+        <li class="chip chip-purple" data-tip={`${views.toLocaleString("en")} ${views === 1 ? "view" : "views"} on YouTube so far.`}>
+          {formatCount(views)} {views === 1 ? "view" : "views"}
+        </li>
+      )}
+      {/* A count appears with its first item, and goes up as more are found. */}
+      {COUNT_CHIPS.filter((c) => complete || counts[c.section] > 0).map((c) => (
+        <li class={`chip chip-${c.color}`} data-kind={c.section} style={`view-transition-name:chip-${c.section}`} data-tip={c.tip}>
+          {/* Each count jumps to its section of the page. */}
+          <a class="chip-link" href={`#${c.many}`}>
+            {counts[c.section]} {counts[c.section] === 1 ? c.one : c.many}
+          </a>
+        </li>
+      ))}
+      {costUsd != null && (
+        <li class="chip chip-cost" style="view-transition-name:chip-cost" data-tip="What the AI model and web searches cost to make this analysis.">
+          {formatCost(costUsd)} cost
+        </li>
+      )}
+      {complete && (
+        // Opens a ready-made prompt for talking the video over with an AI assistant (see the dialog below).
+        <li class="chip chip-ink" data-tip="Get a ready-made prompt, with the full transcript, for discussing this video with any AI assistant.">
+          <button type="button" class="chip-link chip-sub chip-prompt" aria-haspopup="dialog">
+            <svg viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M1.5 2h9v6.5H6L3.5 10.5v-2h-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            AI prompt
+          </button>
+        </li>
+      )}
+    </ul>
+  );
+};
+
+// The summary, or, until it is written, a few soft lines where it will be.
+export const Summary: FC<PageData & { v: string }> = ({ analysis, mentions, progress, v }) => {
+  if (analysis?.summary) {
+    return (
+      <p class="analysis-summary" id="live-summary" data-v={v}>
+        {summaryParts(analysis.summary, mentions).map((part) =>
+          typeof part === "string" ? (
+            part
+          ) : (
+            <a href={part.href} target="_blank" rel="noopener noreferrer">
+              {part.text}
+            </a>
+          ),
+        )}
+      </p>
+    );
+  }
+  const coming = progress.pieces.summary === "wait" || progress.pieces.summary === "working";
+  return (
+    <p class={coming ? "analysis-summary is-wait" : "analysis-summary"} id="live-summary" data-v={v} hidden={!coming} aria-label={coming ? "The summary is being written" : undefined}>
+      {coming && [0, 1, 2].map(() => <i></i>)}
+    </p>
+  );
+};
+
+// One section: its header and its rows. `linkX` is where its connector to the next section sits.
+export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: number }> = ({ data, def, v, linkX }) => {
+  const { source, progress } = data;
+  if (!sectionShown(data, def.section)) return null;
+  // The moments are already in time order, so each section lists its entries in the order they come up.
+  const rows = rowsOf(data, def.section);
+  const piece = progress.pieces[def.section];
+  const noun = source.kind === "youtube" ? "video" : "source";
+  const playable = playableOf(data);
+  return (
+    <section class={`block block-${def.color}`} id={def.id} data-v={v} data-state={piece} aria-labelledby={`${def.id}-heading`} style={linkX == null ? undefined : `--link-x:${linkX}%`}>
+      {/* Each section opens and closes from its header, and starts closed.
+          Following a link to the section or to one of its rows opens it (site.ts). */}
+      <details class="block-fold">
+        <summary class="block-head">
+          <svg class="block-chevron" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <div class="block-title">
+            <h2 id={`${def.id}-heading`}>{def.title}</h2>
+            <p class="block-what">{def.what(noun)}</p>
+          </div>
+          {/* The count goes up as items are found; a dot beats beside it until the section is finished. */}
+          <span class="block-count">
+            {rows.length > 0 || piece === "done" ? rows.length : ""}
+            <span class="sr-only"> {rows.length === 1 ? def.one : def.many}</span>
+          </span>
+          <span class="block-accent">
+            <def.Icon />
+          </span>
+        </summary>
+        <div class="block-body">
+          <ol class="items">
+            {rows.map((t) => {
+              const site = t.link ? siteOf(t.link) : null;
+              const verdict = def.claims ? verdictOf(t.verdict) : null;
+              const noteId = `verdict-${t.id}`;
+              const contextId = `context-${t.id}`;
+              return (
+                <li class={def.claims ? "item item-claim" : "item"} id={itemAnchor(t.id)} data-v={rowStamp(t)}>
+                  <div class="item-main">
+                    <h3 class="item-name">{t.name}</h3>
+                    <p class="item-novice">{t.novice}</p>
+                    {(!def.claims || t.context) && (
+                      <ul class="item-tags">
+                        {/* Where in the video this came up; the note opens from the chip. */}
+                        {t.context && (
+                          <li class="tip">
+                            <button type="button" class="chip chip-plain chip-context" aria-describedby={contextId}>
+                              <InfoIcon />
+                              Context
+                            </button>
+                            <span class="pop" role="tooltip" id={contextId}>
+                              <span class="pop-in">
+                                <b class="pop-label">Why it came up</b>
+                                {t.context}
+                              </span>
+                            </span>
+                          </li>
+                        )}
+                        {/* Placeholder tags: see sampleTags. */}
+                        {!def.claims &&
+                          sampleTags(t.name, def.tagPool).map((tag) => (
+                            <li class="tag">
+                              <TagIcon />
+                              {tag}
+                            </li>
+                          ))}
+                      </ul>
+                    )}
+                  </div>
+                  <div class="item-side">
+                    <div class="item-chips">
+                      <a class="chip chip-plain chip-time" href={momentUrl(source, t.seconds)} target="_blank" rel="noopener noreferrer" data-t={playable ? Math.floor(t.seconds) : undefined}>
+                        <span>
+                          <span class="sr-only">Watch the </span>Mention<span class="sr-only"> at</span>
+                        </span>
+                        <span>{formatTime(t.seconds)}</span>
+                      </a>
+                      {def.claims ? (
+                        // What the web check made of it; the reasoning opens from the chip.
+                        verdict ? (
+                          <span class="tip">
+                            <button type="button" class="chip chip-plain chip-verdict" aria-describedby={t.assessment ? noteId : undefined}>
+                              <verdict.Icon />
+                              {verdict.label}
+                            </button>
+                            {t.assessment && (
+                              <span class="pop" role="tooltip" id={noteId}>
+                                <span class="pop-in">
+                                  <b class="pop-label">Web check: {verdict.label}</b>
+                                  {t.assessment}
+                                </span>
+                              </span>
+                            )}
+                          </span>
+                        ) : (
+                          // The web check has not reached this one yet.
+                          t.waiting && <span class="chip chip-plain chip-wait">Checking</span>
+                        )
+                      ) : site ? (
+                        <a class="chip chip-plain chip-site" href={t.link!} target="_blank" rel="noopener noreferrer">
+                          <LinkIcon />
+                          {site}
+                        </a>
+                      ) : t.waiting ? (
+                        <span class="chip chip-plain chip-wait">Finding link</span>
+                      ) : (
+                        // No verified site for this one: offer a search for its name instead.
+                        <a class="chip chip-plain chip-search" href={`https://www.google.com/search?q=${encodeURIComponent(t.name)}`} target="_blank" rel="noopener noreferrer">
+                          <SearchIcon />
+                          Search Google
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </details>
+    </section>
+  );
+};
+
+// One thing worth knowing about the page at a time, shown in the pill while it waits.
+const PILL_TIPS = [
+  "Each ring on the timeline is one insight. Click a ring to jump to it.",
+  "Sections open from their headers. Their counts go up as insights are found.",
+  "Press a Mention chip to play the video from that moment.",
+  "A Context chip says why an insight came up in the video.",
+  "Takes and tips are fact checked. Point at a verdict to see why.",
+  "The little TV in the corner plays the video without leaving the page.",
+];
+
+// The progress pill: one line on what is being done now, in the corner
+// opposite the television, where it stays in view as the page is scrolled.
+// Pressing it opens the list of steps. src/client/live.ts keeps it current
+// and puts it away once everything is finished.
+export const Pill: FC<{ progress: Progress }> = ({ progress }) => (
+  <aside class="pill" id="live-pill" data-state={progress.failed ? "failed" : progress.done ? "done" : "live"} data-elapsed={progress.elapsed} aria-label="Progress">
+    <ol class="pill-steps" id="pill-steps" hidden>
+      {progress.steps.map((s) => (
+        <li data-state={s.state}>
+          <i aria-hidden="true"></i>
+          <span>{s.label}</span>
+          {s.note && <b>{s.note}</b>}
+        </li>
+      ))}
+    </ol>
+    <button type="button" class="pill-main" aria-expanded="false" aria-controls="pill-steps">
+      <i class="pill-dot" aria-hidden="true"></i>
+      <span class="pill-text" aria-live="polite">
+        {progress.text}
+      </span>
+      <span class="pill-clock" aria-hidden="true"></span>
+    </button>
+    {progress.failed ? (
+      <p class="pill-note">
+        {progress.failed} <a href="/">Back to the start</a>
+      </p>
+    ) : (
+      <p class="pill-note pill-tips" aria-hidden="true">
+        {PILL_TIPS.map((tip, i) => (
+          <span class={i === 0 ? "is-on" : undefined}>{tip}</span>
+        ))}
+      </p>
+    )}
+  </aside>
+);
+
+export const AnalysisPage: FC<Props> = (data) => {
+  const { source, analysis, moments, progress } = data;
+  const title = source.title ?? "Untitled";
+  const v = partVersions(data);
   // The page plays the video itself unless we know its owner does not allow
   // that. Then there is no player here, and timestamps open the video where
   // it lives instead.
-  const playable = analysis?.status === "complete" && source.kind === "youtube" && source.embeddable !== false;
+  const playable = playableOf(data);
   // Where the connector under each section sits along its width: picked
   // afresh on every page load, and never close to the one before it.
   const linkAt: number[] = [];
@@ -153,216 +472,25 @@ export const AnalysisPage: FC<Props> = ({ source, analysis, counts, moments, men
   }
   return (
     <SiteLayout title={title}>
-      <article class="analysis">
+      {/* While more is coming, data-live says where to ask for it. */}
+      <article class="analysis" data-live={progress.live ? `/a/${source.publicId}/live` : undefined}>
         <div class="analysis-head">
           <SourceIcon kind={source.kind} />
           <h1 class="analysis-title">{title}</h1>
         </div>
-        <ul class="chips" aria-label="About this video">
-          {source.channelName && (
-            // Who made it leads to their channel; joined to it, a way to subscribe to them.
-            <li class="chip-pair" style="view-transition-name:chip-channel">
-              <span class="chip chip-yellow" data-tip={channelUrl ? `Who made the video. Opens ${source.channelName}'s channel on YouTube.` : `Who made the video. ${openTitle}.`}>
-                <a class="chip-link" href={channelUrl ?? source.url} target="_blank" rel="noopener noreferrer">
-                  <span class="sr-only">By </span>
-                  {source.channelName}
-                </a>
-              </span>
-              {channelUrl && (
-                <span class="chip chip-ink" data-tip={`Subscribe to ${source.channelName} on YouTube.`}>
-                  <a class="chip-link chip-sub" href={`${channelUrl}?sub_confirmation=1`} target="_blank" rel="noopener noreferrer">
-                    <svg viewBox="0 0 12 12" aria-hidden="true">
-                      <path d="M6 1.5v9M1.5 6h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-                    </svg>
-                    Subscribe
-                    <span class="sr-only"> to {source.channelName}</span>
-                  </a>
-                </span>
-              )}
-            </li>
-          )}
-          {source.durationSeconds != null && (
-            <li class="chip chip-pink" style="view-transition-name:chip-length" data-tip={`How long the video is. ${openTitle}.`}>
-              <a class="chip-link" href={source.url} target="_blank" rel="noopener noreferrer">
-                <span class="sr-only">Length </span>
-                {formatLength(source.durationSeconds)}
-              </a>
-            </li>
-          )}
-          {views != null && (
-            <li class="chip chip-purple" data-tip={`${views.toLocaleString("en")} ${views === 1 ? "view" : "views"} on YouTube so far.`}>
-              {formatCount(views)} {views === 1 ? "view" : "views"}
-            </li>
-          )}
-          {analysis?.status === "complete" &&
-            COUNT_CHIPS.map((c) => (
-              <li class={`chip chip-${c.color}`} data-kind={c.section} style={`view-transition-name:chip-${c.section}`} data-tip={c.tip}>
-                {/* Each count jumps to its section of the page. */}
-                <a class="chip-link" href={`#${c.many}`}>
-                  {counts[c.section]} {counts[c.section] === 1 ? c.one : c.many}
-                </a>
-              </li>
-            ))}
-          {costUsd != null && (
-            <li class="chip chip-cost" style="view-transition-name:chip-cost" data-tip="What the AI model and web searches cost to make this analysis.">
-              {formatCost(costUsd)} cost
-            </li>
-          )}
-          {analysis?.status === "complete" && (
-            // Opens a ready-made prompt for talking the video over with an AI assistant (see the dialog below).
-            <li class="chip chip-ink" data-tip="Get a ready-made prompt, with the full transcript, for discussing this video with any AI assistant.">
-              <button type="button" class="chip-link chip-sub chip-prompt" aria-haspopup="dialog">
-                <svg viewBox="0 0 12 12" aria-hidden="true">
-                  <path d="M1.5 2h9v6.5H6L3.5 10.5v-2h-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                AI prompt
-              </button>
-            </li>
-          )}
-        </ul>
-        {analysis?.summary && (
-          <p class="analysis-summary">
-            {summaryParts(analysis.summary, mentions).map((part) =>
-              typeof part === "string" ? (
-                part
-              ) : (
-                <a href={part.href} target="_blank" rel="noopener noreferrer">
-                  {part.text}
-                </a>
-              ),
-            )}
-          </p>
-        )}
-        <Timeline source={source} moments={moments} />
+        <Chips {...data} v={v.chips} />
+        <Summary {...data} v={v.summary} />
+        <Timeline source={source} moments={moments} live={progress.live} v={v.timeline} />
 
-        {analysis?.status === "complete" &&
-          SECTIONS.map((def, at) => {
-            // The moments are already in time order, so each section lists its entries in the order they come up.
-            const rows = moments.filter((m) => m.section === def.section);
-            if (rows.length === 0) return null;
-            return (
-              <section class={`block block-${def.color}`} id={def.id} aria-labelledby={`${def.id}-heading`} style={`--link-x:${linkAt[at]}%`}>
-                {/* Each section opens and closes from its header, and starts closed.
-                    Following a link to the section or to one of its rows opens it (site.ts). */}
-                <details class="block-fold">
-                <summary class="block-head">
-                  <svg class="block-chevron" viewBox="0 0 16 16" aria-hidden="true">
-                    <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                  <div class="block-title">
-                    <h2 id={`${def.id}-heading`}>{def.title}</h2>
-                    <p class="block-what">{def.what(noun)}</p>
-                  </div>
-                  <span class="block-count">
-                    {rows.length}
-                    <span class="sr-only"> {rows.length === 1 ? def.one : def.many}</span>
-                  </span>
-                  <span class="block-accent">
-                    <def.Icon />
-                  </span>
-                </summary>
-                <div class="block-body">
-                  <ol class="items">
-                    {rows.map((t) => {
-                      const site = t.link ? siteOf(t.link) : null;
-                      const verdict = def.claims ? verdictOf(t.verdict) : null;
-                      const noteId = `verdict-${t.id}`;
-                      const contextId = `context-${t.id}`;
-                      return (
-                        <li class={def.claims ? "item item-claim" : "item"} id={itemAnchor(t.id)}>
-                          <div class="item-main">
-                            <h3 class="item-name">{t.name}</h3>
-                            <p class="item-novice">{t.novice}</p>
-                            {(!def.claims || t.context) && (
-                              <ul class="item-tags">
-                                {/* Where in the video this came up; the note opens from the chip. */}
-                                {t.context && (
-                                  <li class="tip">
-                                    <button type="button" class="chip chip-plain chip-context" aria-describedby={contextId}>
-                                      <InfoIcon />
-                                      Context
-                                    </button>
-                                    <span class="pop" role="tooltip" id={contextId}>
-                                      <span class="pop-in">
-                                        <b class="pop-label">Why it came up</b>
-                                        {t.context}
-                                      </span>
-                                    </span>
-                                  </li>
-                                )}
-                                {/* Placeholder tags: see sampleTags. */}
-                                {!def.claims &&
-                                  sampleTags(t.name, def.tagPool).map((tag) => (
-                                    <li class="tag">
-                                      <TagIcon />
-                                      {tag}
-                                    </li>
-                                  ))}
-                              </ul>
-                            )}
-                          </div>
-                          <div class="item-side">
-                            <div class="item-chips">
-                              <a class="chip chip-plain chip-time" href={momentUrl(source, t.seconds)} target="_blank" rel="noopener noreferrer" data-t={playable ? Math.floor(t.seconds) : undefined}>
-                                <span>
-                                  <span class="sr-only">Watch the </span>Mention<span class="sr-only"> at</span>
-                                </span>
-                                <span>{formatTime(t.seconds)}</span>
-                              </a>
-                              {def.claims ? (
-                                // What the web check made of it; the reasoning opens from the chip.
-                                verdict && (
-                                  <span class="tip">
-                                    <button type="button" class="chip chip-plain chip-verdict" aria-describedby={t.assessment ? noteId : undefined}>
-                                      <verdict.Icon />
-                                      {verdict.label}
-                                    </button>
-                                    {t.assessment && (
-                                      <span class="pop" role="tooltip" id={noteId}>
-                                        <span class="pop-in">
-                                          <b class="pop-label">Web check: {verdict.label}</b>
-                                          {t.assessment}
-                                        </span>
-                                      </span>
-                                    )}
-                                  </span>
-                                )
-                              ) : site ? (
-                                <a class="chip chip-plain chip-site" href={t.link!} target="_blank" rel="noopener noreferrer">
-                                  <LinkIcon />
-                                  {site}
-                                </a>
-                              ) : (
-                                // No verified site for this one: offer a search for its name instead.
-                                <a class="chip chip-plain chip-search" href={`https://www.google.com/search?q=${encodeURIComponent(t.name)}`} target="_blank" rel="noopener noreferrer">
-                                  <SearchIcon />
-                                  Search Google
-                                </a>
-                              )}
-                            </div>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </div>
-                </details>
-              </section>
-            );
-          })}
+        {SECTIONS.map((def, at) => (
+          <Section data={data} def={def} v={v[def.id as PartName]} linkX={linkAt[at]} />
+        ))}
 
-        {/* The video itself, floating in the corner of the window and playing
-            without sound. A timestamp chip brings it to the middle of the
-            window at that moment, with sound (see site.ts); "enablejsapi" is
-            what lets the page tell the player to do that. Only YouTube sources
-            have one. The "nocookie" host is YouTube's privacy-enhanced player. */}
-        {/* Until it is asked for, the video is not loaded at all: a small
-            television stands in the corner instead, showing colour bars in the
-            chips' colours. Pressing it (or any Mention chip) loads the video,
-            which then plays on the television's own screen. */}
+        {(progress.live || progress.failed) && <Pill progress={progress} />}
+
         {/* The AI prompt, opened by its chip above. site.ts fetches the text
             (it carries the whole transcript) the first time this opens. */}
-        {analysis?.status === "complete" && (
+        {analysis && analysis.status !== "failed" && (
           <dialog class="prompt" aria-labelledby="prompt-title" data-src={`/a/${source.publicId}/prompt`}>
             <div class="prompt-head">
               <div>
@@ -384,8 +512,8 @@ export const AnalysisPage: FC<Props> = ({ source, analysis, counts, moments, men
                 <svg viewBox="0 0 16 16" aria-hidden="true">
                   <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                     <rect class="prompt-copy-a" x="5.5" y="5.5" width="8" height="8" rx="1.2" />
-                    <path class="prompt-copy-a" d="M3.5 10.500h-1v-8h8v1" />
-                    <path class="prompt-copy-b" d="M3 8.500l3.500 3.500L13 5" />
+                    <path class="prompt-copy-a" d="M3.5 10.5h-1v-8h8v1" />
+                    <path class="prompt-copy-b" d="M3 8.5l3.5 3.5L13 5" />
                   </g>
                 </svg>
                 <span class="prompt-copy-label">Copy prompt</span>
@@ -393,6 +521,14 @@ export const AnalysisPage: FC<Props> = ({ source, analysis, counts, moments, men
             </div>
           </dialog>
         )}
+
+        {/* The video itself. Until it is asked for it is not loaded at all: a
+            small television stands in the corner instead, showing colour bars
+            in the chips' colours. Pressing it (or any Mention chip) loads the
+            video, which then plays on the television's own screen; a Mention
+            chip brings it to the middle of the window at that moment, with
+            sound (see site.ts). Only YouTube sources have one. The "nocookie"
+            host is YouTube's privacy-enhanced player. */}
         {playable && (
           <button type="button" class="tv" aria-label="Play the video" title="Play the video">
             <TvSet />
@@ -587,7 +723,7 @@ function verdictOf(verdict: string | null): { label: string; Icon: FC } | null {
   return { label: v.charAt(0).toUpperCase() + v.slice(1), Icon: VERDICT_ICONS[v] ?? AlertIcon };
 }
 
-const SECTIONS: SectionDef[] = [
+export const SECTIONS: SectionDef[] = [
   { section: "tool", id: "tools", color: "blue", title: "Tools", what: (n) => `The software, services and AI models mentioned in the ${n}.`, one: "tool", many: "tools", claims: false, Icon: ToolsIcon },
   { section: "term", id: "terms", color: "orange", title: "Terms", what: (n) => `The jargon used in the ${n}, explained in plain words.`, one: "term", many: "terms", claims: false, tagPool: TERM_TAG_POOL, Icon: TermsIcon },
   { section: "argument", id: "takes", color: "green", title: "Takes", what: (n) => `The arguments and opinions made in the ${n}, fact checked.`, one: "take", many: "takes", claims: true, Icon: ArgumentsIcon },

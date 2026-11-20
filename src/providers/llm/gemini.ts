@@ -1,6 +1,6 @@
-import { GoogleGenAI, type GenerateContentResponse } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel, type GenerateContentResponse } from "@google/genai";
 import { config } from "../../config.js";
-import { LlmError, type LlmProvider, type LlmSource, type LlmUsage, type StructuredRequest, type StructuredResponse } from "./types.js";
+import { LlmError, type LlmProvider, type LlmSource, type LlmUsage, type StreamRequest, type StreamResponse, type StructuredRequest, type StructuredResponse, type Thinking } from "./types.js";
 
 
 export class GeminiProvider implements LlmProvider {
@@ -23,8 +23,56 @@ export class GeminiProvider implements LlmProvider {
       user: req.user,
       json: req.jsonSchema,
       maxOutputTokens: req.maxOutputTokens,
+      thinking: req.thinking,
     });
     return { data: this.parse(req, text), usage, model: this.model, raw: text, sources };
+  }
+
+  // The same kind of call, but the answer is handed over as it is written.
+  async streamJson(req: StreamRequest, onPiece: (piece: string) => void): Promise<StreamResponse> {
+    let text = "";
+    let usage: LlmUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0, searchQueries: 0 };
+    try {
+      const stream = await this.ai.models.generateContentStream({
+        model: this.model,
+        contents: req.user,
+        config: {
+          systemInstruction: req.system,
+          maxOutputTokens: req.maxOutputTokens ?? 65_536,
+          temperature: 0.2,
+          responseMimeType: "application/json",
+          responseJsonSchema: req.jsonSchema,
+          ...thinkingConfig(req.thinking),
+        },
+      });
+      for await (const chunk of stream) {
+        const piece = chunk.text ?? "";
+        if (piece) {
+          text += piece;
+          onPiece(piece);
+        }
+        const u = chunk.usageMetadata;
+        if (u) {
+          usage = {
+            inputTokens: u.promptTokenCount ?? 0,
+            outputTokens: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0),
+            totalTokens: u.totalTokenCount ?? 0,
+            searchQueries: 0,
+          };
+        }
+      }
+    } catch (err) {
+      const status = (err as { status?: number }).status;
+      const retryable = status === 429 || status === 503 || status === 504 || status === undefined;
+      throw new LlmError(`Gemini request failed (${status ?? "network"}): ${(err as Error).message}`, retryable, err);
+    }
+    // An answer cut off part-way is not an answer.
+    try {
+      JSON.parse(stripFences(text));
+    } catch {
+      throw new LlmError("Gemini returned an incomplete answer", true);
+    }
+    return { text, usage, model: this.model };
   }
 
   private async groundedTwoStep<T>(req: StructuredRequest<T>): Promise<StructuredResponse<T>> {
@@ -65,6 +113,7 @@ export class GeminiProvider implements LlmProvider {
     json?: Record<string, unknown>;
     grounding?: boolean;
     maxOutputTokens?: number;
+    thinking?: Thinking;
   }): Promise<{ text: string; usage: LlmUsage; sources: LlmSource[] }> {
     let res: GenerateContentResponse;
     try {
@@ -77,6 +126,7 @@ export class GeminiProvider implements LlmProvider {
           temperature: 0.2,
           ...(opts.json ? { responseMimeType: "application/json", responseJsonSchema: opts.json } : {}),
           ...(opts.grounding ? { tools: [{ googleSearch: {} }] } : {}),
+          ...thinkingConfig(opts.thinking),
         },
       });
     } catch (err) {
@@ -114,6 +164,11 @@ export class GeminiProvider implements LlmProvider {
     }
     return result.data;
   }
+}
+
+// The thinking setting in Gemini's own terms; nothing when the model's default is wanted.
+function thinkingConfig(thinking: Thinking | undefined) {
+  return thinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel[thinking.toUpperCase() as "LOW" | "MEDIUM" | "HIGH"] } } : {};
 }
 
 function addAll(a: LlmUsage, b: LlmUsage): LlmUsage {

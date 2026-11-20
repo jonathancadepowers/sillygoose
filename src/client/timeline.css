@@ -419,6 +419,8 @@
 @keyframes rp-fade-in { from { opacity: 0; } to { opacity: 1; } }
 .rp-still .rp-ring, .rp-still .rp-base, .rp-still .rp-drops i, .rp-still .rp-ends, .rp-still .rp-more,
 .rp-still::before, .rp-still::after { animation: none; }
+/* A ring added while the page is filling in (live.ts marks it) rises by itself. */
+.rp-still .rp-item.rp-new .rp-ring { animation: rp-ring-in 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
 @media (forced-colors: active) {
   .rp .rp-item .rp-ring:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
 }

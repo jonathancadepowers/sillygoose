@@ -86,10 +86,22 @@ export const analyses = pgTable(
     enrichmentStatus: text("enrichment_status").$type<EnrichmentStatus>().notNull().default("pending"),
     enrichmentError: text("enrichment_error"),
     enrichmentUsage: jsonb("enrichment_usage").$type<Record<string, number>>().default({}),
+    // How far each piece of the work has got, for the page's progress display.
+    // `parts` is written by the analysis job; the two counters (web lookups
+    // finished, and known so far) by the web check.
+    parts: jsonb("parts").$type<AnalysisParts>().default({}),
+    checkDone: integer("check_done").notNull().default(0),
+    checkTotal: integer("check_total").notNull().default(0),
     enrichedAt: timestamp("enriched_at", { withTimezone: true }),
   },
   (t) => [index("analyses_source_id").on(t.sourceId)],
 );
+
+// A piece of an analysis and where it stands. A piece that is not listed has
+// not started, or belongs to an analysis made before pieces were recorded.
+// "sweep" is the second, slower pass that adds what the first pass missed.
+export type PartState = "working" | "done" | "failed";
+export type AnalysisParts = Partial<Record<"summary" | "tool" | "term" | "argument" | "tip" | "sweep", PartState>>;
 
 export type SummaryMention = { text: string; kind: "person" | "organization" | "product"; entityId?: string | null };
 

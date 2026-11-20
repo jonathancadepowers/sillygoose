@@ -65,8 +65,19 @@ export type Extraction = z.infer<typeof Extraction>;
 export type ExtractedItem = z.infer<typeof ToolItem>;
 
 // JSON Schema handed to the model as the response format.
-export const extractionJsonSchema = (() => {
-  const s = z.toJSONSchema(Extraction, { target: "draft-7" }) as Record<string, unknown>;
+const toJsonSchema = (schema: z.ZodType) => {
+  const s = z.toJSONSchema(schema, { target: "draft-7" }) as Record<string, unknown>;
   delete s.$schema;
   return s;
-})();
+};
+export const extractionJsonSchema = toJsonSchema(Extraction);
+
+// The extraction runs as several calls at once, each returning a part of the
+// whole (see pipeline.ts). The order of keys is the order the model writes in.
+export const SummaryPart = Extraction.pick({ summary: true, summary_mentions: true });
+export const summaryPartJsonSchema = toJsonSchema(SummaryPart);
+export const toolsPartJsonSchema = toJsonSchema(Extraction.pick({ tools: true }));
+export const termsPartJsonSchema = toJsonSchema(Extraction.pick({ terms: true }));
+export const claimsPartJsonSchema = toJsonSchema(Extraction.pick({ arguments: true, tips: true }));
+// The sweep for anything missed returns items of all four kinds.
+export const sweepPartJsonSchema = toJsonSchema(Extraction.pick({ tools: true, terms: true, arguments: true, tips: true }));

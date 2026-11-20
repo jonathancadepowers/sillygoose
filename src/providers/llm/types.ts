@@ -18,7 +18,23 @@ export type StructuredRequest<T> = {
   // When true the model may run web searches and the response carries the
   // pages it used. Off for extraction (transcript only), on for enrichment.
   grounding?: boolean;
+  // How hard the model thinks before it starts writing. "low" starts at once
+  // (seconds sooner) and is a little less thorough. Unset: the model's default.
+  thinking?: Thinking;
 };
+
+export type Thinking = "low" | "medium" | "high";
+
+// A JSON answer handed over piece by piece as the model writes it. The
+// caller checks the content itself (see analysis/streamJson.ts).
+export type StreamRequest = {
+  system: string;
+  user: string;
+  jsonSchema: Record<string, unknown>;
+  maxOutputTokens?: number;
+  thinking?: Thinking;
+};
+export type StreamResponse = { text: string; usage: LlmUsage; model: string };
 
 export type StructuredResponse<T> = {
   data: T;
@@ -44,4 +60,5 @@ export interface LlmProvider {
   readonly name: string;
   readonly model: string;
   generateStructured<T>(req: StructuredRequest<T>): Promise<StructuredResponse<T>>;
+  streamJson(req: StreamRequest, onPiece: (piece: string) => void): Promise<StreamResponse>;
 }

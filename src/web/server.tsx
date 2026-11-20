@@ -11,6 +11,7 @@ import { analysesApi, loadPublicAnalysis } from "./routes/analyses.js";
 import { refreshSourceStats } from "../analysis/sourceStats.js";
 import { loadChatPrompt } from "./chatPrompt.js";
 import { makeCloudflareOnly } from "./cloudflare.js";
+import { liveUpdate } from "./live.js";
 
 const app = new Hono();
 
@@ -40,7 +41,14 @@ app.get("/a/:id", async (c) => {
   // Views and likes drift. Refresh them in the background when they are over
   // an hour old; this response does not wait for it.
   void refreshSourceStats(data.source);
-  return c.html(<AnalysisPage source={data.source} analysis={data.analysis} counts={data.counts} moments={data.moments} mentions={data.mentions} costUsd={data.costUsd} />);
+  return c.html(<AnalysisPage {...data} />);
+});
+
+// What has changed on that page since the browser last looked: asked for
+// about once a second while the analysis is still being made (see live.tsx).
+app.get("/a/:id/live", async (c) => {
+  const update = await liveUpdate(c.req.param("id"), c.req.query());
+  return update ? c.json(update) : c.json({ error: "not found" }, 404);
 });
 
 // The prompt for talking about that video with an AI assistant, as plain
