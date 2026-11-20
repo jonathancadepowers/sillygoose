@@ -1,6 +1,6 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { ZodType } from "zod";
-import { checkEmbeddable } from "./youtube.js";
+import { fetchBasics } from "./youtube.js";
 import { db } from "../db/client.js";
 import { analyses, analysisItems, sources, transcripts, type AnalysisParts, type AnalysisStatus, type ItemSection, type PartState } from "../db/schema.js";
 import { getTranscriptProvider, TranscriptError } from "../providers/transcript/index.js";
@@ -79,24 +79,51 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     await db.delete(analysisItems).where(eq(analysisItems.analysisId, analysisId));
     const provider = getTranscriptProvider();
 
-    // Stage 1: the video's details and its transcript, at the same time.
-    const details = source.title
-      ? Promise.resolve()
-      : provider.fetchMetadata(source.externalId).then(async (meta) => {
-          await db
-            .update(sources)
-            .set({ title: meta.title, channelName: meta.channelName, durationSeconds: meta.durationSeconds, metadata: meta.raw ?? {}, metadataCheckedAt: new Date(), updatedAt: new Date() })
-            .where(eq(sources.id, source.id));
-          source.title = meta.title;
-          source.channelName = meta.channelName;
-          source.durationSeconds = meta.durationSeconds;
+    // Stage 1: who and what the video is, and its transcript, all at once.
+    // The title and channel come from YouTube's own quick lookup (well under
+    // a second). The transcript provider's fuller details (exact length,
+    // views, the channel's id) can take ten seconds for a video it has not
+    // seen before, so nothing waits for them unless the quick lookup failed:
+    // they are saved whenever they arrive, and the page picks them up.
+    const basics = source.title
+      ? Promise.resolve(true)
+      : fetchBasics(source.externalId).then(async (found) => {
+          const fresh: Partial<typeof sources.$inferInsert> = {};
+          if (found.embeddable !== null) fresh.embeddable = found.embeddable;
+          if (found.title) {
+            fresh.title = found.title;
+            fresh.channelName = found.channelName;
+            if (found.channelUrl) fresh.metadata = { ...(source.metadata ?? {}), authorUrl: found.channelUrl };
+            source.title = found.title;
+            source.channelName = found.channelName;
+          }
+          if (Object.keys(fresh).length) await db.update(sources).set({ ...fresh, updatedAt: new Date() }).where(eq(sources.id, source.id));
+          return !!found.title;
         });
-    // Whether the video may be played inside the page is not needed to start: look it up on the side.
-    if (source.embeddable == null) {
-      void checkEmbeddable(source.externalId)
-        .then((embeddable) => (embeddable === null ? undefined : db.update(sources).set({ embeddable }).where(eq(sources.id, source.id))))
-        .catch(() => undefined);
-    }
+    const details =
+      source.metadataCheckedAt && source.durationSeconds != null
+        ? Promise.resolve()
+        : // A moment's head start for the transcript: the provider takes only so many requests a second, and that one matters more.
+          new Promise((r) => setTimeout(r, 1500)).then(() => provider.fetchMetadata(source.externalId)).then(async (meta) => {
+            const current = await db.query.sources.findFirst({ where: eq(sources.id, source.id), columns: { metadata: true } });
+            const authorUrl = current?.metadata?.authorUrl;
+            await db
+              .update(sources)
+              .set({
+                title: meta.title ?? source.title,
+                channelName: meta.channelName ?? source.channelName,
+                durationSeconds: meta.durationSeconds ?? source.durationSeconds,
+                metadata: { ...(meta.raw ?? {}), ...(authorUrl ? { authorUrl } : {}) },
+                metadataCheckedAt: new Date(),
+                updatedAt: new Date(),
+              })
+              .where(eq(sources.id, source.id));
+            source.title = meta.title ?? source.title;
+            source.channelName = meta.channelName ?? source.channelName;
+            if (meta.durationSeconds != null) source.durationSeconds = meta.durationSeconds;
+          });
+    // Not waited for, so a failure here must not go unheard.
+    details.catch((err) => console.warn(`[pipeline] ${analysisId} details not fetched: ${err instanceof Error ? err.message : err}`));
     const reading = (async () => {
       const cached = await db.query.transcripts.findFirst({ where: eq(transcripts.sourceId, source.id) });
       if (cached) return cached;
@@ -118,13 +145,26 @@ export async function runAnalysis(analysisId: string): Promise<void> {
       return row!;
     })();
     // Wait for both, so that one failing never leaves the other unattended.
-    const [detailsDone, readingDone] = await Promise.allSettled([details, reading]);
-    if (detailsDone.status === "rejected") throw detailsDone.reason;
+    const [basicsDone, readingDone] = await Promise.allSettled([basics, reading]);
+    // Without a title from the quick lookup (a video that cannot be embedded,
+    // say), wait for the fuller details after all; they also say why a video
+    // cannot be found.
+    if (basicsDone.status === "rejected" || !basicsDone.value) await details;
+    if (readingDone.status === "rejected") throw readingDone.reason;
+    const transcript = readingDone.value;
+    // Until the exact length arrives, the end of the transcript stands in for it.
+    const last = transcript.segments[transcript.segments.length - 1];
+    const spoken = last ? Math.ceil(last.start + last.duration) : 0;
+    if (source.durationSeconds == null && spoken > 0) {
+      source.durationSeconds = spoken;
+      await db
+        .update(sources)
+        .set({ durationSeconds: spoken })
+        .where(and(eq(sources.id, source.id), isNull(sources.durationSeconds)));
+    }
     if (source.durationSeconds && source.durationSeconds > config.MAX_VIDEO_SECONDS) {
       throw new PermanentFailure(`Video is ${Math.round(source.durationSeconds / 60)} minutes; the limit is ${config.MAX_VIDEO_SECONDS / 60}.`);
     }
-    if (readingDone.status === "rejected") throw readingDone.reason;
-    const transcript = readingDone.value;
 
     // Stage 2: extraction, in four calls at once.
     const parts: AnalysisParts = { summary: "working", tool: "working", term: "working", argument: "working", tip: "working" };

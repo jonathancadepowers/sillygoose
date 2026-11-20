@@ -99,7 +99,10 @@ function viewsOf(metadata: Record<string, unknown> | null): number | null {
 function channelUrlOf(source: Props["source"]): string | null {
   if (source.kind !== "youtube") return null;
   const id = (source.metadata?.channel as { id?: unknown } | undefined)?.id;
-  return typeof id === "string" && /^[\w-]{10,40}$/.test(id) ? `https://www.youtube.com/channel/${id}` : null;
+  if (typeof id === "string" && /^[\w-]{10,40}$/.test(id)) return `https://www.youtube.com/channel/${id}`;
+  // Until the channel's id is known, the address YouTube itself gave for it.
+  const given = source.metadata?.authorUrl;
+  return typeof given === "string" && /^https:\/\/www\.youtube\.com\/[^?#\s]+$/.test(given) ? given : null;
 }
 
 // "$0.44". Anything under half a cent reads "<$0.01" rather than "$0.00".

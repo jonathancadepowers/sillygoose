@@ -25,20 +25,35 @@ export function parseYouTubeId(input: string): string | null {
 
 export const canonicalUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 
-// Whether a video may be played inside another site's page. YouTube's oEmbed
-// endpoint needs no key and no model: it answers 200 for a video that can be
-// embedded, and a 4xx for one that cannot (401 when its owner has turned
-// embedding off, 403 when it is private, 400 or 404 when it is gone).
+// What YouTube's oEmbed endpoint says about a video. It needs no key and no
+// model, and answers in a fraction of a second:
+//   - 200 for a video that can be embedded, with its title and its channel's
+//     name and address
+//   - a 4xx for one that cannot be (401 when its owner has turned embedding
+//     off, 403 when it is private, 400 or 404 when it is gone)
 // Anything else (an outage, a rate limit, a timeout) is "don't know": null.
-export async function checkEmbeddable(videoId: string): Promise<boolean | null> {
+export type Basics = { embeddable: boolean | null; title: string | null; channelName: string | null; channelUrl: string | null };
+
+export async function fetchBasics(videoId: string): Promise<Basics> {
+  const unknown: Basics = { embeddable: null, title: null, channelName: null, channelUrl: null };
   try {
     const res = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(canonicalUrl(videoId))}`, {
       signal: AbortSignal.timeout(8000),
     });
-    if (res.ok) return true;
-    if (res.status >= 400 && res.status < 500 && res.status !== 429) return false;
-    return null;
+    if (res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { title?: unknown; author_name?: unknown; author_url?: unknown };
+      const text = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+      const url = text(body.author_url);
+      return { embeddable: true, title: text(body.title), channelName: text(body.author_name), channelUrl: url && /^https:\/\/www\.youtube\.com\//.test(url) ? url : null };
+    }
+    if (res.status >= 400 && res.status < 500 && res.status !== 429) return { ...unknown, embeddable: false };
+    return unknown;
   } catch {
-    return null;
+    return unknown;
   }
+}
+
+// Whether a video may be played inside another site's page.
+export async function checkEmbeddable(videoId: string): Promise<boolean | null> {
+  return (await fetchBasics(videoId)).embeddable;
 }
