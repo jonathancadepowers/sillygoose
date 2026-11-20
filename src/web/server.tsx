@@ -13,6 +13,7 @@ import { refreshSourceStats } from "../analysis/sourceStats.js";
 import { loadChatPrompt } from "./chatPrompt.js";
 import { makeCloudflareOnly } from "./cloudflare.js";
 import { liveUpdate } from "./live.js";
+import { parseReplay } from "./replay.js";
 
 const app = new Hono();
 
@@ -39,7 +40,8 @@ app.get("/library", async (c) => c.html(<LibraryPage rows={await loadLibrary()} 
 // The real analysis page, being built in parts. Addressed by the source's
 // short public ID, e.g. /a/k3f9x2qm.
 app.get("/a/:id", async (c) => {
-  const data = await loadPublicAnalysis(c.req.param("id"));
+  // "?replay" plays a finished analysis back from the start (see replay.ts).
+  const data = await loadPublicAnalysis(c.req.param("id"), parseReplay(c.req.query(), "page"));
   if (!data) return c.html(<NotFoundPage />, 404);
   // Views and likes drift. Refresh them in the background when they are over
   // an hour old; this response does not wait for it.

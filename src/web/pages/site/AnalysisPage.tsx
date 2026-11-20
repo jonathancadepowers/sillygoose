@@ -14,6 +14,8 @@ type Props = {
   mentions: SummaryLink[];
   costUsd: number | null;
   progress: Progress;
+  // Set while a finished run is being played back (see src/web/replay.ts).
+  replaying?: string | null;
 };
 
 // One chip per kind of extracted item, in page order.
@@ -240,7 +242,7 @@ export const Chips: FC<PageData & { v: string }> = ({ source, analysis, counts, 
         </li>
       ))}
       {costUsd != null && (
-        <li class="chip chip-cost" style="view-transition-name:chip-cost" data-tip="What the AI model and web searches cost to make this analysis.">
+        <li class="chip chip-cost" style="view-transition-name:chip-cost" data-tip="What it cost Silly Goose to produce this analysis.">
           {formatCost(costUsd)} cost
         </li>
       )}
@@ -410,47 +412,44 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
   );
 };
 
-// One thing worth knowing about the page at a time, shown in the pill while it waits.
-const PILL_TIPS = [
-  "Each ring on the timeline is one insight. Click a ring to jump to it.",
-  "Sections open from their headers. Their counts go up as insights are found.",
-  "Press a Mention chip to play the video from that moment.",
-  "A Context chip says why an insight came up in the video.",
-  "Takes and tips are fact checked. Point at a verdict to see why.",
-  "The little TV in the corner plays the video without leaving the page.",
-];
-
-// The progress pill: one line on what is being done now, in the corner
-// opposite the television, where it stays in view as the page is scrolled.
-// Pressing it opens the list of steps. src/client/live.ts keeps it current
-// and puts it away once everything is finished.
+// The progress pill, in the corner opposite the television, where it stays
+// in view as the page is scrolled. On top, one sentence for someone who has
+// never seen the site on what is going on, with an "i" that opens a few
+// sentences more. Under it, one line on what is being done now, and about
+// how long is left.
+// src/client/live.ts keeps it current and puts it away once everything is
+// finished.
 export const Pill: FC<{ progress: Progress }> = ({ progress }) => (
-  <aside class="pill" id="live-pill" data-state={progress.failed ? "failed" : progress.done ? "done" : "live"} data-elapsed={progress.elapsed} aria-label="Progress">
-    <ol class="pill-steps" id="pill-steps" hidden>
-      {progress.steps.map((s) => (
-        <li data-state={s.state}>
-          <i aria-hidden="true"></i>
-          <span>{s.label}</span>
-          {s.note && <b>{s.note}</b>}
-        </li>
-      ))}
-    </ol>
-    <button type="button" class="pill-main" aria-expanded="false" aria-controls="pill-steps">
+  <aside class="pill" id="live-pill" data-state={progress.failed ? "failed" : progress.done ? "done" : "live"} data-remaining={progress.remaining ?? undefined} aria-label="Progress">
+    {!progress.failed && (
+      <div class="pill-about">
+        <div class="pill-lede">
+          <p>This page fills in live as we analyse.</p>
+          <button type="button" class="pill-info" aria-label="More about what is happening" aria-expanded="false" aria-controls="pill-more">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                <circle cx="10" cy="10" r="8.2" />
+                <line x1="10" y1="9.4" x2="10" y2="14" />
+                <line x1="10" y1="6.1" x2="10" y2="6.1" />
+              </g>
+            </svg>
+          </button>
+        </div>
+        <p class="pill-more" id="pill-more" hidden>
+          Silly Goose reads the video's transcript and pulls out its tools, terms, takes and tips. Each one appears on this page as soon as it is found, so you can start reading right away. Then links are added, and every take and tip is checked against the web. It all takes two to three minutes, and there is no need to refresh.
+        </p>
+      </div>
+    )}
+    <p class="pill-main">
       <i class="pill-dot" aria-hidden="true"></i>
       <span class="pill-text" aria-live="polite">
         {progress.text}
       </span>
       <span class="pill-clock" aria-hidden="true"></span>
-    </button>
-    {progress.failed ? (
+    </p>
+    {progress.failed && (
       <p class="pill-note">
         {progress.failed} <a href="/">Back to the start</a>
-      </p>
-    ) : (
-      <p class="pill-note pill-tips" aria-hidden="true">
-        {PILL_TIPS.map((tip, i) => (
-          <span class={i === 0 ? "is-on" : undefined}>{tip}</span>
-        ))}
       </p>
     )}
   </aside>
@@ -476,7 +475,7 @@ export const AnalysisPage: FC<Props> = (data) => {
   return (
     <SiteLayout title={title}>
       {/* While more is coming, data-live says where to ask for it. */}
-      <article class="analysis" data-live={progress.live ? `/a/${source.publicId}/live` : undefined}>
+      <article class="analysis" data-live={progress.live ? `/a/${source.publicId}/live${data.replaying ? `?${data.replaying}` : ""}` : undefined}>
         <div class="analysis-head">
           <SourceIcon kind={source.kind} />
           <h1 class="analysis-title">{title}</h1>

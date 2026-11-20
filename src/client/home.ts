@@ -65,6 +65,10 @@ export function startHome(root: HTMLElement): void {
 
   let job: string | null = null; // the analysis being followed
   let path: string | null = null; // where its page will be
+  // "/?replay" (or "?replay=4", "?replay=fail"): for testing. A video that has
+  // already been analysed is played back from the start; nothing is analysed.
+  const replay = new URLSearchParams(location.search).get("replay");
+  let replaying = ""; // what to add to the progress address during a playback
   let startedAt = 0;
   let misses = 0;
   let pollTimer = 0;
@@ -124,7 +128,7 @@ export function startHome(root: HTMLElement): void {
     leaving = true;
     stopTimers();
     history.replaceState(null, "", location.pathname);
-    location.assign(path);
+    location.assign(replay != null ? `${path}?replay=${encodeURIComponent(replay)}` : path);
   };
 
   const apply = (r: Report) => {
@@ -159,7 +163,7 @@ export function startHome(root: HTMLElement): void {
     if (!job || leaving) return;
     const mine = job;
     try {
-      const res = await fetch(`/api/analyses/${encodeURIComponent(mine)}`, { headers: { accept: "application/json" } });
+      const res = await fetch(`/api/analyses/${encodeURIComponent(mine)}${replaying}`, { headers: { accept: "application/json" } });
       if (job !== mine) return;
       if (res.status === 404) {
         reset("That analysis could not be found. Try the link again.");
@@ -180,7 +184,7 @@ export function startHome(root: HTMLElement): void {
     job = id;
     startedAt = performance.now();
     misses = 0;
-    history.replaceState(null, "", `${location.pathname}?w=${encodeURIComponent(id)}`);
+    if (replay == null) history.replaceState(null, "", `${location.pathname}?w=${encodeURIComponent(id)}`);
     morph(() => {
       root.dataset.state = "working";
       errorEl.hidden = true;
@@ -203,11 +207,12 @@ export function startHome(root: HTMLElement): void {
     go.disabled = true;
     errorEl.hidden = true;
     try {
-      const res = await fetch(form.action, { method: "POST", headers: { accept: "application/json" }, body: new URLSearchParams({ url }) });
+      const res = await fetch(form.action, { method: "POST", headers: { accept: "application/json" }, body: new URLSearchParams(replay != null ? { url, replay } : { url }) });
       if (res.status === 404) throw new Error("Silly Goose is not taking new videos yet.");
-      const data = (await res.json().catch(() => ({}))) as { id?: string; path?: string; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { id?: string; path?: string; error?: string; t0?: number };
       if (!res.ok || !data.id) throw new Error(data.error ?? "Something went wrong. Try again in a moment.");
       path = data.path ?? null;
+      replaying = replay != null && data.t0 ? `?replay=${encodeURIComponent(replay)}&t0=${data.t0}` : "";
       begin(data.id);
     } catch (err) {
       go.disabled = false;

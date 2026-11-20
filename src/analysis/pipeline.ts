@@ -2,7 +2,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { ZodType } from "zod";
 import { fetchBasics } from "./youtube.js";
 import { db } from "../db/client.js";
-import { analyses, analysisItems, sources, transcripts, type AnalysisParts, type AnalysisStatus, type ItemSection, type PartState } from "../db/schema.js";
+import { analyses, analysisItems, sources, transcripts, type AnalysisMarks, type AnalysisParts, type AnalysisStatus, type ItemSection, type PartState } from "../db/schema.js";
 import { getTranscriptProvider, TranscriptError } from "../providers/transcript/index.js";
 import { getLlmProvider, LlmError, type LlmUsage } from "../providers/llm/index.js";
 import { addUsage } from "../providers/llm/pricing.js";
@@ -65,12 +65,19 @@ export async function runAnalysis(analysisId: string): Promise<void> {
   }
   const source = await db.query.sources.findFirst({ where: eq(sources.id, analysis.sourceId) });
   if (!source) throw new PermanentFailure(`source ${analysis.sourceId} not found`);
+  // When each stage is reached, in milliseconds after the analysis was asked
+  // for (first time only). Saved with the progress, for playing the run back.
+  const marks: AnalysisMarks = {};
+  const mark = (name: keyof AnalysisMarks) => {
+    marks[name] ??= Date.now() - analysis.createdAt.getTime();
+  };
 
   try {
     await setStatus(analysisId, "fetching_transcript", {
       startedAt: new Date(),
       error: null,
       parts: {},
+      marks: {},
       enrichmentStatus: "pending",
       enrichmentError: null,
       checkDone: 0,
@@ -98,6 +105,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
             source.channelName = found.channelName;
           }
           if (Object.keys(fresh).length) await db.update(sources).set({ ...fresh, updatedAt: new Date() }).where(eq(sources.id, source.id));
+          if (found.title) mark("title");
           return !!found.title;
         });
     const details =
@@ -171,13 +179,16 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     // Progress is written by this job alone, one write after another, so a
     // slow write can never overwrite a newer one.
     let writing: Promise<unknown> = Promise.resolve();
-    const saveParts = () => (writing = writing.then(() => db.update(analyses).set({ parts: { ...parts } }).where(eq(analyses.id, analysisId))).catch((err) => console.warn("[pipeline] progress not saved:", err)));
+    const saveParts = () => (writing = writing.then(() => db.update(analyses).set({ parts: { ...parts }, marks: { ...marks } }).where(eq(analyses.id, analysisId))).catch((err) => console.warn("[pipeline] progress not saved:", err)));
     const setPart = (name: keyof AnalysisParts, state: PartState) => {
       if (parts[name] === state) return;
       parts[name] = state;
+      if (state === "done") mark(name);
       void saveParts();
     };
-    await setStatus(analysisId, "extracting", { parts: { ...parts } });
+    mark("title");
+    mark("extracting");
+    await setStatus(analysisId, "extracting", { parts: { ...parts }, marks: { ...marks } });
     // The web check starts now and follows the items as they land.
     await enqueueEnrichment(analysisId);
 
@@ -209,6 +220,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
             timestampSeconds: Math.min(Math.max(0, item.data.timestamp_seconds), duration),
             novice: item.data.novice,
             context: item.data.context,
+            createdAt: new Date(),
           })
           .catch((err) => console.warn(`[pipeline] could not save ${section} "${name}":`, err)),
       );
@@ -303,7 +315,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     // Readable from here. The sweep below only adds to it.
     parts.sweep = "working";
     await writing;
-    await setStatus(analysisId, "complete", { model: llm.model, usage: { ...usage }, completedAt: new Date(), parts: { ...parts } });
+    await setStatus(analysisId, "complete", { model: llm.model, usage: { ...usage }, completedAt: new Date(), parts: { ...parts }, marks: { ...marks } });
     console.log(`[pipeline] ${analysisId} quick pass: ${mine.length - doubled.length} items, ${usage.totalTokens} tokens`);
 
     // Stage 3: a slower, more careful look for anything the quick calls missed.
@@ -323,8 +335,9 @@ export async function runAnalysis(analysisId: string): Promise<void> {
       parts.sweep = "failed";
       console.warn(`[pipeline] ${analysisId} sweep failed: ${err instanceof Error ? err.message : err}`);
     }
+    mark("sweep");
     await writing;
-    await db.update(analyses).set({ usage: { ...usage }, parts: { ...parts } }).where(eq(analyses.id, analysisId));
+    await db.update(analyses).set({ usage: { ...usage }, parts: { ...parts }, marks: { ...marks } }).where(eq(analyses.id, analysisId));
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     const permanent =

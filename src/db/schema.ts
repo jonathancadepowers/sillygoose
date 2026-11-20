@@ -90,6 +90,11 @@ export const analyses = pgTable(
     // `parts` is written by the analysis job; the two counters (web lookups
     // finished, and known so far) by the web check.
     parts: jsonb("parts").$type<AnalysisParts>().default({}),
+    // When each stage of the run was reached, in milliseconds after the
+    // analysis was asked for. Kept so that a finished run can be played back
+    // on its page at the pace it really had (see src/web/replay.ts). Null on
+    // runs made before this was recorded.
+    marks: jsonb("marks").$type<AnalysisMarks>(),
     checkDone: integer("check_done").notNull().default(0),
     checkTotal: integer("check_total").notNull().default(0),
     enrichedAt: timestamp("enriched_at", { withTimezone: true }),
@@ -101,6 +106,10 @@ export const analyses = pgTable(
 // not started, or belongs to an analysis made before pieces were recorded.
 // "sweep" is the second, slower pass that adds what the first pass missed.
 export type PartState = "working" | "done" | "failed";
+// title: the video's title was known. extracting: the transcript was read and
+// the page could be shown. summary, tool, term, argument, tip: that piece was
+// finished. sweep: the second look was finished.
+export type AnalysisMarks = Partial<Record<"title" | "extracting" | "summary" | "tool" | "term" | "argument" | "tip" | "sweep", number>>;
 export type AnalysisParts = Partial<Record<"summary" | "tool" | "term" | "argument" | "tip" | "sweep", PartState>>;
 
 export type SummaryMention = { text: string; kind: "person" | "organization" | "product"; entityId?: string | null };
@@ -170,6 +179,9 @@ export const analysisItems = pgTable(
     assessment: text("assessment"),
     assessmentSources: jsonb("assessment_sources").$type<WebSource[]>().default([]),
     enrichedAt: timestamp("enriched_at", { withTimezone: true }),
+    // When the item was found, so a run can be played back. Null on rows
+    // written before this was recorded.
+    createdAt: timestamp("created_at", { withTimezone: true }),
   },
   (t) => [
     index("analysis_items_analysis_id").on(t.analysisId),

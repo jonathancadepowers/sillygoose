@@ -6,6 +6,7 @@ import { enqueueAnalysis, enqueueEnrichment } from "../../db/queue.js";
 import { config, isProduction } from "../../config.js";
 import { refusalToStart, visitorKey } from "../limits.js";
 import { progressOf } from "../progress.js";
+import { parseReplay, replayClock, replayFailure, replayQuery, runTimes, type Replay } from "../replay.js";
 import { canonicalUrl, parseYouTubeId } from "../../analysis/youtube.js";
 import { estimateCostUsd } from "../../providers/llm/pricing.js";
 
@@ -28,6 +29,19 @@ analysesApi.post("/analyze", async (c) => {
     return wantsJson ? c.json({ error: message }, 400) : c.text(message, 400);
   }
 
+  // A replay (see replay.ts) plays back a finished analysis and never starts one.
+  if (body.replay != null) {
+    const replay = parseReplay({ replay: String(body.replay) }, "start")!;
+    const source = await db.query.sources.findFirst({ where: and(eq(sources.kind, "youtube"), eq(sources.externalId, videoId)) });
+    const finished = source && (await db.query.analyses.findFirst({ where: and(eq(analyses.sourceId, source.id), eq(analyses.status, "complete")), orderBy: desc(analyses.createdAt) }));
+    if (!source || !finished) {
+      const message = "Replay needs a video that has already been analysed.";
+      return wantsJson ? c.json({ error: message }, 400) : c.text(message, 400);
+    }
+    const path = `/a/${source.publicId}`;
+    return wantsJson ? c.json({ id: finished.id, path, t0: replay.t0 }) : c.redirect(`${path}?replay=${replay.value}`);
+  }
+
   // "force" re-analyses a video that already has an analysis. Development only.
   const force = !isProduction && body.force === "1";
   const started = await findOrCreateAnalysis(videoId, { force, requester: visitorKey(c.req.header("x-forwarded-for"), c.req.header("cf-connecting-ip")) });
@@ -48,6 +62,28 @@ analysesApi.get("/api/analyses/:id", async (c) => {
   const row = await db.query.analyses.findFirst({ where: eq(analyses.id, id) });
   if (!row) return c.json({ error: "not found" }, 404);
   const source = await db.query.sources.findFirst({ where: eq(sources.id, row.sourceId) });
+  // A replay: the homepage's wait, played back from the stored run.
+  const replay = parseReplay(c.req.query(), "start");
+  const data = replay && source ? await loadPublicAnalysis(source.publicId, replay) : null;
+  if (data?.played && data.analysis) {
+    const { at, times } = data.played;
+    return c.json({
+      id: row.id,
+      status: data.analysis.status,
+      error: data.analysis.error,
+      model: row.model,
+      enrichmentStatus: data.analysis.enrichmentStatus,
+      enrichmentError: null,
+      path: `/a/${data.source.publicId}`,
+      title: data.source.title,
+      channel: data.source.channelName,
+      // The length is learned a little after the title.
+      durationSeconds: at >= (times.title + times.extracting) / 2 ? data.source.durationSeconds : null,
+      words: null,
+      counts: null,
+      costUsd: null,
+    });
+  }
   const transcript = source
     ? await db.query.transcripts.findFirst({ where: eq(transcripts.sourceId, source.id), columns: { wordCount: true } })
     : undefined;
@@ -155,8 +191,12 @@ export type PageItem = Moment & {
 // source's latest analysis, finished or not: a page can be read while its
 // analysis is still being made. (If the latest run failed and an earlier one
 // finished, the earlier one is shown.)
-export async function loadPublicAnalysis(publicId: string) {
-  const source = await db.query.sources.findFirst({ where: eq(sources.publicId, publicId) });
+//
+// With `replay`, a finished analysis is shown as it stood part of the way
+// through its run (see replay.ts): the same rows, less whatever had not
+// arrived yet. Nothing is changed in the database.
+export async function loadPublicAnalysis(publicId: string, replay: Replay | null = null) {
+  let source = await db.query.sources.findFirst({ where: eq(sources.publicId, publicId) });
   if (!source) return null;
   let analysis = (await db.query.analyses.findFirst({ where: eq(analyses.sourceId, source.id), orderBy: desc(analyses.createdAt) })) ?? null;
   if (analysis?.status === "failed") {
@@ -169,11 +209,13 @@ export async function loadPublicAnalysis(publicId: string) {
   // Every item extracted so far with the moment it comes up in the source, in
   // time order. The timeline plots these, the sections list them, and the
   // count chips are tallied from the same rows so none of the three can disagree.
-  const rows = analysis
+  let rows = analysis
     ? await db
         .select({
           id: analysisItems.id,
           section: analysisItems.section,
+          position: analysisItems.position,
+          foundAt: analysisItems.createdAt,
           name: analysisItems.name,
           seconds: analysisItems.timestampSeconds,
           novice: analysisItems.novice,
@@ -190,24 +232,76 @@ export async function loadPublicAnalysis(publicId: string) {
         .where(eq(analysisItems.analysisId, analysis.id))
         .orderBy(analysisItems.timestampSeconds, analysisItems.section, analysisItems.position)
     : [];
+  // The names the summary mentions, each with the verified page the web
+  // check found for it (null until it has, or when it found none).
+  const named = analysis?.summaryMentions ?? [];
+  const ids = named.map((m) => m.entityId).filter((id): id is string => !!id);
+  const found = ids.length ? await db.select({ id: entities.id, link: entities.link, checked: entities.enrichedAt }).from(entities).where(inArray(entities.id, ids)) : [];
+  const entityOf = new Map(found.map((e) => [e.id, e]));
+  let mentions: SummaryLink[] = named.map((m) => ({ text: m.text, link: (m.entityId && entityOf.get(m.entityId)?.link) || null }));
+
+  // Replay: wind everything back to how it stood `at` milliseconds into the run.
+  let now = Date.now();
+  let played: { at: number; times: ReturnType<typeof runTimes> } | null = null;
+  const finished = analysis?.status === "complete" && (analysis.enrichmentStatus === "complete" || analysis.enrichmentStatus === "failed");
+  if (replay && analysis && finished) {
+    const start = analysis.createdAt.getTime();
+    const since = (d: Date | null | undefined) => (d ? d.getTime() - start : null);
+    const times = runTimes({
+      marks: analysis.marks,
+      completeAt: since(analysis.completedAt),
+      endAt: since(analysis.enrichedAt),
+      rows: rows.map((r) => ({ id: r.id, section: r.section, position: r.position, foundAt: since(r.foundAt), checkedAt: since(r.section === "tool" || r.section === "term" ? r.entityChecked : r.itemChecked) })),
+      mentionAt: named.map((m) => since(m.entityId ? entityOf.get(m.entityId)?.checked : null)),
+    });
+    const clock = replayClock(replay, times, now);
+    const failure = replayFailure(replay, times);
+    if (clock < times.end || failure) {
+      const failed = !!failure && clock >= failure.at;
+      const at = failure ? Math.min(clock, failure.at) : clock;
+      played = { at, times };
+      now = start + clock;
+      const extracting = at >= times.extracting;
+      const complete = at >= times.complete;
+      const summarised = at >= times.summary;
+      rows = rows
+        .filter((r) => times.found.get(r.id)! <= at)
+        .map((r) => (times.checked.get(r.id)! <= at ? r : { ...r, link: null, verdict: null, assessment: null, itemChecked: null, entityChecked: null, entityError: null }));
+      mentions = summarised ? mentions.map((m, i) => (times.mentions[i]! <= at ? m : { ...m, link: null })) : [];
+      // The web check's two counters, as near as the stored run can say: one
+      // lookup for each item or name that had to wait for its result.
+      const lookups = [...rows.filter((r) => times.checked.get(r.id)! > times.found.get(r.id)!).map((r) => times.checked.get(r.id)!), ...(summarised ? times.mentions.filter((m) => m > times.summary) : [])];
+      const part = (name: "summary" | ItemSection) => (at >= (name === "summary" ? times.summary : times.done[name]) ? ("done" as const) : ("working" as const));
+      analysis = {
+        ...analysis,
+        status: failed ? "failed" : complete ? "complete" : extracting ? "extracting" : "fetching_transcript",
+        error: failed ? failure!.error : null,
+        summary: summarised ? analysis.summary : null,
+        summaryMentions: summarised ? analysis.summaryMentions : [],
+        parts: extracting ? { summary: part("summary"), tool: part("tool"), term: part("term"), argument: part("argument"), tip: part("tip"), ...(complete ? { sweep: at >= times.sweep ? ("done" as const) : ("working" as const) } : {}) } : {},
+        enrichmentStatus: extracting ? "running" : "pending",
+        enrichmentUsage: {},
+        checkDone: lookups.filter((t) => t <= at).length,
+        checkTotal: lookups.length,
+      };
+      if (at < times.title) source = { ...source, title: null, channelName: null };
+    }
+  }
+
   const counts: Record<ItemSection, number> = { tool: 0, term: 0, argument: 0, tip: 0 };
   for (const r of rows) counts[r.section]++;
-  const progress = progressOf(analysis, counts, !!source.title);
-  const moments: PageItem[] = rows.map(({ itemChecked, entityChecked, entityError, ...r }) => ({
+  const progress = progressOf(analysis, counts, !!source.title, now);
+  // A playback run faster than life has less real time left to go.
+  if (replay && played && progress.remaining != null) progress.remaining = Math.ceil(progress.remaining / replay.speed);
+  const moments: PageItem[] = rows.map(({ itemChecked, entityChecked, entityError, position, foundAt, ...r }) => ({
     ...r,
     // While the web check runs, an item it has not reached yet is "waiting":
     // a tool or term with no link and no finished lookup, a take or tip not yet assessed.
     waiting: progress.checking && (r.section === "tool" || r.section === "term" ? !r.link && !entityChecked && !entityError : !itemChecked),
   }));
-  // The names the summary mentions, each with the verified page the web
-  // check found for it (null until it has, or when it found none).
-  const named = analysis?.summaryMentions ?? [];
-  const ids = named.map((m) => m.entityId).filter((id): id is string => !!id);
-  const found = ids.length ? await db.select({ id: entities.id, link: entities.link }).from(entities).where(inArray(entities.id, ids)) : [];
-  const linkOf = new Map(found.map((e) => [e.id, e.link]));
-  const mentions: SummaryLink[] = named.map((m) => ({ text: m.text, link: (m.entityId && linkOf.get(m.entityId)) || null }));
   const costUsd = analysis?.status === "complete" ? analysisCostUsd(analysis) : null;
-  return { source, analysis, counts, moments, mentions, costUsd, progress };
+  // `replaying`: what to add to this page's addresses so the playback goes on.
+  return { source, analysis, counts, moments, mentions, costUsd, progress, played, replaying: replay && played ? replayQuery(replay) : null };
 }
 
 // A name in the summary and where it should lead.

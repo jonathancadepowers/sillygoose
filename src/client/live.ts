@@ -7,8 +7,8 @@
 //   - chips, summary and timeline are swapped whole
 //   - a section is brought up to date row by row, so that an open section, a
 //     row being read, or a note that is open is never disturbed
-// A pill in the corner says what is being done now; pressing it opens the
-// list of steps. When everything is finished it says so and goes away.
+// A pill in the corner says what is being done now. When everything is
+// finished it says so and goes away.
 import { enhanceTimeline } from "./timeline.js";
 
 type StepState = "done" | "now" | "wait" | "failed";
@@ -19,6 +19,7 @@ type Progress = {
   text: string;
   steps: { label: string; state: StepState; note?: string }[];
   elapsed: number;
+  remaining: number | null;
   pieces: Record<string, "wait" | "working" | "done" | "failed">;
 };
 type Part = "chips" | "summary" | "timeline" | "tools" | "terms" | "takes" | "tips";
@@ -184,7 +185,7 @@ export function startLive(article: HTMLElement, hooks: { rowsChanged: () => void
         const v = document.getElementById(ID[part])?.dataset.v;
         if (v) have.set(part, v);
       }
-      const res = await fetch(`${url}?${have}`, { headers: { accept: "application/json" } });
+      const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}${have}`, { headers: { accept: "application/json" } });
       if (!res.ok) throw new Error(String(res.status));
       const update = (await res.json()) as Update;
       misses = 0;
@@ -211,81 +212,70 @@ export function startLive(article: HTMLElement, hooks: { rowsChanged: () => void
 // The progress pill. Drawn by the server; kept current here.
 function startPill(): { show: (progress: Progress) => void } {
   const pill = document.getElementById("live-pill");
-  const main = pill?.querySelector<HTMLButtonElement>(".pill-main");
   const text = pill?.querySelector<HTMLElement>(".pill-text");
   const time = pill?.querySelector<HTMLElement>(".pill-clock");
-  const steps = pill?.querySelector<HTMLElement>(".pill-steps");
-  if (!pill || !main || !text || !time || !steps) return { show: () => {} };
+  if (!pill || !text || !time) return { show: () => {} };
 
-  // Pressing the pill opens and closes the list of steps.
-  main.addEventListener("click", () => {
-    steps.hidden = !steps.hidden;
-    main.setAttribute("aria-expanded", String(!steps.hidden));
-  });
-
-  // The clock runs here between the server's reports of the time elapsed.
-  let elapsed = Number(pill.dataset.elapsed) || 0;
-  let since = performance.now();
+  // The clock counts down to when everything should be finished. That is a
+  // guess, and the server sends a fresh one with every report. The clock does
+  // not jump about with each of them: it eases toward the newest guess,
+  // running a little fast or standing still for a moment, and only jumps
+  // when the guess has moved a long way.
+  let target: number | null = pill.dataset.remaining ? Number(pill.dataset.remaining) : null;
+  let shown = target;
   let running = pill.dataset.state === "live";
-  const tick = () => {
-    if (running) time.textContent = clock(elapsed + (performance.now() - since) / 1000);
+  const draw = () => {
+    time.textContent = !running || shown == null ? "" : shown < 5 ? "Almost done" : `~${clock(Math.ceil(shown))} left`;
   };
-  tick();
+  const tick = () => {
+    if (running && target != null && shown != null) {
+      const gap = target - shown; // above zero: more is left than the clock says
+      if (Math.abs(gap) > 20) shown = target;
+      else shown = Math.max(0, shown - Math.min(3, Math.max(0, 1 - gap * 0.25)));
+      target = Math.max(0, target - 1);
+    }
+    draw();
+  };
+  draw();
   const ticking = window.setInterval(tick, 1000);
 
-  // One tip at a time, changing every few seconds.
-  const tips = Array.from(pill.querySelectorAll<HTMLElement>(".pill-tips span"));
-  let tip = 0;
-  const turning = window.setInterval(() => {
-    if (tips.length < 2) return;
-    tips[tip]!.classList.remove("is-on");
-    tip = (tip + 1) % tips.length;
-    tips[tip]!.classList.add("is-on");
-  }, 6500);
+  // The "i" beside the opening sentence opens and closes the longer account.
+  const info = pill.querySelector<HTMLButtonElement>(".pill-info");
+  const more = pill.querySelector<HTMLElement>(".pill-more");
+  if (info && more) {
+    info.addEventListener("click", () => {
+      more.hidden = !more.hidden;
+      info.setAttribute("aria-expanded", String(!more.hidden));
+    });
+  }
 
   let finished = false;
   const show = (p: Progress) => {
     if (finished) return;
     text.textContent = p.text;
-    elapsed = p.elapsed;
-    since = performance.now();
+    target = p.remaining;
+    if (shown == null || target == null) shown = target;
     pill.dataset.state = p.failed ? "failed" : p.done ? "done" : "live";
-    steps.replaceChildren(
-      ...p.steps.map((s) => {
-        const li = document.createElement("li");
-        li.dataset.state = s.state;
-        li.append(document.createElement("i"));
-        const label = document.createElement("span");
-        label.textContent = s.label;
-        li.append(label);
-        if (s.note) {
-          const note = document.createElement("b");
-          note.textContent = s.note;
-          li.append(note);
-        }
-        return li;
-      }),
-    );
     if (p.failed) {
       running = false;
-      const note = pill.querySelector<HTMLElement>(".pill-note");
-      if (note && !note.querySelector("a")) {
-        note.classList.remove("pill-tips");
-        note.removeAttribute("aria-hidden");
+      if (!pill.querySelector(".pill-note")) {
+        const note = document.createElement("p");
+        note.className = "pill-note";
         const back = document.createElement("a");
         back.href = "/";
         back.textContent = "Back to the start";
-        note.replaceChildren(`${p.failed} `, back);
+        note.append(`${p.failed} `, back);
+        pill.append(note);
       }
     } else if (p.done) {
       // Finished: say so, then leave.
       finished = true;
       running = false;
       window.clearInterval(ticking);
-      window.clearInterval(turning);
       window.setTimeout(() => pill.classList.add("is-leaving"), 3500);
       window.setTimeout(() => pill.remove(), 4300);
     } else running = true;
+    draw();
   };
   return { show };
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { progressOf } from "./progress.js";
+import { progressOf, secondsLeft } from "./progress.js";
 
 const NOW = Date.UTC(2026, 10, 20, 12, 0, 0);
 const none = { tool: 0, term: 0, argument: 0, tip: 0 };
@@ -61,4 +61,21 @@ test("a failed analysis says why, and is watched briefly in case the queue retri
   assert.equal(p.live, true);
   const later = progressOf({ ...base, status: "failed", error: "x", createdAt: new Date(NOW - 10 * 60 * 1000) }, none, true, NOW);
   assert.equal(later.live, false);
+});
+
+test("time left: a usual figure at first, then the pace actually seen", () => {
+  // Nothing checked yet, insights still coming: the usual 30 lookups at the usual pace.
+  assert.equal(secondsLeft({ elapsed: 6, finding: true, checking: true, checkDone: 0, checkTotal: 4 }), 75);
+  // Twenty of forty done in a hundred seconds: about as long again.
+  assert.equal(secondsLeft({ elapsed: 105, finding: false, checking: true, checkDone: 20, checkTotal: 40 }), 100);
+  // Never less than a few seconds while something is running.
+  assert.equal(secondsLeft({ elapsed: 200, finding: false, checking: true, checkDone: 40, checkTotal: 40 }), 3);
+});
+
+test("time left is given only while the analysis is running", () => {
+  const running = progressOf({ ...base, status: "complete", parts: { sweep: "done" }, enrichmentStatus: "running", checkDone: 7, checkTotal: 29 }, none, true, NOW);
+  assert.ok(running.remaining != null && running.remaining > 0);
+  const over = progressOf({ ...base, status: "complete", parts: { sweep: "done" }, enrichmentStatus: "complete" }, none, true, NOW);
+  assert.equal(over.remaining, null);
+  assert.equal(progressOf({ ...base, status: "failed", error: "x" }, none, true, NOW).remaining, null);
 });

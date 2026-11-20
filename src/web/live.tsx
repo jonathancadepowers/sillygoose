@@ -2,6 +2,7 @@ import { loadPublicAnalysis } from "./routes/analyses.js";
 import { Chips, partVersions, SECTIONS, Section, Summary, type PartName } from "./pages/site/AnalysisPage.js";
 import { Timeline } from "./pages/site/Timeline.js";
 import type { Progress } from "./progress.js";
+import { parseReplay } from "./replay.js";
 
 // Live updates for an analysis page that is still being filled in.
 //
@@ -24,7 +25,8 @@ export type LiveUpdate = {
 const PARTS: PartName[] = ["chips", "summary", "timeline", "tools", "terms", "takes", "tips"];
 
 export async function liveUpdate(publicId: string, have: Record<string, string>): Promise<LiveUpdate | null> {
-  const data = await loadPublicAnalysis(publicId);
+  // A page that is playing a run back says so, and since when, in what it asks.
+  const data = await loadPublicAnalysis(publicId, parseReplay(have, "page"));
   if (!data) return null;
   const now = partVersions(data);
   const html: LiveUpdate["html"] = {};

@@ -21,6 +21,9 @@ export type Progress = {
   steps: { label: string; state: StepState; note?: string }[];
   // Seconds since the analysis was asked for.
   elapsed: number;
+  // About how many seconds are left before everything is finished; null when
+  // nothing is running.
+  remaining: number | null;
   pieces: Record<ItemSection | "summary", PieceState>;
 };
 
@@ -30,13 +33,39 @@ const STALE_MS = 30 * 60 * 1000;
 // A failed run may be retried by the queue within a few minutes; keep watching that long.
 const RETRY_WATCH_MS = 5 * 60 * 1000;
 
+// How long is left, in seconds. It is a guess, and a better one the further
+// the run has got. Two things are still to come, side by side: the rest of
+// the insights (all in, second look included, within about FINDING_S of the
+// request) and the web check, which has one lookup to do for most insights.
+// For the web check the guess starts from what a lookup usually costs and
+// moves over to the pace actually seen as lookups finish.
+const FINDING_S = 45;
+const CHECK_STARTS_S = 5; // the web check starts about this long after the request
+const USUAL_PER_LOOKUP_S = 2.5; // several lookups run at once; this is the usual time between two finishing
+const USUAL_LOOKUPS = 30; // while insights are still being found, expect at least this many
+
+export function secondsLeft(at: { elapsed: number; finding: boolean; checking: boolean; checkDone: number; checkTotal: number }): number {
+  const findingLeft = at.finding ? Math.max(5, FINDING_S - at.elapsed) : 0;
+  let checkLeft = 0;
+  if (at.checking) {
+    const total = at.finding ? Math.max(at.checkTotal, USUAL_LOOKUPS) : at.checkTotal;
+    const left = Math.max(0, total - at.checkDone);
+    const usual = left * USUAL_PER_LOOKUP_S;
+    const since = at.elapsed - CHECK_STARTS_S;
+    const seen = at.checkDone > 0 && since > 0 ? (left * since) / at.checkDone : usual;
+    const trust = Math.min(1, at.checkDone / 10);
+    checkLeft = usual * (1 - trust) + seen * trust;
+  }
+  return Math.max(3, Math.round(Math.max(findingLeft, checkLeft)));
+}
+
 const SECTION_LABEL: Record<ItemSection, string> = { tool: "Tools", term: "Terms", argument: "Takes", tip: "Tips" };
 const SECTIONS: ItemSection[] = ["tool", "term", "argument", "tip"];
 const stepOf = (piece: PieceState): StepState => (piece === "working" ? "now" : piece);
 
 export function progressOf(analysis: Analysis | null, counts: Record<ItemSection, number>, hasTitle: boolean, now = Date.now()): Progress {
   const none: Progress["pieces"] = { summary: "done", tool: "done", term: "done", argument: "done", tip: "done" };
-  if (!analysis) return { live: false, checking: false, failed: null, done: true, text: "", steps: [], elapsed: 0, pieces: none };
+  if (!analysis) return { live: false, checking: false, failed: null, done: true, text: "", steps: [], elapsed: 0, remaining: null, pieces: none };
 
   const age = now - analysis.createdAt.getTime();
   const recent = age < STALE_MS;
@@ -82,5 +111,7 @@ export function progressOf(analysis: Analysis | null, counts: Record<ItemSection
     },
   ];
 
-  return { live, checking, failed: failed ? (analysis.error ?? "The analysis could not be finished.") : null, done, text, steps, elapsed: Math.max(0, Math.floor(age / 1000)), pieces };
+  const elapsed = Math.max(0, Math.floor(age / 1000));
+  const remaining = live && !failed ? secondsLeft({ elapsed, finding: !complete || sweeping, checking, checkDone: analysis.checkDone, checkTotal: analysis.checkTotal }) : null;
+  return { live, checking, failed: failed ? (analysis.error ?? "The analysis could not be finished.") : null, done, text, steps, elapsed, remaining, pieces };
 }
