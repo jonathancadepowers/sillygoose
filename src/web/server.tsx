@@ -7,7 +7,8 @@ import { DEV_GATED_PATHS, makeDevGate } from "./devGate.js";
 import { HomePage } from "./pages/site/HomePage.js";
 import { AnalysisPage, NotFoundPage } from "./pages/site/AnalysisPage.js";
 import { health } from "./routes/health.js";
-import { analysesApi, loadPublicAnalysis } from "./routes/analyses.js";
+import { analysesApi, loadLibrary, loadPublicAnalysis } from "./routes/analyses.js";
+import { LibraryPage } from "./pages/site/LibraryPage.js";
 import { refreshSourceStats } from "../analysis/sourceStats.js";
 import { loadChatPrompt } from "./chatPrompt.js";
 import { makeCloudflareOnly } from "./cloudflare.js";
@@ -30,8 +31,10 @@ for (const path of DEV_GATED_PATHS) app.use(path, devGate);
 app.route("/", health);
 app.route("/", analysesApi);
 
-// The site has two pages: the homepage and an analysis page.
+// The site has three pages: the homepage, an analysis page, and the library
+// of every video analysed so far (reached from the navbar's menu bars).
 app.get("/", (c) => c.html(<HomePage />));
+app.get("/library", async (c) => c.html(<LibraryPage rows={await loadLibrary()} />));
 
 // The real analysis page, being built in parts. Addressed by the source's
 // short public ID, e.g. /a/k3f9x2qm.

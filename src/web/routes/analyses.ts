@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { and, count, desc, eq, inArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, ne } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import { analyses, analysisItems, entities, sources, transcripts, type ItemSection } from "../../db/schema.js";
 import { enqueueAnalysis, enqueueEnrichment } from "../../db/queue.js";
@@ -221,4 +221,67 @@ export function analysisCostUsd(a: Pick<typeof analyses.$inferSelect, "model" | 
   const first = estimateCostUsd(a.model, a.usage);
   if (first == null) return null;
   return first + (estimateCostUsd(config.ENRICHMENT_MODEL || a.model, a.enrichmentUsage) ?? 0);
+}
+
+// One video in the library: what its row shows.
+export type LibraryRow = {
+  publicId: string;
+  title: string;
+  channel: string | null;
+  durationSeconds: number | null;
+  analysedAt: Date;
+  // False while its analysis is still finding insights.
+  complete: boolean;
+  counts: Record<ItemSection, number>;
+};
+
+// Every video with an analysis to show, newest first: the latest run of each
+// that did not fail. Capped, so the page stays one quick query however many
+// there come to be.
+export async function loadLibrary(limit = 300): Promise<LibraryRow[]> {
+  const runs = await db
+    .select({
+      analysisId: analyses.id,
+      status: analyses.status,
+      analysedAt: analyses.createdAt,
+      sourceId: sources.id,
+      publicId: sources.publicId,
+      title: sources.title,
+      channel: sources.channelName,
+      durationSeconds: sources.durationSeconds,
+    })
+    .from(analyses)
+    .innerJoin(sources, eq(sources.id, analyses.sourceId))
+    .where(ne(analyses.status, "failed"))
+    .orderBy(desc(analyses.createdAt))
+    .limit(limit * 3);
+  // The newest run of each video is the one its page shows.
+  const seen = new Set<string>();
+  const latest = runs.filter((r) => r.title && !seen.has(r.sourceId) && !!seen.add(r.sourceId)).slice(0, limit);
+  if (latest.length === 0) return [];
+  const tallies = await db
+    .select({ analysisId: analysisItems.analysisId, section: analysisItems.section, n: count() })
+    .from(analysisItems)
+    .where(
+      inArray(
+        analysisItems.analysisId,
+        latest.map((r) => r.analysisId),
+      ),
+    )
+    .groupBy(analysisItems.analysisId, analysisItems.section);
+  const countsOf = new Map<string, Record<ItemSection, number>>();
+  for (const t of tallies) {
+    const c = countsOf.get(t.analysisId) ?? { tool: 0, term: 0, argument: 0, tip: 0 };
+    c[t.section] = Number(t.n);
+    countsOf.set(t.analysisId, c);
+  }
+  return latest.map((r) => ({
+    publicId: r.publicId,
+    title: r.title!,
+    channel: r.channel,
+    durationSeconds: r.durationSeconds,
+    analysedAt: r.analysedAt,
+    complete: r.status === "complete",
+    counts: countsOf.get(r.analysisId) ?? { tool: 0, term: 0, argument: 0, tip: 0 },
+  }));
 }
