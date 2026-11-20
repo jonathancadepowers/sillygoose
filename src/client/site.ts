@@ -518,17 +518,21 @@ if (promptBox && promptText && promptCopy) {
   });
 }
 
-// The navbar's menu opens and closes by itself (it is a <details>). Here:
-// a press anywhere else, or Escape, puts it away.
-const navMenu = document.querySelector<HTMLDetailsElement>(".nav-menu");
-if (navMenu) {
+// The navbar's two menus (the site's pages on the left, the account on the
+// right) open and close by themselves: each is a <details>. Here: a press
+// anywhere else, or Escape, puts an open one away, so only one is ever open.
+const navMenus = Array.from(document.querySelectorAll<HTMLDetailsElement>(".nav-menu"));
+if (navMenus.length) {
   document.addEventListener("click", (e) => {
-    if (navMenu.open && e.target instanceof Node && !navMenu.contains(e.target)) navMenu.open = false;
+    for (const menu of navMenus) if (menu.open && e.target instanceof Node && !menu.contains(e.target)) menu.open = false;
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || !navMenu.open) return;
-    navMenu.open = false;
-    navMenu.querySelector<HTMLElement>("summary")?.focus();
+    if (e.key !== "Escape") return;
+    for (const menu of navMenus) {
+      if (!menu.open) continue;
+      menu.open = false;
+      menu.querySelector<HTMLElement>("summary")?.focus();
+    }
   });
 }
 

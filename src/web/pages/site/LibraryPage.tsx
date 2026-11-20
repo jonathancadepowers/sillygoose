@@ -2,6 +2,7 @@ import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
 import type { LibraryRow } from "../../routes/analyses.js";
 import type { ItemSection } from "../../../db/schema.js";
+import type { Viewer } from "../../auth/session.js";
 
 // The library: every video that has been analysed, newest first, each a link
 // to its analysis page. It is reached from the navbar's menu ("Analysis Library") and
@@ -29,8 +30,8 @@ function formatLength(totalSeconds: number): string {
 // "Nov 20, 2026"
 const formatDay = (d: Date): string => d.toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
-export const LibraryPage: FC<{ rows: LibraryRow[] }> = ({ rows }) => (
-  <SiteLayout title="Analysis Library" current="library">
+export const LibraryPage: FC<{ rows: LibraryRow[]; viewer?: Viewer | null }> = ({ rows, viewer }) => (
+  <SiteLayout title="Analysis Library" current="library" viewer={viewer}>
     <article class="analysis library">
       <div class="analysis-head">
         <LibraryIcon />

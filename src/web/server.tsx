@@ -9,11 +9,13 @@ import { AnalysisPage, NotFoundPage } from "./pages/site/AnalysisPage.js";
 import { health } from "./routes/health.js";
 import { analysesApi, loadLibrary, loadPublicAnalysis } from "./routes/analyses.js";
 import { LibraryPage } from "./pages/site/LibraryPage.js";
+import { PrivacyPage } from "./pages/site/PrivacyPage.js";
 import { refreshSourceStats } from "../analysis/sourceStats.js";
 import { loadChatPrompt } from "./chatPrompt.js";
 import { makeCloudflareOnly } from "./cloudflare.js";
 import { liveUpdate } from "./live.js";
 import { parseReplay } from "./replay.js";
+import { authRoutes, viewerFrom } from "./routes/auth.js";
 
 const app = new Hono();
 
@@ -22,6 +24,19 @@ app.use(logger());
 // protection lives. Anything that reaches the app another way (its Heroku
 // address, say) is sent to the real address or refused.
 app.use(makeCloudflareOnly({ enforce: isProduction && config.REQUIRE_CLOUDFLARE, home: config.PUBLIC_ORIGIN.replace(/\/$/, "") }));
+// One address for the site. The "www." name also reaches it, but a visitor
+// signed in at one name would not be at the other, and Google returns people
+// to the bare name only: so www is sent on to it.
+if (isProduction) {
+  const home = new URL(config.PUBLIC_ORIGIN);
+  app.use(async (c, next) => {
+    if (c.req.header("host") === `www.${home.host}` && (c.req.method === "GET" || c.req.method === "HEAD")) {
+      const asked = new URL(c.req.url);
+      return c.redirect(`${home.origin}${asked.pathname}${asked.search}`, 301);
+    }
+    await next();
+  });
+}
 app.use("/assets/*", serveStatic({ root: "./public" }));
 app.use("/img/*", serveStatic({ root: "./public" })); // hand-placed images; Vite empties /assets on build
 // The dev-only endpoints: open in development, closed in production unless
@@ -31,22 +46,25 @@ for (const path of DEV_GATED_PATHS) app.use(path, devGate);
 
 app.route("/", health);
 app.route("/", analysesApi);
+app.route("/", authRoutes);
 
 // The site has three pages: the homepage, an analysis page, and the library
 // of every video analysed so far (reached from the navbar's menu bars).
-app.get("/", (c) => c.html(<HomePage />));
-app.get("/library", async (c) => c.html(<LibraryPage rows={await loadLibrary()} />));
+app.get("/", async (c) => c.html(<HomePage viewer={await viewerFrom(c)} />));
+app.get("/privacy", async (c) => c.html(<PrivacyPage viewer={await viewerFrom(c)} />));
+app.get("/library", async (c) => c.html(<LibraryPage rows={await loadLibrary()} viewer={await viewerFrom(c)} />));
 
 // The real analysis page, being built in parts. Addressed by the source's
 // short public ID, e.g. /a/k3f9x2qm.
 app.get("/a/:id", async (c) => {
   // "?replay" plays a finished analysis back from the start (see replay.ts).
   const data = await loadPublicAnalysis(c.req.param("id"), parseReplay(c.req.query(), "page"));
-  if (!data) return c.html(<NotFoundPage />, 404);
+  const viewer = await viewerFrom(c);
+  if (!data) return c.html(<NotFoundPage viewer={viewer} />, 404);
   // Views and likes drift. Refresh them in the background when they are over
   // an hour old; this response does not wait for it.
   void refreshSourceStats(data.source);
-  return c.html(<AnalysisPage {...data} />);
+  return c.html(<AnalysisPage {...data} viewer={viewer} />);
 });
 
 // What has changed on that page since the browser last looked: asked for

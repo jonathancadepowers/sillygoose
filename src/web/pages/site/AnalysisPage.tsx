@@ -3,6 +3,7 @@ import { SiteLayout } from "./SiteLayout.js";
 import type { analyses, ItemSection, sources } from "../../../db/schema.js";
 import type { PageItem, SummaryLink } from "../../routes/analyses.js";
 import type { Progress } from "../../progress.js";
+import type { Viewer } from "../../auth/session.js";
 import { itemAnchor, momentUrl, Timeline } from "./Timeline.js";
 import { formatTime } from "../../../shared/timeline.js";
 
@@ -16,6 +17,8 @@ type Props = {
   progress: Progress;
   // Set while a finished run is being played back (see src/web/replay.ts).
   replaying?: string | null;
+  // The person signed in, if anyone.
+  viewer?: Viewer | null;
 };
 
 // One chip per kind of extracted item, in page order.
@@ -424,7 +427,7 @@ export const Pill: FC<{ progress: Progress }> = ({ progress }) => (
     {!progress.failed && (
       <div class="pill-about">
         <div class="pill-lede">
-          <p>This page fills in live as we analyse.</p>
+          <p>Analysis in process. This page hydrates automagically.</p>
           <button type="button" class="pill-info" aria-label="More about what is happening" aria-expanded="false" aria-controls="pill-more">
             <svg viewBox="0 0 20 20" aria-hidden="true">
               <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
@@ -473,7 +476,7 @@ export const AnalysisPage: FC<Props> = (data) => {
     linkAt.push(x);
   }
   return (
-    <SiteLayout title={title}>
+    <SiteLayout title={title} viewer={data.viewer}>
       {/* While more is coming, data-live says where to ask for it. */}
       <article class="analysis" data-live={progress.live ? `/a/${source.publicId}/live${data.replaying ? `?${data.replaying}` : ""}` : undefined}>
         <div class="analysis-head">
@@ -763,8 +766,8 @@ const LinkIcon: FC = () => (
   </svg>
 );
 
-export const NotFoundPage: FC = () => (
-  <SiteLayout title="Not found">
+export const NotFoundPage: FC<{ viewer?: Viewer | null }> = ({ viewer }) => (
+  <SiteLayout title="Not found" viewer={viewer}>
     <article class="analysis">
       {/* The title takes its size from .analysis-head, as on a real page. */}
       <div class="analysis-head">

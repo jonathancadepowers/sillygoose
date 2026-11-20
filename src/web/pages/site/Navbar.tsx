@@ -1,5 +1,6 @@
 import type { FC } from "hono/jsx";
 import { Goose } from "./Goose.js";
+import type { Viewer } from "../../auth/session.js";
 
 // Alignment: both corner icons are drawn in the same 32-unit box with the
 // same stroke. The bars' ink starts at 1 and the question mark's ends at 31,
@@ -8,21 +9,28 @@ import { Goose } from "./Goose.js";
 // with the tops and baselines of the letters. The question mark is 19px
 // tall, a little taller than that, centred on the same line, same stroke.
 // Left corner: the usual three bars, which open the site's menu under them:
-// the homepage, and the library of every video analysed so far (which is
-// linked from nowhere else). The menu is a <details>, so it opens and closes
+// the homepage, the library of every video analysed so far (which is
+// linked from nowhere else), and the privacy policy. The menu is a <details>, so it opens and closes
 // without any script; site.ts adds closing it with Escape or a press
 // elsewhere. `current` marks the page being shown.
 // Right corner: a question mark drawn in the same line style as the bars.
 // It opens a small panel about the site (the dialog below; site.ts opens it).
+// Far right: the account. Signed out, the outline of a person, and under it
+// when pressed the one way in: Google (signing up and logging in are the
+// same step; a new address simply gets an account). Signed in, the first
+// letter of the address in a disc, and under it who that is and the way out.
+// It is a <details> like the menu, and site.ts treats the two alike.
 // Centre: SILLY [goose] GOOSE, with the goose at the horizontal centre of the page.
 // The two Os of GOOSE are set as slashed zeros (see .nav-zero); the link's
 // aria-label carries the real name.
-const MENU: { key: "home" | "library"; href: string; label: string }[] = [
+export type SitePage = "home" | "library" | "privacy";
+const MENU: { key: SitePage; href: string; label: string }[] = [
   { key: "home", href: "/", label: "Home Page" },
   { key: "library", href: "/library", label: "Analysis Library" },
+  { key: "privacy", href: "/privacy", label: "Privacy Policy" },
 ];
 
-export const Navbar: FC<{ current?: "home" | "library" }> = ({ current }) => (
+export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ current, viewer }) => (
   <>
     <header class="nav">
       <details class="nav-menu">
@@ -59,6 +67,47 @@ export const Navbar: FC<{ current?: "home" | "library" }> = ({ current }) => (
           </g>
         </svg>
       </button>
+      <details class="nav-menu nav-account">
+        <summary class="nav-menu-btn" aria-label={viewer ? `Account: ${viewer.username}` : "Sign up or log in"}>
+          {viewer ? (
+            <span class="nav-initial" aria-hidden="true">
+              {viewer.username.charAt(0)}
+            </span>
+          ) : (
+            <svg class="nav-person" viewBox="0 0 32 32" aria-hidden="true">
+              <g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                <circle cx="16" cy="11.2" r="5.6" />
+                <path d="M4.6 27.6a11.4 11.4 0 0 1 22.8 0" />
+              </g>
+            </svg>
+          )}
+        </summary>
+        {viewer ? (
+          <div class="nav-panel">
+            <p class="acct-label">Signed in as</p>
+            <p class="acct-name">{viewer.username}</p>
+            <form method="post" action="/auth/logout">
+              <button type="submit" class="acct-out">
+                Log out
+              </button>
+            </form>
+          </div>
+        ) : (
+          <div class="nav-panel">
+            <p class="acct-label">Sign up or log in</p>
+            <a class="acct-google" href="/auth/google" rel="nofollow">
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+              </svg>
+              Continue with Google
+            </a>
+            <p class="acct-note">New here? This creates your account.</p>
+          </div>
+        )}
+      </details>
     </header>
     {/* About the site: the same kind of panel as the AI prompt, only smaller.
         What it is, what it is for, how finished it is, and who made it. */}

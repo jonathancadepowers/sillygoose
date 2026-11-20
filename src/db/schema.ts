@@ -189,3 +189,52 @@ export const analysisItems = pgTable(
     index("analysis_items_entity_id").on(t.entityId),
   ],
 );
+
+// People with an account. An account is an email address and nothing more:
+// the username is that same address for now, kept as its own column so it
+// can become something else later without touching sign-in.
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: text("email").notNull(), // lower case
+    username: text("username").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("users_email").on(t.email), uniqueIndex("users_username").on(t.username)],
+);
+
+// The ways a person can sign in. One user can have several (Google, Apple,
+// email), each a row here; signing in a new way with an address that already
+// has an account adds a row to that account instead of making a second one.
+// `subject` is what the provider calls the person: Google's and Apple's own
+// stable id for the account (an address can change; that id does not), or
+// the address itself for email sign-in.
+export const LOGIN_PROVIDERS = ["google", "apple", "email"] as const;
+export type LoginProvider = (typeof LOGIN_PROVIDERS)[number];
+export const userLogins = pgTable(
+  "user_logins",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    provider: text("provider").$type<LoginProvider>().notNull(),
+    subject: text("subject").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("user_logins_provider_subject").on(t.provider, t.subject), index("user_logins_user_id").on(t.userId)],
+);
+
+// Signed-in browsers. The browser holds a random token in a cookie; only its
+// hash is kept here, so the table alone cannot be used to sign in as anyone.
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [uniqueIndex("sessions_token_hash").on(t.tokenHash), index("sessions_user_id").on(t.userId)],
+);

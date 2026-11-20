@@ -351,6 +351,17 @@ html, body {
 }
 @media (hover: hover) { .chip-ink:has(> .chip-link):hover { box-shadow: inset 0 0 0 1.5px var(--orange); } }
 
+/* Plain reading pages (the privacy policy): the analysis page's column and
+   title, then ordinary paragraphs, short headings and lists. */
+.prose p, .prose ul { max-width: 700px; margin: 14px 0 0; font-size: 16px; line-height: 1.55; }
+.prose ul { padding-left: 20px; }
+.prose li + li { margin-top: 6px; }
+.prose h2 { margin: 34px 0 0; font-size: 13px; font-weight: 800; letter-spacing: 0.09em; line-height: 1.2; text-transform: uppercase; }
+.prose h2 + p { margin-top: 10px; }
+.prose .prose-date { margin-top: 8px; font-size: 12px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: #8a8478; }
+.prose a { color: inherit; text-decoration: underline; text-decoration-color: #b3ad9f; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.prose a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
 .analysis-summary {
   margin: 13px 0 0;
   font-size: 17px;
@@ -1009,7 +1020,34 @@ summary.block-head:focus-visible { outline: 2px solid var(--ink); outline-offset
   border-radius: 8px;
   transition: transform 0.25s ease;
 }
-.nav-help { right: 15px; }
+.nav-help { right: 62px; }
+/* The account, in the far corner: built like the menu on the other side,
+   with its panel hung from the right. */
+.nav-menu.nav-account { left: auto; right: 15px; }
+.nav-person { display: block; height: 100%; width: auto; padding: 3px; color: var(--ink); }
+.nav-initial { display: grid; place-items: center; width: 27px; height: 27px; margin: 3px; border-radius: 50%; font-size: 14px; font-weight: 800; line-height: 1; text-transform: uppercase; color: var(--block-head-ink); background: var(--ink); }
+.nav-panel {
+  position: absolute;
+  z-index: 60;
+  right: 3px;
+  top: calc(100% + 12px);
+  width: 252px;
+  padding: 14px;
+  border-radius: 0 0 6px 6px;
+  color: var(--block-head-ink);
+  background: var(--block-head-bg) url("/img/grain.png?v=2") 0 0 / 128px 128px;
+  box-shadow: 0 10px 28px rgba(20, 20, 20, 0.18);
+}
+.nav-panel form { margin: 0; }
+.acct-label { margin: 0 0 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; line-height: 1.2; text-transform: uppercase; color: #b9b3a7; }
+.acct-name { margin: -4px 0 14px; font-size: 14px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.acct-note { margin: 10px 0 0; font-size: 12px; line-height: 1.4; color: #b9b3a7; }
+/* Google's own button: its mark in its colours, on white. */
+.acct-google { display: flex; align-items: center; justify-content: center; gap: 10px; height: 40px; border-radius: 4px; font-size: 14px; font-weight: 600; text-decoration: none; color: #1f1f1f; background: #fff; transition: background-color 0.15s ease; }
+.acct-google svg { flex: none; width: 18px; height: 18px; }
+.acct-out { display: block; width: 100%; height: 36px; border: 1px solid rgba(243, 240, 234, 0.3); border-radius: 4px; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--block-head-ink); background: none; cursor: pointer; transition: background-color 0.15s ease; }
+.acct-google:focus-visible, .acct-out:focus-visible { outline: 2px solid var(--block-head-ink); outline-offset: 2px; }
+@media (hover: hover) { .acct-google:hover { background-color: #ece9e2; } .acct-out:hover { background-color: rgba(243, 240, 234, 0.1); } }
 /* The menu: the three bars, and under them, when pressed, a small charcoal
    panel with the site's pages. The bars sit where the question mark sits on
    the other side, and behave as it does. */
@@ -1050,7 +1088,7 @@ summary.block-head:focus-visible { outline: 2px solid var(--ink); outline-offset
 .nav-drop a:focus-visible { outline: 2px solid var(--block-head-ink); outline-offset: -2px; }
 @media (hover: hover) { .nav-drop a:hover { background-color: rgba(243, 240, 234, 0.1); } }
 @keyframes drop-in { from { opacity: 0; transform: translateY(-4px); } }
-@media (prefers-reduced-motion: no-preference) { .nav-menu[open] .nav-drop { animation: drop-in 0.16s ease both; } }
+@media (prefers-reduced-motion: no-preference) { .nav-menu[open] .nav-drop, .nav-menu[open] .nav-panel { animation: drop-in 0.16s ease both; } }
 .nav-corner img { display: block; height: 100%; width: auto; }
 .nav-question, .nav-bars { display: block; height: 100%; width: auto; padding: 3px; color: var(--ink); }
 .nav-menu-btn:hover { transform: scale(1.08); }
@@ -1080,4 +1118,14 @@ summary.block-head:focus-visible { outline: 2px solid var(--ink); outline-offset
 
 @media (prefers-reduced-motion: reduce) {
   .goose-near, .goose-far { animation: none; }
+}
+
+/* On a phone the bar is tight with two corners on the right: the wordmark
+   is set a little smaller and the corners sit closer to the edges. */
+@media (max-width: 480px) {
+  .nav-word { font-size: 19px; }
+  .nav-brand { column-gap: 9px; }
+  .nav-menu { left: 8px; }
+  .nav-menu.nav-account { right: 8px; }
+  .nav-help { right: 45px; }
 }

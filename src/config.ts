@@ -36,6 +36,13 @@ const schema = z.object({
   VISITOR_DAILY_LIMIT: z.coerce.number().int().nonnegative().default(5),
   SITE_DAILY_LIMIT: z.coerce.number().int().nonnegative().default(25),
 
+  // Sign in with Google: the OAuth client's id. It is not a secret (it is in
+  // every sign-in address), and sign-in here needs no client secret (see
+  // src/web/auth/google.ts). The default is this site's own client, which
+  // allows sillygoose.tv and localhost:3000, so nothing needs setting either
+  // locally or on Heroku. Set it to an empty value to switch Google sign-in off.
+  GOOGLE_CLIENT_ID: z.string().default("103899433287-2c5s9gnhlg8mg4vi2meio3u67cpmuu1q.apps.googleusercontent.com"),
+
   // The site's public address, and whether production refuses requests that
   // did not come through Cloudflare (see src/web/cloudflare.ts). Set
   // REQUIRE_CLOUDFLARE=false if the Cloudflare proxy is ever switched off.

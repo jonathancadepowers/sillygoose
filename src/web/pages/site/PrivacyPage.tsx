@@ -1,0 +1,58 @@
+import type { FC } from "hono/jsx";
+import { SiteLayout } from "./SiteLayout.js";
+import type { Viewer } from "../../auth/session.js";
+
+// The privacy policy: what the site keeps about the people who use it, in
+// plain words. It has the frame of every other page and is reached from the
+// navbar's menu. It should stay true to the code: if what is collected
+// changes (see src/web/auth/, src/web/limits.ts), this page changes with it.
+export const PrivacyPage: FC<{ viewer?: Viewer | null }> = ({ viewer }) => (
+  <SiteLayout title="Privacy Policy" current="privacy" viewer={viewer}>
+    <article class="analysis prose">
+      <div class="analysis-head">
+        <h1 class="analysis-title">Privacy Policy</h1>
+      </div>
+      <p class="prose-date">Last updated November 20, 2026</p>
+
+      <p>
+        Silly Goose (sillygoose.tv) is run by Jonathan Powers. This page says what the site keeps about you, why, and how to have it removed. The short version: if you sign in we keep your email address, and that is all we know about you.
+      </p>
+
+      <h2>If you sign in</h2>
+      <p>You can use Silly Goose without an account. If you choose to sign in with Google, we receive and keep:</p>
+      <ul>
+        <li>Your email address. It is also your Silly Goose username.</li>
+        <li>The identifier Google uses for your account, so we can recognise you the next time you sign in.</li>
+      </ul>
+      <p>We do not ask Google for your name, your picture, your contacts or anything else, and we never see your Google password.</p>
+      <p>We use your email address only to identify your account. We do not send marketing email, and we do not sell or share your address with anyone.</p>
+
+      <h2>Cookies</h2>
+      <p>Silly Goose sets a cookie only when you sign in: one that keeps you signed in on that browser for up to sixty days, and a short-lived one used during the sign-in itself. Logging out removes the first. We do not use advertising or tracking cookies.</p>
+      <p>Cloudflare, which protects the site from abuse, may set a cookie of its own to tell people from bots.</p>
+
+      <h2>Videos you submit</h2>
+      <p>When you paste a YouTube link, the video's public transcript is analysed and the result is published on the site, where anyone can read it. The analysis is about the video, not about you, and it does not show who asked for it.</p>
+      <p>To keep costs in check there is a daily limit on new analyses. To count it, we store a scrambled fingerprint of the internet address a request came from, not the address itself.</p>
+
+      <h2>Services we rely on</h2>
+      <ul>
+        <li>Google, for signing in and for the AI model that analyses transcripts. The model is sent the video's transcript, never your email address.</li>
+        <li>Supadata, which fetches video transcripts.</li>
+        <li>Cloudflare and Heroku, which deliver and host the site. Like any web host, they process the internet address of each request and keep short-lived technical logs.</li>
+        <li>YouTube. A video is loaded from YouTube only when you press play, and YouTube's own privacy policy applies to the player.</li>
+      </ul>
+      <p>We do not use analytics or advertising services.</p>
+
+      <h2>Deleting your data</h2>
+      <p>
+        Email <a href="mailto:jp@jpowers.io">jp@jpowers.io</a> from the address you signed in with and we will delete your account and everything tied to it. You can also remove Silly Goose's access at any time from your Google Account's settings.
+      </p>
+
+      <h2>Changes and contact</h2>
+      <p>
+        Silly Goose is an early research preview and will change. If what we collect changes, this page will be updated first, with a new date at the top. Questions go to <a href="mailto:jp@jpowers.io">jp@jpowers.io</a>.
+      </p>
+    </article>
+  </SiteLayout>
+);

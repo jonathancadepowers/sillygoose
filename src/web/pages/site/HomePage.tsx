@@ -1,6 +1,7 @@
 import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
 import { Goose } from "./Goose.js";
+import type { Viewer } from "../../auth/session.js";
 
 // The homepage: under the same navbar as every other page, the goose and one
 // box to paste a YouTube link into. The box is drawn like a section header on an
@@ -15,8 +16,8 @@ import { Goose } from "./Goose.js";
 // them. Then the title and chips slide to their places under the navbar,
 // which stays where it is, and the analysis page is there, filling itself in.
 // Without JavaScript the form simply posts and the server redirects.
-export const HomePage: FC = () => (
-  <SiteLayout current="home">
+export const HomePage: FC<{ viewer?: Viewer | null }> = ({ viewer }) => (
+  <SiteLayout current="home" viewer={viewer}>
     <article class="home" data-state="idle">
       <Goose class="home-goose" />
 
