@@ -4,7 +4,7 @@ import type { LibraryRow } from "../../routes/analyses.js";
 import type { ItemSection } from "../../../db/schema.js";
 
 // The library: every video that has been analysed, newest first, each a link
-// to its analysis page. It is reached from the menu bars in the navbar and
+// to its analysis page. It is reached from the navbar's menu ("Analysis Library") and
 // nowhere else. It has the analysis page's own frame (the same navbar, the
 // same column, a title set the same way) and under that one quiet panel: a
 // row a video, with its title, who made it, how long it is and when it was
@@ -30,11 +30,11 @@ function formatLength(totalSeconds: number): string {
 const formatDay = (d: Date): string => d.toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 export const LibraryPage: FC<{ rows: LibraryRow[] }> = ({ rows }) => (
-  <SiteLayout title="Library">
+  <SiteLayout title="Analysis Library" current="library">
     <article class="analysis library">
       <div class="analysis-head">
         <LibraryIcon />
-        <h1 class="analysis-title">Library</h1>
+        <h1 class="analysis-title">Analysis Library</h1>
       </div>
       <p class="analysis-summary">{rows.length === 0 ? "No videos have been analysed yet." : rows.length === 1 ? "The one video analysed so far." : `All ${rows.length} videos analysed so far, newest first.`}</p>
       {rows.length > 0 && (

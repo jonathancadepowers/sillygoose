@@ -1015,11 +1015,51 @@ summary.block-head:focus-visible { outline: 2px solid var(--ink); outline-offset
   border-radius: 8px;
   transition: transform 0.25s ease;
 }
-.nav-menu { left: 15px; }
 .nav-help { right: 15px; }
+/* The menu: the three bars, and under them, when pressed, a small charcoal
+   panel with the site's pages. The bars sit where the question mark sits on
+   the other side, and behave as it does. */
+.nav-menu { position: absolute; left: 15px; top: 0; bottom: 0; margin: auto 0; height: 39px; }
+.nav-menu-btn { display: block; height: 39px; padding: 3px; border-radius: 8px; list-style: none; cursor: pointer; transition: transform 0.25s ease; }
+.nav-menu-btn::-webkit-details-marker { display: none; }
+.nav-menu-btn:active { transform: scale(0.96); }
+.nav-menu-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.nav-drop {
+  position: absolute;
+  z-index: 60;
+  left: 3px;
+  top: calc(100% + 12px);
+  min-width: 220px;
+  padding: 6px;
+  border-radius: 0 0 6px 6px; /* as the section boxes: square top, rounded bottom */
+  background: var(--block-head-bg) url("/img/grain.png?v=2") 0 0 / 128px 128px;
+  box-shadow: 0 10px 28px rgba(20, 20, 20, 0.18);
+}
+.nav-drop a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  color: var(--block-head-ink);
+  transition: background-color 0.15s ease;
+}
+/* A small square before each page; the one being shown has it in orange. */
+.nav-drop a::before { content: ""; flex: none; width: 6px; height: 6px; background: rgba(243, 240, 234, 0.28); }
+.nav-drop a[aria-current="page"]::before { background: var(--orange); }
+.nav-drop a:focus-visible { outline: 2px solid var(--block-head-ink); outline-offset: -2px; }
+@media (hover: hover) { .nav-drop a:hover { background-color: rgba(243, 240, 234, 0.1); } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: no-preference) { .nav-menu[open] .nav-drop { animation: drop-in 0.16s ease both; } }
 .nav-corner img { display: block; height: 100%; width: auto; }
 .nav-question, .nav-bars { display: block; height: 100%; width: auto; padding: 3px; color: var(--ink); }
-.nav-menu:hover { transform: scale(1.08); }
+.nav-menu-btn:hover { transform: scale(1.08); }
 .nav-help:hover { transform: scale(1.08); }
 .nav-corner:active { transform: scale(0.96); }
 .nav-corner:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }

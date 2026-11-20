@@ -518,6 +518,20 @@ if (promptBox && promptText && promptCopy) {
   });
 }
 
+// The navbar's menu opens and closes by itself (it is a <details>). Here:
+// a press anywhere else, or Escape, puts it away.
+const navMenu = document.querySelector<HTMLDetailsElement>(".nav-menu");
+if (navMenu) {
+  document.addEventListener("click", (e) => {
+    if (navMenu.open && e.target instanceof Node && !navMenu.contains(e.target)) navMenu.open = false;
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !navMenu.open) return;
+    navMenu.open = false;
+    navMenu.querySelector<HTMLElement>("summary")?.focus();
+  });
+}
+
 // About the site: the navbar's question mark opens a small panel. Its X, a
 // press on the dimmed page around it, or Escape puts it away.
 const aboutBox = document.querySelector<HTMLDialogElement>(".about");

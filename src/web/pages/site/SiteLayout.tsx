@@ -4,7 +4,8 @@ import { asset } from "../../assets.js";
 
 // Shell for the real UI: page background, navbar, then the page content.
 // "bare" leaves the navbar out (the homepage has nothing along its top).
-export const SiteLayout: FC<PropsWithChildren<{ title?: string; bare?: boolean }>> = ({ title, bare, children }) => (
+// "current" tells the navbar's menu which of its pages this is.
+export const SiteLayout: FC<PropsWithChildren<{ title?: string; bare?: boolean; current?: "home" | "library" }>> = ({ title, bare, current, children }) => (
   <html lang="en">
     <head>
       <meta charset="utf-8" />
@@ -22,7 +23,7 @@ export const SiteLayout: FC<PropsWithChildren<{ title?: string; bare?: boolean }
       <link rel="stylesheet" href={asset("site.css")} />
     </head>
     <body>
-      {!bare && <Navbar />}
+      {!bare && <Navbar current={current} />}
       <main>{children}</main>
       <script type="module" src={asset("site.js")}></script>
     </body>
