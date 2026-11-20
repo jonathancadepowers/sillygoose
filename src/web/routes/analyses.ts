@@ -3,7 +3,8 @@ import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import { analyses, analysisItems, entities, sources, transcripts, type ItemSection } from "../../db/schema.js";
 import { enqueueAnalysis, enqueueEnrichment } from "../../db/queue.js";
-import { config } from "../../config.js";
+import { config, isProduction } from "../../config.js";
+import { refusalToStart, visitorKey } from "../limits.js";
 import { canonicalUrl, parseYouTubeId } from "../../analysis/youtube.js";
 import { estimateCostUsd } from "../../providers/llm/pricing.js";
 
@@ -13,6 +14,8 @@ export const analysesApi = new Hono();
 // A completed analysis for the same video is reused; a running one is joined.
 // The homepage asks for JSON instead: it stays where it is, follows the work
 // through /api/analyses/:id, and goes to the page itself once it is ready.
+// Open to anyone. A video that needs new (paid) work is refused once the
+// visitor has started their share for the day (see limits.ts).
 analysesApi.post("/analyze", async (c) => {
   const wantsJson = (c.req.header("accept") ?? "").includes("application/json");
   const body = await c.req.parseBody();
@@ -23,8 +26,11 @@ analysesApi.post("/analyze", async (c) => {
     return wantsJson ? c.json({ error: message }, 400) : c.text(message, 400);
   }
 
-  const force = body.force === "1";
-  const id = await findOrCreateAnalysis(videoId, { force });
+  // "force" re-analyses a video that already has an analysis. Development only.
+  const force = !isProduction && body.force === "1";
+  const started = await findOrCreateAnalysis(videoId, { force, requester: visitorKey(c.req.header("x-forwarded-for")) });
+  if ("refused" in started) return wantsJson ? c.json({ error: started.refused }, 429) : c.text(started.refused, 429);
+  const id = started.id;
   const path = await publicPathOf(id);
   return wantsJson ? c.json({ id, path }) : c.redirect(path);
 });
@@ -81,29 +87,40 @@ analysesApi.post("/analyses/:id/enrich", async (c) => {
   return c.redirect(await publicPathOf(id));
 });
 
-export async function findOrCreateAnalysis(videoId: string, opts: { force?: boolean } = {}): Promise<string> {
+// Returns the analysis to follow, or, when the video would need new work and
+// the visitor's daily limit is used up, why it was refused. Nothing is stored for a
+// refused request.
+export async function findOrCreateAnalysis(
+  videoId: string,
+  opts: { force?: boolean; requester?: string | null } = {},
+): Promise<{ id: string } | { refused: string }> {
   let source = await db.query.sources.findFirst({
     where: and(eq(sources.kind, "youtube"), eq(sources.externalId, videoId)),
   });
+  if (source && !opts.force) {
+    const existing = await db.query.analyses.findFirst({
+      where: eq(analyses.sourceId, source.id),
+      orderBy: desc(analyses.createdAt),
+    });
+    if (existing && existing.status !== "failed") return { id: existing.id };
+  }
+  // From here on it is new work.
+  if (!opts.force) {
+    const refused = await refusalToStart(opts.requester ?? null);
+    if (refused) return { refused };
+  }
   if (!source) {
     [source] = await db
       .insert(sources)
       .values({ kind: "youtube", externalId: videoId, url: canonicalUrl(videoId) })
       .returning();
   }
-  if (!opts.force) {
-    const existing = await db.query.analyses.findFirst({
-      where: eq(analyses.sourceId, source!.id),
-      orderBy: desc(analyses.createdAt),
-    });
-    if (existing && existing.status !== "failed") return existing.id;
-  }
   const [created] = await db
     .insert(analyses)
-    .values({ sourceId: source!.id, model: config.GEMINI_MODEL, status: "queued" })
+    .values({ sourceId: source!.id, model: config.GEMINI_MODEL, status: "queued", requester: opts.requester ?? null })
     .returning();
   await enqueueAnalysis(created!.id);
-  return created!.id;
+  return { id: created!.id };
 }
 
 // The public page of the source an analysis belongs to: /a/<short public id>.

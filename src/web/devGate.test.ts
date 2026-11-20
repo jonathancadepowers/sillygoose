@@ -20,7 +20,6 @@ const GATED: [method: string, path: string][] = [
   ["GET", "/dev"],
   ["GET", "/dev/a/123"],
   ["GET", "/dev/timeline"],
-  ["POST", "/analyze"],
   ["POST", "/analyses/123/enrich"],
 ];
 const basic = (user: string, pass: string) => ({ Authorization: `Basic ${Buffer.from(`${user}:${pass}`).toString("base64")}` });
@@ -47,7 +46,7 @@ test("in production with a password the dev routes ask for it", async () => {
   }
 });
 
-test("the public page and the status endpoint are never gated", async () => {
+test("the public page, sending a link, and the status endpoint are never gated", async () => {
   for (const opts of [
     { production: true, password: "" },
     { production: true, password: "x" },
@@ -56,5 +55,6 @@ test("the public page and the status endpoint are never gated", async () => {
     const app = appWith(opts);
     assert.equal((await app.request("/a/abc23456")).status, 200);
     assert.equal((await app.request("/api/analyses/123")).status, 200);
+    assert.equal((await app.request("/analyze", { method: "POST" })).status, 200);
   }
 });

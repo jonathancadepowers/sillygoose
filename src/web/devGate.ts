@@ -1,8 +1,9 @@
 import type { MiddlewareHandler } from "hono";
 import { basicAuth } from "hono/basic-auth";
 
-// Guards the dev console and the endpoints that start paid work (transcript
-// and model calls).
+// Guards the dev-only endpoints (re-running an analysis's web check).
+// Sending a link (/analyze) is public: what it can cost is bounded by the
+// daily limit in limits.ts, not by this gate.
 //   development: open.
 //   production, no password set: closed. The routes answer 404, as if absent.
 //   production, password set: HTTP Basic auth, user "dev".
@@ -13,5 +14,5 @@ export function makeDevGate(opts: { production: boolean; password: string }): Mi
   return basicAuth({ username: "dev", password: opts.password, realm: "Silly Goose dev console" });
 }
 
-// Everything the gate covers. /api/analyses/:id (status by unguessable id) stays open.
-export const DEV_GATED_PATHS = ["/dev", "/dev/*", "/analyze", "/analyses/*"] as const;
+// Everything the gate covers. /analyze and /api/analyses/:id (status by unguessable id) stay open.
+export const DEV_GATED_PATHS = ["/dev", "/dev/*", "/analyses/*"] as const;

@@ -21,13 +21,17 @@ const schema = z.object({
   TRANSCRIPT_PROVIDER: z.enum(["supadata"]).default("supadata"),
   SUPADATA_API_KEY: z.string().default(""),
 
-  // The dev console (/dev) and the endpoints that start paid work are open in
-  // development. In production they are closed unless a password is set here,
-  // and then they ask for it with HTTP Basic auth (user "dev").
+  // The dev-only endpoints (re-running a web check) are open in development.
+  // In production they are closed unless a password is set here, and then
+  // they ask for it with HTTP Basic auth (user "dev").
   DEV_CONSOLE_PASSWORD: z.string().default(""),
 
   // Limits
   MAX_VIDEO_SECONDS: z.coerce.number().int().positive().default(3 * 60 * 60),
+  // Anyone may send a link. This bounds what one visitor can cost: how many
+  // new videos they may start in 24 hours (see src/web/limits.ts). Videos
+  // analysed before are free and never counted.
+  VISITOR_DAILY_LIMIT: z.coerce.number().int().nonnegative().default(5),
 });
 
 export const config = schema.parse(process.env);

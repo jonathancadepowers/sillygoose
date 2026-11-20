@@ -16,8 +16,8 @@ const app = new Hono();
 app.use(logger());
 app.use("/assets/*", serveStatic({ root: "./public" }));
 app.use("/img/*", serveStatic({ root: "./public" })); // hand-placed images; Vite empties /assets on build
-// Anything that starts paid work: open in development, closed in production
-// unless DEV_CONSOLE_PASSWORD is set (see devGate.ts).
+// The dev-only endpoints: open in development, closed in production unless
+// DEV_CONSOLE_PASSWORD is set (see devGate.ts). Sending a link is public.
 const devGate = makeDevGate({ production: isProduction, password: config.DEV_CONSOLE_PASSWORD });
 for (const path of DEV_GATED_PATHS) app.use(path, devGate);
 
