@@ -13,6 +13,7 @@ import { PrivacyPage } from "./pages/site/PrivacyPage.js";
 import { refreshSourceStats } from "../analysis/sourceStats.js";
 import { loadChatPrompt } from "./chatPrompt.js";
 import { makeCloudflareOnly } from "./cloudflare.js";
+import { makeCanonical } from "./canonical.js";
 import { liveUpdate } from "./live.js";
 import { parseReplay } from "./replay.js";
 import { authRoutes, viewerFrom } from "./routes/auth.js";
@@ -24,19 +25,8 @@ app.use(logger());
 // protection lives. Anything that reaches the app another way (its Heroku
 // address, say) is sent to the real address or refused.
 app.use(makeCloudflareOnly({ enforce: isProduction && config.REQUIRE_CLOUDFLARE, home: config.PUBLIC_ORIGIN.replace(/\/$/, "") }));
-// One address for the site. The "www." name also reaches it, but a visitor
-// signed in at one name would not be at the other, and Google returns people
-// to the bare name only: so www is sent on to it.
-if (isProduction) {
-  const home = new URL(config.PUBLIC_ORIGIN);
-  app.use(async (c, next) => {
-    if (c.req.header("host") === `www.${home.host}` && (c.req.method === "GET" || c.req.method === "HEAD")) {
-      const asked = new URL(c.req.url);
-      return c.redirect(`${home.origin}${asked.pathname}${asked.search}`, 301);
-    }
-    await next();
-  });
-}
+// One address for the site, https and without "www." (see canonical.ts).
+app.use(makeCanonical({ enforce: isProduction, home: config.PUBLIC_ORIGIN }));
 app.use("/assets/*", serveStatic({ root: "./public" }));
 app.use("/img/*", serveStatic({ root: "./public" })); // hand-placed images; Vite empties /assets on build
 // The dev-only endpoints: open in development, closed in production unless
