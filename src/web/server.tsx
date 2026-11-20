@@ -10,10 +10,15 @@ import { health } from "./routes/health.js";
 import { analysesApi, loadPublicAnalysis } from "./routes/analyses.js";
 import { refreshSourceStats } from "../analysis/sourceStats.js";
 import { loadChatPrompt } from "./chatPrompt.js";
+import { makeCloudflareOnly } from "./cloudflare.js";
 
 const app = new Hono();
 
 app.use(logger());
+// In production the site is served only through Cloudflare, where its bot
+// protection lives. Anything that reaches the app another way (its Heroku
+// address, say) is sent to the real address or refused.
+app.use(makeCloudflareOnly({ enforce: isProduction && config.REQUIRE_CLOUDFLARE, home: config.PUBLIC_ORIGIN.replace(/\/$/, "") }));
 app.use("/assets/*", serveStatic({ root: "./public" }));
 app.use("/img/*", serveStatic({ root: "./public" })); // hand-placed images; Vite empties /assets on build
 // The dev-only endpoints: open in development, closed in production unless

@@ -3,7 +3,7 @@ import { basicAuth } from "hono/basic-auth";
 
 // Guards the dev-only endpoints (re-running an analysis's web check).
 // Sending a link (/analyze) is public: what it can cost is bounded by the
-// daily limit in limits.ts, not by this gate.
+// daily limits in limits.ts, not by this gate.
 //   development: open.
 //   production, no password set: closed. The routes answer 404, as if absent.
 //   production, password set: HTTP Basic auth, user "dev".

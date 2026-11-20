@@ -28,10 +28,20 @@ const schema = z.object({
 
   // Limits
   MAX_VIDEO_SECONDS: z.coerce.number().int().positive().default(3 * 60 * 60),
-  // Anyone may send a link. This bounds what one visitor can cost: how many
-  // new videos they may start in 24 hours (see src/web/limits.ts). Videos
-  // analysed before are free and never counted.
+  // Anyone may send a link. These bound what that can cost: how many new
+  // videos one visitor, and everyone together, may start in 24 hours (see
+  // src/web/limits.ts). Videos analysed before are free and never counted.
   VISITOR_DAILY_LIMIT: z.coerce.number().int().nonnegative().default(5),
+  SITE_DAILY_LIMIT: z.coerce.number().int().nonnegative().default(25),
+
+  // The site's public address, and whether production refuses requests that
+  // did not come through Cloudflare (see src/web/cloudflare.ts). Set
+  // REQUIRE_CLOUDFLARE=false if the Cloudflare proxy is ever switched off.
+  PUBLIC_ORIGIN: z.string().url().default("https://sillygoose.tv"),
+  REQUIRE_CLOUDFLARE: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
 });
 
 export const config = schema.parse(process.env);

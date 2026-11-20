@@ -5,22 +5,23 @@ import assert from "node:assert/strict";
 // these two. The tests below touch neither a database nor a model.
 process.env.DATABASE_URL ??= "postgres://localhost/unused";
 process.env.GEMINI_API_KEY ??= "unused";
-const { isCloudflare, refusalFor, visitorAddress, visitorKey } = await import("./limits.js");
+const { refusalFor, visitorAddress, visitorKey } = await import("./limits.js");
 
-test("a visitor under the limit may start a new analysis", () => {
-  assert.equal(refusalFor(0, 5), null);
-  assert.equal(refusalFor(4, 5), null);
+const limits = { visitor: 5, site: 25 };
+
+test("a new analysis may start while both counts are under their limits", () => {
+  assert.equal(refusalFor({ byVisitor: 0, bySite: 0 }, limits), null);
+  assert.equal(refusalFor({ byVisitor: 4, bySite: 24 }, limits), null);
 });
 
-test("a visitor at the limit is refused, and told the limit", () => {
-  assert.match(refusalFor(5, 5) ?? "", /limit of 5 new videos a day/);
-  assert.match(refusalFor(9, 5) ?? "", /limit of 5 new videos a day/);
-  assert.match(refusalFor(1, 1) ?? "", /limit of 1 new video a day/);
+test("a visitor at their limit is refused, and told the limit", () => {
+  assert.match(refusalFor({ byVisitor: 5, bySite: 10 }, limits) ?? "", /limit of 5 new videos a day/);
+  assert.match(refusalFor({ byVisitor: 1, bySite: 0 }, { visitor: 1, site: 25 }) ?? "", /limit of 1 new video a day/);
 });
 
-test("Cloudflare's addresses are recognised, and others are not", () => {
-  for (const ip of ["104.16.0.1", "172.71.22.9", "162.159.255.255", "173.245.48.0", "2606:4700:10::6816:1", "2a06:98c7::1"]) assert.equal(isCloudflare(ip), true, ip);
-  for (const ip of ["203.0.113.9", "104.15.255.255", "172.72.0.0", "8.8.8.8", "2a06:98c8::1", "2001:db8::1", "not an address"]) assert.equal(isCloudflare(ip), false, ip);
+test("a full site refuses everyone, whatever their own count", () => {
+  assert.match(refusalFor({ byVisitor: 0, bySite: 25 }, limits) ?? "", /all the new videos it can for today/);
+  assert.match(refusalFor({ byVisitor: 5, bySite: 30 }, limits) ?? "", /all the new videos it can for today/);
 });
 
 test("behind Cloudflare the visitor is the one Cloudflare names; elsewhere that header is ignored", () => {

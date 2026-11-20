@@ -15,7 +15,8 @@ export const analysesApi = new Hono();
 // The homepage asks for JSON instead: it stays where it is, follows the work
 // through /api/analyses/:id, and goes to the page itself once it is ready.
 // Open to anyone. A video that needs new (paid) work is refused once the
-// visitor has started their share for the day (see limits.ts).
+// visitor, or the site as a whole, has started its share for the day (see
+// limits.ts).
 analysesApi.post("/analyze", async (c) => {
   const wantsJson = (c.req.header("accept") ?? "").includes("application/json");
   const body = await c.req.parseBody();
@@ -88,7 +89,7 @@ analysesApi.post("/analyses/:id/enrich", async (c) => {
 });
 
 // Returns the analysis to follow, or, when the video would need new work and
-// the visitor's daily limit is used up, why it was refused. Nothing is stored for a
+// a daily limit is used up, why it was refused. Nothing is stored for a
 // refused request.
 export async function findOrCreateAnalysis(
   videoId: string,
