@@ -28,7 +28,7 @@ analysesApi.post("/analyze", async (c) => {
 
   // "force" re-analyses a video that already has an analysis. Development only.
   const force = !isProduction && body.force === "1";
-  const started = await findOrCreateAnalysis(videoId, { force, requester: visitorKey(c.req.header("x-forwarded-for")) });
+  const started = await findOrCreateAnalysis(videoId, { force, requester: visitorKey(c.req.header("x-forwarded-for"), c.req.header("cf-connecting-ip")) });
   if ("refused" in started) return wantsJson ? c.json({ error: started.refused }, 429) : c.text(started.refused, 429);
   const id = started.id;
   const path = await publicPathOf(id);
