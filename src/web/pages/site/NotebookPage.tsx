@@ -15,9 +15,8 @@ import type { Notebook, NoteHidden, NoteItem, NoteVideo } from "../../notebook.j
 // videos they have opened; a sixth, Hidden, the table of the things they
 // have hidden from every analysis), and a search box. There is no filter by kind:
 // the Kind column sorts, and the search finds "tool" or "take".
-// The column heads sort. A row carries its heart and pin, so either can be
-// switched without opening anything; a press anywhere else on the row opens
-// a panel with the rest (the explanation, why it came up, its moment in the
+// The column heads sort. A press on a row opens a panel with the rest (its
+// heart and pin, the explanation, why it came up, its moment in the
 // video, the way to it on its analysis page), and the panel steps to the
 // next and previous rows.
 // The server draws every row; src/client/notebook.ts does the narrowing,
@@ -79,9 +78,6 @@ export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null
                   <SortHead by="kind" label="Kind" cls="note-col-kind" />
                   <SortHead by="video" label="Video" cls="note-col-b" />
                   <SortHead by="at" label="Saved" cls="note-col-d" sorted="descending" />
-                  <th scope="col" class="note-col-marks">
-                    <span class="sr-only">Love and pin</span>
-                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -178,9 +174,6 @@ const InsightRow: FC<{ item: NoteItem }> = ({ item: t }) => {
       </td>
       <td class="note-col-b">{video}</td>
       <td class="note-col-d">{formatDay(t.at)}</td>
-      <td class="note-col-marks">
-        <MarkButtons id={t.id} name={t.name} loved={!!t.times.love} pinned={!!t.times.pin} />
-      </td>
     </tr>
   );
 };

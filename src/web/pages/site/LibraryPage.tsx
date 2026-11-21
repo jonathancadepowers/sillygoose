@@ -37,7 +37,7 @@ export const LibraryPage: FC<{ rows: LibraryRow[]; viewer?: Viewer | null }> = (
         <LibraryIcon />
         <h1 class="analysis-title">Analysis Library</h1>
       </div>
-      <p class="analysis-summary">{rows.length === 0 ? "No videos have been analysed yet." : rows.length === 1 ? "The one video analysed so far." : `All ${rows.length} videos analysed so far, newest first.`}</p>
+      {rows.length === 0 && <p class="analysis-summary">No videos have been analysed yet.</p>}
       {rows.length > 0 && (
         <ol class="lib">
           {rows.map((r) => (
