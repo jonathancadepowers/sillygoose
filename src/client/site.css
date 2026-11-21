@@ -539,6 +539,10 @@ html, body {
   background: color-mix(in srgb, var(--block-color) 26%, #fff);
 }
 @media (hover: hover) { .item a.chip-time:hover { border-color: transparent; background: color-mix(in srgb, var(--block-color) 40%, #fff); } }
+/* Tips' colour is a pale stone, which a light wash loses against the page:
+   its Mention box takes more of it, so it reads as shaded like the others. */
+.block-grey .item .chip-time { color: color-mix(in srgb, var(--block-color) 30%, #0d1626); background: color-mix(in srgb, var(--block-color) 68%, #fff); }
+@media (hover: hover) { .block-grey .item a.chip-time:hover { background: color-mix(in srgb, var(--block-color) 92%, #fff); } }
 .side-play { flex: none; display: block; width: 8px; height: 8px; }
 .side-label { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
 .side-time { margin-left: auto; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
