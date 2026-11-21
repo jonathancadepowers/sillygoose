@@ -333,6 +333,8 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
               const contextId = `context-${t.id}`;
               return (
                 <li class={def.claims ? "item item-claim" : "item"} id={itemAnchor(t.id)} data-v={rowStamp(t)}>
+                  {/* The heart and the pin (signed in): one under the other, below the row's number. */}
+                  {marks && <MarkButtons id={t.id} name={t.name} loved={marks.love.has(t.id)} pinned={marks.pin.has(t.id)} />}
                   <div class="item-main">
                     <h3 class="item-name">{t.name}</h3>
                     <p class="item-novice">{t.novice}</p>
@@ -407,7 +409,6 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                           Search Google
                         </a>
                       )}
-                      {marks && <MarkButtons id={t.id} name={t.name} loved={marks.love.has(t.id)} pinned={marks.pin.has(t.id)} />}
                     </div>
                   </div>
                 </li>

@@ -637,6 +637,11 @@ if (signedIn) {
       document.dispatchEvent(new CustomEvent("sg:mark", { detail: { item, kind, on: state } }));
     };
     show(on);
+    if (on) {
+      button.classList.remove("mark-pop");
+      void button.offsetWidth; // so the jump plays again on a second press
+      button.classList.add("mark-pop");
+    }
     void tellNotebook(item, kind, on).then((ok) => {
       if (!ok) show(!on);
     });

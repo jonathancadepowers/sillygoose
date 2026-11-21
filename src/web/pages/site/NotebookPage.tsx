@@ -107,7 +107,6 @@ export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null
               Nothing here yet. Love or pin an insight on any analysis page, or play its moment in the video, and it lands here.
             </p>
           </div>
-          <p class="nb-foot">Only you can see your notebook.</p>
           <NoteBox />
         </>
       )}
