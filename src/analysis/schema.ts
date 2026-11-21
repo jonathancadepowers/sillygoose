@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NOVICE_ASKED } from "./limits.js";
 
 // Pass 1 (extraction) output. Everything here must come from the transcript.
 // It asks only for what the analysis page shows: nothing is requested "in
@@ -11,7 +12,9 @@ const baseItem = {
     .describe("Seconds into the video where this is first mentioned or best explained. Use the [h:mm:ss] markers."),
   novice: z
     .string()
-    .describe("1-2 sentences explaining it to a complete beginner in plain language, with a simple comparison where it helps."),
+    .describe(
+      `One or two short sentences explaining it to a complete beginner in plain language, with a simple comparison where it helps. At most ${NOVICE_ASKED} characters in all, counting spaces: it must fit two lines of a page.`,
+    ),
   context: z
     .string()
     .describe(

@@ -78,6 +78,9 @@ export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null
                   <SortHead by="kind" label="Kind" cls="note-col-kind" />
                   <SortHead by="video" label="Video" cls="note-col-b" />
                   <SortHead by="at" label="Saved" cls="note-col-d" sorted="descending" />
+                  <th scope="col" class="note-col-unmark">
+                    <span class="sr-only">Unpin and unlove</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -174,6 +177,16 @@ const InsightRow: FC<{ item: NoteItem }> = ({ item: t }) => {
       </td>
       <td class="note-col-b">{video}</td>
       <td class="note-col-d">{formatDay(t.at)}</td>
+      {/* The way to take a pin or a heart off, shown for whichever it has
+          (and on the Pinned and Loved tabs, only that tab's own). */}
+      <td class="note-col-unmark">
+        <button type="button" class="nb-unhide nb-unmark" data-mark="pin" aria-label={`Unpin: ${t.name}`}>
+          Unpin
+        </button>
+        <button type="button" class="nb-unhide nb-unmark" data-mark="love" aria-label={`Unlove: ${t.name}`}>
+          Unlove
+        </button>
+      </td>
     </tr>
   );
 };

@@ -91,6 +91,9 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
           <div class="nav-panel">
             <p class="acct-label">Signed in as</p>
             <p class="acct-name">{viewer.username}</p>
+            <button type="button" class="acct-out acct-settings" aria-haspopup="dialog">
+              Settings
+            </button>
             <form method="post" action="/auth/logout">
               <button type="submit" class="acct-out">
                 Log out
@@ -180,5 +183,38 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
         </p>
       </div>
     </dialog>
+    {/* The signed-in person's own settings: the same kind of panel. Each
+        setting is a title and its choices; they are kept in this browser
+        (site.ts), since what suits a phone need not suit a laptop. */}
+    {viewer && (
+      <dialog class="prompt about settings" aria-labelledby="settings-title">
+        <div class="prompt-head">
+          <div>
+            <h2 class="prompt-title" id="settings-title">
+              Settings
+            </h2>
+          </div>
+          <button type="button" class="pip-min prompt-close" aria-label="Close" title="Close">
+            <svg viewBox="0 0 10 10" aria-hidden="true">
+              <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+        <div class="about-body">
+          <fieldset class="set-one" data-setting="claude-open">
+            <legend>Open Claude in</legend>
+            <label>
+              <input type="radio" name="claude-open" value="app" /> <span class="set-app-word">Desktop app</span>
+            </label>
+            <label>
+              <input type="radio" name="claude-open" value="browser" /> Browser
+            </label>
+            <label>
+              <input type="radio" name="claude-open" value="" /> Ask each time
+            </label>
+          </fieldset>
+        </div>
+      </dialog>
+    )}
   </>
 );

@@ -55,12 +55,12 @@ export async function hiddenThings(userId: string): Promise<Set<string>> {
   return new Set(rows.map((r) => r.id));
 }
 
-// Hides, or shows again, the thing an insight is about. Answers false when
-// there is no such insight.
-export async function setHidden(userId: string, itemId: string, on: boolean): Promise<boolean> {
-  if (!UUID.test(itemId)) return false;
+// Hides, or shows again, the thing an insight is about. Answers with that
+// thing's id, or null when there is no such insight.
+export async function setHidden(userId: string, itemId: string, on: boolean): Promise<string | null> {
+  if (!UUID.test(itemId)) return null;
   const item = await db.query.analysisItems.findFirst({ where: eq(analysisItems.id, itemId), columns: { id: true, section: true, name: true, novice: true, entityId: true } });
-  if (!item) return false;
+  if (!item) return null;
   let entity = item.entityId ? await db.query.entities.findFirst({ where: eq(entities.id, item.entityId), columns: { id: true, sameAs: true } }) : null;
   if (!entity) {
     // An insight from before identities, not yet tied to its thing.
@@ -70,7 +70,7 @@ export async function setHidden(userId: string, itemId: string, on: boolean): Pr
   const thing = canonicalId(entity);
   if (on) await db.insert(hiddenEntities).values({ userId, entityId: thing, itemId: item.id }).onConflictDoNothing();
   else await unhide(userId, thing);
-  return true;
+  return thing;
 }
 
 // Shows a hidden thing again, by the thing itself (the Notebook's list).

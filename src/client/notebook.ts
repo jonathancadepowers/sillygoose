@@ -105,6 +105,25 @@ export function startNotebook(root: HTMLElement): void {
       draw();
       return;
     }
+    // Unpin or Unlove on a row: the server is told, and the row leaves the
+    // tabs it no longer belongs on (and the table, with nothing left on it).
+    const unmark = target?.closest<HTMLButtonElement>(".nb-unmark");
+    const marked = unmark?.closest<HTMLTableRowElement>(".note-row");
+    if (unmark && marked) {
+      const mark = unmark.dataset.mark === "pin" ? "pin" : "love";
+      unmark.disabled = true;
+      void fetch(`/me/items/${encodeURIComponent(marked.dataset.item!)}/${mark}`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ on: false }) }).then(
+        (res) => {
+          unmark.disabled = false;
+          if (!res.ok) return;
+          marked.dataset[mark === "pin" ? "atPin" : "atLove"] = "";
+          if (!marked.dataset.atPin && !marked.dataset.atLove && !marked.dataset.atPlayed) insightRows.splice(insightRows.indexOf(marked), 1);
+          draw();
+        },
+        () => void (unmark.disabled = false),
+      );
+      return;
+    }
     // An insight's row opens its panel, unless the press was on its heart or pin.
     const row = target?.closest<HTMLTableRowElement>(".note-row");
     if (!row || target?.closest(".mark") || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

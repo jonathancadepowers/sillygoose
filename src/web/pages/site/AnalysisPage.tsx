@@ -143,7 +143,7 @@ const stamp = (text: string): string => {
   return h.toString(36);
 };
 // What a row shows of the web check: still waiting, a link, or nothing found.
-const rowStamp = (t: PageItem): string => (t.waiting ? "w" : t.link ? "r" : "n") + (t.hidden ? "h" : "") + t.tags.join(",");
+const rowStamp = (t: PageItem): string => (t.waiting ? "w" : t.link ? "r" : "n") + (t.hidden ? "h" : "") + t.novice.length + t.tags.join(",");
 const hiddenOf = (d: PageData, section: ItemSection): PageItem[] => (d.hiddenItems ?? []).filter((m) => m.section === section);
 const rowsOf = (d: PageData, section: ItemSection): PageItem[] => d.moments.filter((m) => m.section === section);
 // A section is on the page while it has rows, or may yet get some.
@@ -282,6 +282,8 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
   const noun = source.kind === "youtube" ? "video" : "source";
   const playable = playableOf(data);
   const hidden = hiddenOf(data, def.section);
+  // The prompt needs a finished analysis (see chatPrompt.ts).
+  const askable = data.analysis?.status === "complete";
   const row = (t: PageItem) => {
               const site = t.link ? siteOf(t.link) : null;
               const contextId = `context-${t.id}`;
@@ -316,6 +318,14 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                       </span>
                       <span class="side-time">{formatTime(t.seconds)}</span>
                     </a>
+                    {/* Opens the AI prompt panel with a prompt about this one
+                        insight, to take to an assistant (site.ts). */}
+                    {askable && (
+                      <button type="button" class="side-box chip-ask" data-ask={t.id} data-kind={def.one} data-tip="A ready-made prompt about this">
+                        <RobotIcon />
+                        <span class="side-text">Ask My AI</span>
+                      </button>
+                    )}
                     {def.claims ? null : site ? (
                       <a class="side-box chip-site" href={t.link!} target="_blank" rel="noopener noreferrer" data-tip="Visit the site">
                         <LinkIcon />
@@ -492,6 +502,16 @@ export const AnalysisPage: FC<Props> = (data) => {
             <textarea class="prompt-text" aria-label="The prompt" spellcheck={false} placeholder="Putting the prompt together..."></textarea>
             <div class="prompt-foot">
               <span class="prompt-size"></span>
+              {/* Opens a new chat in Claude with the prompt (site.ts): in its
+                  app or in the browser, as the person chooses. */}
+              <button type="button" class="prompt-copy prompt-claude" disabled>
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 2.5h4.5V7M13.5 2.5L7.5 8.5M6 3.5H3a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5v-3" />
+                  </g>
+                </svg>
+                <span class="prompt-claude-label">Open in Claude</span>
+              </button>
               <button type="button" class="prompt-copy" disabled>
                 <svg viewBox="0 0 16 16" aria-hidden="true">
                   <g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -683,6 +703,17 @@ const TipsIcon: FC = () => (
 const PlayIcon: FC = () => (
   <svg class="side-play" viewBox="0 0 10 10" aria-hidden="true">
     <path d="M2 1.2v7.6L8.6 5z" fill="currentColor" />
+  </svg>
+);
+// A robot's head: "ask an AI assistant about this".
+const RobotIcon: FC = () => (
+  <svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4" y="8" width="16" height="12" rx="3" />
+      <path d="M12 8V4.5M2 13v3M22 13v3M9.5 16.5h5" />
+      <path d="M9 12.5h.01M15 12.5h.01" stroke-width="3" />
+      <circle cx="12" cy="3.5" r="1" fill="currentColor" stroke="none" />
+    </g>
   </svg>
 );
 // Three dots: "there is more on this one" (the note on why it came up).

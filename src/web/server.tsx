@@ -77,7 +77,8 @@ app.get("/a/:id/live", async (c) => {
 // text. The page asks for it when its "AI prompt" chip is pressed: it carries
 // the whole transcript, so it is not sent with every page view.
 app.get("/a/:id/prompt", async (c) => {
-  const prompt = await loadChatPrompt(c.req.param("id"));
+  // "?item" asks for the prompt about one insight ("Ask My AI" on its row).
+  const prompt = await loadChatPrompt(c.req.param("id"), c.req.query("item") ?? null);
   return prompt == null ? c.text("not found", 404) : c.text(prompt);
 });
 

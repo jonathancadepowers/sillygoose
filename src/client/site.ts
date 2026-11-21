@@ -12,6 +12,33 @@ import { enhanceTimeline } from "./timeline.js";
 import { startLive } from "./live.js";
 import { formatTime } from "../shared/timeline.js";
 
+// A person's own settings, kept in this browser (what suits a phone need not
+// suit a laptop). Changed in the Settings panel under the account menu.
+const readSetting = (name: string): string => {
+  try {
+    return localStorage.getItem(`sg:${name}`) ?? "";
+  } catch {
+    return "";
+  }
+};
+const saveSetting = (name: string, value: string): void => {
+  try {
+    if (value) localStorage.setItem(`sg:${name}`, value);
+    else localStorage.removeItem(`sg:${name}`);
+  } catch {
+    // No storage (a private window): it is asked each time instead.
+  }
+};
+// Where "Open in Claude" opens: Claude's app, or the browser. "" = ask.
+type ClaudeWhere = "app" | "browser";
+const claudeWhere = (): ClaudeWhere | "" => {
+  const v = readSetting("claude-open");
+  return v === "app" || v === "browser" ? v : "";
+};
+const CLAUDE_FILLS = 13_000; // characters a Claude link carries whole
+const onPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+
+
 // Browser code for the real UI goes here as the page is built up.
 // (The goose's wing loop is pure CSS; see site.css.)
 
@@ -486,7 +513,7 @@ if (pip && frame) {
 // can be edited there, and one button copies it.
 const promptBox = document.querySelector<HTMLDialogElement>(".prompt[data-src]");
 const promptText = promptBox?.querySelector<HTMLTextAreaElement>(".prompt-text");
-const promptCopy = promptBox?.querySelector<HTMLButtonElement>(".prompt-copy");
+const promptCopy = promptBox?.querySelector<HTMLButtonElement>(".prompt-copy:not(.prompt-claude)");
 if (promptBox && promptText && promptCopy) {
   const size = promptBox.querySelector<HTMLElement>(".prompt-size");
   const label = promptCopy.querySelector<HTMLElement>(".prompt-copy-label");
@@ -495,26 +522,49 @@ if (promptBox && promptText && promptCopy) {
     if (size) size.textContent = words ? `${words.toLocaleString("en")} words` : "";
     promptCopy.disabled = words === 0;
   };
-  let asked = false;
-  const fetchPrompt = async () => {
-    asked = true;
+  // One panel serves the whole video's prompt (the AI prompt chip) and the
+  // prompt about a single insight (Ask My AI on its row). Each is fetched
+  // the first time it is asked for and kept, with any edits made to it.
+  const title = promptBox.querySelector<HTMLElement>(".prompt-title");
+  const wholeTitle = title?.textContent ?? "";
+  const kept = new Map<string, string>();
+  let showing = "";
+  const show = async (src: string, heading: string) => {
+    if (showing) kept.set(showing, promptText.value);
+    showing = src;
+    if (title) title.textContent = heading;
+    promptBox.showModal();
+    const have = kept.get(src);
+    if (have !== undefined) {
+      promptText.value = have;
+      promptText.scrollTop = 0;
+      measure();
+      return;
+    }
+    promptText.value = "";
     promptText.placeholder = "Putting the prompt together...";
+    measure();
     try {
-      const res = await fetch(promptBox.dataset.src ?? "");
+      const res = await fetch(src);
       if (!res.ok) throw new Error(String(res.status));
-      promptText.value = await res.text();
+      const text = await res.text();
+      kept.set(src, text);
+      if (showing !== src) return; // another prompt was opened meanwhile
+      promptText.value = text;
       promptText.scrollTop = 0;
     } catch {
-      asked = false; // opening it again tries again
-      promptText.placeholder = "The prompt could not be loaded. Close this and try again.";
+      if (showing === src) promptText.placeholder = "The prompt could not be loaded. Close this and try again.";
     }
     measure();
   };
-  // The chip is part of the chips row, which is redrawn while an analysis is still being made.
+  // The chip is part of the chips row, and the rows are redrawn while an
+  // analysis is still being made, so presses are caught on the page.
   document.addEventListener("click", (e) => {
-    if (!(e.target instanceof Element) || !e.target.closest(".chip-prompt")) return;
-    promptBox.showModal();
-    if (!asked) void fetchPrompt();
+    if (!(e.target instanceof Element)) return;
+    const src = promptBox.dataset.src ?? "";
+    const ask = e.target.closest<HTMLElement>(".chip-ask[data-ask]");
+    if (ask) void show(`${src}?item=${encodeURIComponent(ask.dataset.ask!)}`, `Discuss this ${ask.dataset.kind ?? "insight"} with AI`);
+    else if (e.target.closest(".chip-prompt")) void show(src, wholeTitle);
   });
   promptBox.querySelector(".prompt-close")?.addEventListener("click", () => promptBox.close());
   // A press on the dimmed page around the panel lands on the dialog itself.
@@ -542,6 +592,60 @@ if (promptBox && promptText && promptCopy) {
       if (label) label.textContent = "Copy prompt";
     }, 2200);
   });
+
+  // Open in Claude. The prompt is always put on the clipboard; Claude's
+  // links also take a prompt to fill in, but only up to a length (its
+  // desktop app cuts at about 14,000 characters), and a prompt with a whole
+  // transcript is usually longer. So a short prompt arrives filled in, and a
+  // long one is pasted by the reader.
+  const claude = promptBox.querySelector<HTMLButtonElement>(".prompt-claude");
+  const claudeLabel = claude?.querySelector<HTMLElement>(".prompt-claude-label");
+  if (claude && claudeLabel) {
+    promptText.addEventListener("input", () => (claude.disabled = promptCopy.disabled));
+    new MutationObserver(() => (claude.disabled = promptCopy.disabled)).observe(promptCopy, { attributes: true, attributeFilter: ["disabled"] });
+    let claudeTimer = 0;
+    const open = async (where: ClaudeWhere) => {
+      const text = promptText.value;
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        copied = true;
+      } catch {
+        promptText.select();
+        copied = document.execCommand("copy");
+      }
+      const q = encodeURIComponent(text);
+      const fits = text.length <= CLAUDE_FILLS;
+      const base = where === "app" ? "claude://claude.ai/new" : "https://claude.ai/new";
+      const url = fits ? `${base}?q=${q}` : base;
+      if (where === "app") location.href = url;
+      else window.open(url, "_blank", "noopener");
+      claude.classList.add("is-done");
+      claudeLabel.textContent = fits ? "Opened" : copied ? "Copied. Paste it in Claude" : "Opened. Copy the prompt";
+      window.clearTimeout(claudeTimer);
+      claudeTimer = window.setTimeout(() => {
+        claude.classList.remove("is-done");
+        claudeLabel.textContent = "Open in Claude";
+      }, 4000);
+    };
+    claude.addEventListener("click", () => {
+      const saved = claudeWhere();
+      if (saved) return void open(saved);
+      popMenu<ClaudeWhere>(
+        claude,
+        [
+          ["app", onPhone ? "Mobile app" : "Desktop app"],
+          ["browser", "Browser"],
+        ],
+        (where) => {
+          // Remembered for someone signed in, who can change it in Settings.
+          if (signedIn) saveSetting("claude-open", where);
+          void open(where);
+        },
+        promptBox,
+      );
+    });
+  }
 }
 
 // The navbar's two menus (the site's pages on the left, the account on the
@@ -608,7 +712,31 @@ if (emailOpen && emailForm) {
 
 // About the site: the navbar's question mark opens a small panel. Its X, a
 // press on the dimmed page around it, or Escape puts it away.
-const aboutBox = document.querySelector<HTMLDialogElement>(".about");
+const settingsBox = document.querySelector<HTMLDialogElement>(".settings");
+if (settingsBox) {
+  const word = settingsBox.querySelector(".set-app-word");
+  if (word) word.textContent = onPhone ? "Mobile app" : "Desktop app";
+  document.querySelector(".acct-settings")?.addEventListener("click", () => {
+    // Each setting shows what is kept now.
+    settingsBox.querySelectorAll<HTMLElement>("[data-setting]").forEach((set) => {
+      const now = readSetting(set.dataset.setting!);
+      set.querySelectorAll<HTMLInputElement>("input[type=radio]").forEach((input) => (input.checked = input.value === now));
+    });
+    document.querySelectorAll<HTMLDetailsElement>(".nav-menu[open]").forEach((menu) => (menu.open = false));
+    settingsBox.showModal();
+  });
+  settingsBox.addEventListener("change", (e) => {
+    const input = e.target instanceof HTMLInputElement ? e.target : null;
+    const set = input?.closest<HTMLElement>("[data-setting]");
+    if (input && set) saveSetting(set.dataset.setting!, input.value);
+  });
+  settingsBox.querySelector(".prompt-close")?.addEventListener("click", () => settingsBox.close());
+  settingsBox.addEventListener("click", (e) => {
+    if (e.target === settingsBox) settingsBox.close();
+  });
+}
+
+const aboutBox = document.querySelector<HTMLDialogElement>(".about:not(.settings)");
 if (aboutBox) {
   document.querySelector(".nav-help")?.addEventListener("click", () => aboutBox.showModal());
   aboutBox.querySelector(".prompt-close")?.addEventListener("click", () => aboutBox.close());
@@ -639,16 +767,73 @@ const live = analysisPage ? startLive(analysisPage, { rowsChanged: markShortRows
 // copy of the button is kept in step. Playing an insight's moment in the
 // video is noted too, for the Notebook's "Played" list.
 const signedIn = !!document.querySelector(".nav-initial");
-const tellNotebook = (item: string, kind: "love" | "pin" | "played" | "hide", on: boolean): Promise<boolean> =>
+type HideScope = "me" | "all" | "all-push";
+const tellNotebook = (item: string, kind: "love" | "pin" | "played" | "hide", on: boolean, scope?: HideScope): Promise<boolean> =>
   fetch(`/me/items/${encodeURIComponent(item)}/${kind}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ on }),
+    body: JSON.stringify(scope ? { on, scope } : { on }),
     keepalive: true,
   }).then(
     (res) => res.ok,
     () => false,
   );
+// Administrators (the ones whose menu has the Admin link) choose who a hide
+// is for, from a small menu that opens by the eye. The server checks again.
+const isAdmin = !!document.querySelector('.nav-drop a[href="/admin"]');
+const HIDE_SCOPES: [HideScope, string][] = [
+  ["me", "Hide just for me"],
+  ["all-push", "Hide for everyone, with push"],
+  ["all", "Hide for everyone, without push"],
+];
+// A small menu of choices by a button. `host`: where it is put (a menu
+// opened from inside a dialog must sit inside that dialog to show above it).
+function popMenu<T extends string>(button: HTMLElement, choices: [T, string][], choose: (choice: T) => void, host: HTMLElement = document.body): void {
+  document.querySelector(".hide-menu")?.remove();
+  const menu = document.createElement("div");
+  menu.className = "hide-menu";
+  menu.setAttribute("role", "menu");
+  const close = () => {
+    menu.remove();
+    document.removeEventListener("pointerdown", outside, true);
+    document.removeEventListener("keydown", onKey, true);
+    window.removeEventListener("scroll", close, true);
+  };
+  const outside = (e: Event) => {
+    if (!menu.contains(e.target as Node)) close();
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault(); // inside a dialog, Escape puts away the menu, not the dialog
+    close();
+    button.focus();
+  };
+  for (const [choice, label] of choices) {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.setAttribute("role", "menuitem");
+    option.textContent = label;
+    option.addEventListener("click", () => {
+      close();
+      choose(choice);
+    });
+    menu.append(option);
+  }
+  host.append(menu);
+  // By the button, its right edge on the button's, kept on the screen:
+  // under it if there is room, else over it.
+  const at = button.getBoundingClientRect();
+  const left = Math.max(8, Math.min(at.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8));
+  const below = at.bottom + 6 + menu.offsetHeight <= window.innerHeight;
+  menu.style.left = `${left}px`;
+  menu.style.top = `${below ? at.bottom + 6 : at.top - 6 - menu.offsetHeight}px`;
+  menu.querySelector("button")?.focus();
+  document.addEventListener("pointerdown", outside, true);
+  document.addEventListener("keydown", onKey, true);
+  window.addEventListener("scroll", close, true);
+}
+const askHideScope = (button: HTMLElement, choose: (scope: HideScope) => void): void => popMenu(button, HIDE_SCOPES, choose);
+
 if (signedIn) {
   document.addEventListener("click", (e) => {
     const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>(".mark[data-mark][data-item]") : null;
@@ -658,14 +843,19 @@ if (signedIn) {
       // Hide (or show again): the server says which rows that takes off this
       // page, since the same thing may be here under more than one name.
       const hide = button.getAttribute("aria-pressed") !== "true";
-      button.disabled = true;
-      void tellNotebook(item, "hide", hide).then((ok) => {
-        button.disabled = false;
-        if (!ok) return;
-        button.setAttribute("aria-pressed", String(hide));
-        button.blur();
-        live?.refresh();
-      });
+      const send = (scope?: HideScope) => {
+        button.disabled = true;
+        void tellNotebook(item, "hide", hide, scope).then((ok) => {
+          button.disabled = false;
+          if (!ok) return;
+          button.setAttribute("aria-pressed", String(hide));
+          button.blur();
+          live?.refresh();
+        });
+      };
+      // An administrator hiding something is first asked for whom.
+      if (hide && isAdmin) askHideScope(button, send);
+      else send();
       return;
     }
     const kind = button.dataset.mark === "pin" ? "pin" : "love";

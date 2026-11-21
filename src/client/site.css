@@ -490,11 +490,9 @@ html, body {
 }
 .item-title { min-width: 0; }
 .item-novice { margin: 8px 0 0; font-size: 15px; line-height: 24px; color: #3b3935; }
-/* The explanation takes two lines at most beside the boxes (a longer one is
-   cut at the second). On a phone the rows stack and it runs to its full length. */
-@media (min-width: 640.02px) {
-  .item-novice { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-}
+/* The explanation is never cut off: the pipeline keeps it short enough for
+   two lines at the page's full width (src/analysis/shorten.ts), and in a
+   narrower window it simply runs to another line. */
 
 /* The boxes at the right: one width, one height, softly rounded. */
 .item-side {
@@ -1521,3 +1519,38 @@ th[aria-sort="ascending"] .nb-sort::after { transform: rotate(180deg); }
   .adm-table .note-col-kind { display: none; }
   .adm-table .adm-col-acts { width: 230px; }
 }
+
+/* Unpin and Unlove on a Notebook row: each shows only while the row has
+   that mark, and on the Pinned and Loved tabs only the tab's own. */
+.note-table .note-col-unmark { width: 156px; text-align: right; overflow: visible; text-overflow: clip; padding-right: 12px; }
+.nb-unmark + .nb-unmark { margin-left: 6px; }
+.note-row[data-at-pin=""] .nb-unmark[data-mark="pin"], .note-row:not([data-at-pin]) .nb-unmark[data-mark="pin"],
+.note-row[data-at-love=""] .nb-unmark[data-mark="love"], .note-row:not([data-at-love]) .nb-unmark[data-mark="love"],
+.notebook[data-tab="pin"] .nb-unmark[data-mark="love"], .notebook[data-tab="love"] .nb-unmark[data-mark="pin"] { display: none; }
+.notebook[data-tab="pin"] .note-col-unmark, .notebook[data-tab="love"] .note-col-unmark { width: 96px; }
+@media (max-width: 760px) { .note-table .note-col-unmark { width: 84px; } .nb-unmark + .nb-unmark { margin: 4px 0 0; } }
+
+/* The small menu an administrator gets on pressing Hide: who it is for. */
+.hide-menu { position: fixed; z-index: 60; display: grid; min-width: 232px; padding: 4px; background: #f7f5ef; border: 1px solid #cfc9bc; border-radius: 8px; box-shadow: 0 6px 18px rgba(30, 22, 10, 0.16); }
+.hide-menu button { padding: 8px 10px; font: inherit; font-size: 13.5px; line-height: 18px; text-align: left; color: var(--ink); background: none; border: 0; border-radius: 5px; cursor: pointer; }
+.hide-menu button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+@media (hover: hover) { .hide-menu button:hover { background-color: rgba(60, 45, 25, 0.07); } }
+
+/* Open in Claude, beside Copy in the prompt panel: the same button, outlined. */
+.prompt-foot .prompt-size { margin-right: auto; }
+.prompt-claude { color: var(--ink); background: none; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.prompt-claude.is-done { background-color: var(--green); box-shadow: none; }
+@media (hover: hover) { .prompt-claude:not(:disabled):not(.is-done):hover { box-shadow: inset 0 0 0 1.5px var(--orange); } }
+@media (max-width: 520px) { .prompt-foot { flex-wrap: wrap; } .prompt-foot .prompt-size { flex: 1 0 100%; } }
+
+/* The Settings panel: each setting a title and its choices. */
+.acct-settings { margin-bottom: 8px; }
+.set-one { margin: 0; padding: 0; border: 0; display: grid; gap: 8px; }
+.set-one + .set-one { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--rule); }
+.set-one legend { padding: 0; margin-bottom: 10px; font-size: 15px; font-weight: 700; }
+.set-one label { display: flex; align-items: center; gap: 9px; font-size: 15px; cursor: pointer; }
+.set-one input { margin: 0; width: 16px; height: 16px; accent-color: var(--ink); }
+
+/* Ask My AI: a plain box under Mention, the same size, with no accent colour. */
+button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
+@media (hover: hover) { button.side-box:hover { border-color: var(--ink); } }

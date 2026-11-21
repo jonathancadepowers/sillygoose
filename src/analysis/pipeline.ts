@@ -26,6 +26,7 @@ import { ItemStream } from "./streamJson.js";
 import { entityKey } from "./names.js";
 import { tagAnalysis } from "./tags.js";
 import { settleIdentities } from "./identity.js";
+import { shortenLong } from "./shorten.js";
 
 // Thrown for failures that should not be retried (no captions, private video).
 export class PermanentFailure extends Error {}
@@ -348,6 +349,14 @@ export async function runAnalysis(analysisId: string): Promise<void> {
       },
       (err) => console.warn(`[pipeline] ${analysisId} identity failed: ${err instanceof Error ? err.message : err}`),
     );
+    // Any explanation too long for two lines of the page is rewritten shorter.
+    const fitting = shortenLong(analysisId, llm).then(
+      (r) => {
+        usage = addUsage(usage, r.usage);
+        if (r.long) console.log(`[pipeline] ${analysisId} explanations: ${r.long} too long, ${r.rewritten} rewritten, ${r.cut} cut`);
+      },
+      (err) => console.warn(`[pipeline] ${analysisId} shortening failed: ${err instanceof Error ? err.message : err}`),
+    );
     // And three tags for every insight, from the site's one vocabulary.
     // The page shows the second look as still going until they are in.
     try {
@@ -358,6 +367,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
       console.warn(`[pipeline] ${analysisId} tagging failed: ${err instanceof Error ? err.message : err}`);
     }
     await identity;
+    await fitting;
     mark("sweep");
     await writing;
     await db.update(analyses).set({ usage: { ...usage }, parts: { ...parts }, marks: { ...marks } }).where(eq(analyses.id, analysisId));
