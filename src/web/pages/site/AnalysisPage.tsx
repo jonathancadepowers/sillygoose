@@ -356,7 +356,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                       the web check made of it); and a strip of small switches:
                       why it came up, and for someone signed in the heart and pin. */}
                   <div class="item-side">
-                    <a class="side-box chip-time" href={momentUrl(source, t.seconds)} target="_blank" rel="noopener noreferrer" data-t={playable ? Math.floor(t.seconds) : undefined} data-item={t.id}>
+                    <a class="side-box chip-time" href={momentUrl(source, t.seconds)} target="_blank" rel="noopener noreferrer" data-t={playable ? Math.floor(t.seconds) : undefined} data-item={t.id} data-tip={playable ? "Play this moment" : "Watch this moment"}>
                       <PlayIcon />
                       <span class="side-label">
                         <span class="sr-only">Watch the </span>Mention<span class="sr-only"> at</span>
@@ -385,7 +385,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                         t.waiting && <span class="side-box chip-wait">Checking</span>
                       )
                     ) : site ? (
-                      <a class="side-box chip-site" href={t.link!} target="_blank" rel="noopener noreferrer">
+                      <a class="side-box chip-site" href={t.link!} target="_blank" rel="noopener noreferrer" data-tip="Visit the site">
                         <LinkIcon />
                         <span class="side-text">{site}</span>
                       </a>
@@ -393,7 +393,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                       <span class="side-box chip-wait">Finding link</span>
                     ) : (
                       // No verified site for this one: offer a search for its name instead.
-                      <a class="side-box chip-search" href={`https://www.google.com/search?q=${encodeURIComponent(t.name)}`} target="_blank" rel="noopener noreferrer">
+                      <a class="side-box chip-search" href={`https://www.google.com/search?q=${encodeURIComponent(t.name)}`} target="_blank" rel="noopener noreferrer" data-tip="Search the web for this">
                         <SearchIcon />
                         <span class="side-text">Search Google</span>
                       </a>
@@ -415,7 +415,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                             </span>
                           </span>
                         )}
-                        {marks && <MarkButtons id={t.id} name={t.name} loved={marks.love.has(t.id)} pinned={marks.pin.has(t.id)} />}
+                        {marks && <MarkButtons id={t.id} name={t.name} loved={marks.love.has(t.id)} pinned={marks.pin.has(t.id)} tips />}
                       </div>
                     )}
                   </div>

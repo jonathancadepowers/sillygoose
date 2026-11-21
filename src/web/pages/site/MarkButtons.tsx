@@ -18,9 +18,11 @@ export const PIN_BODY = "M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V
 export const PIN_POINT = "M12 17v5.4";
 const PIN_GLINT = "M11.3 7.2v3.4";
 
-export const MarkButtons: FC<{ id: string; name: string; loved: boolean; pinned: boolean }> = ({ id, name, loved, pinned }) => (
+// `tips`: say what each does in the site's own small label over the button
+// (see [data-tip] in site.css) in place of the browser's slower one.
+export const MarkButtons: FC<{ id: string; name: string; loved: boolean; pinned: boolean; tips?: boolean }> = ({ id, name, loved, pinned, tips }) => (
   <span class="marks">
-    <button type="button" class="mark mark-love" data-mark="love" data-item={id} aria-pressed={loved ? "true" : "false"} aria-label={`Love: ${name}`} title="Love">
+    <button type="button" class="mark mark-love" data-mark="love" data-item={id} aria-pressed={loved ? "true" : "false"} aria-label={`Love: ${name}`} title={tips ? undefined : "Love"} data-tip={tips ? "Love this" : undefined} data-tip-on={tips ? "Loved" : undefined}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-9 12 12)">
           <path class="mark-shape" d={HEART} stroke-width="2.1" />
@@ -28,7 +30,7 @@ export const MarkButtons: FC<{ id: string; name: string; loved: boolean; pinned:
         </g>
       </svg>
     </button>
-    <button type="button" class="mark mark-pin" data-mark="pin" data-item={id} aria-pressed={pinned ? "true" : "false"} aria-label={`Pin: ${name}`} title="Pin">
+    <button type="button" class="mark mark-pin" data-mark="pin" data-item={id} aria-pressed={pinned ? "true" : "false"} aria-label={`Pin: ${name}`} title={tips ? undefined : "Pin"} data-tip={tips ? "Pin for later" : undefined} data-tip-on={tips ? "Pinned" : undefined}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="rotate(32 12 12)">
           <path class="mark-point" d={PIN_POINT} stroke-width="2.1" />
