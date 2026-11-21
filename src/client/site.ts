@@ -30,7 +30,7 @@ const reopenTip = (e: MouseEvent | FocusEvent) => {
 document.addEventListener("mouseout", reopenTip);
 document.addEventListener("focusout", reopenTip);
 
-// In a row, a longer note (why the item came up, what the web check found)
+// In a row, the longer note (why the item came up)
 // opens when its box is pressed, not when it is pointed at: pointing shows
 // only the box's one-line label. One note is open at a time. Another press,
 // a press elsewhere, or Escape puts it away.

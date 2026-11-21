@@ -18,7 +18,7 @@ test("the address says whether to replay, how fast, and whether to fail", () => 
 const rows = [
   { id: "a", section: "tool" as const, position: 0, foundAt: 6000, checkedAt: 30000 },
   { id: "b", section: "tool" as const, position: 1, foundAt: 7000, checkedAt: 1000 }, // known from an earlier video
-  { id: "c", section: "argument" as const, position: 0, foundAt: 9000, checkedAt: null },
+  { id: "c", section: "term" as const, position: 0, foundAt: 9000, checkedAt: null },
 ];
 
 test("a recorded run is played at its own pace", () => {
@@ -41,6 +41,12 @@ test("a run with nothing recorded gets a typical pace, in order", () => {
   assert.ok(t.found.get("a")! < t.found.get("b")!);
   for (const r of rows) assert.ok(t.checked.get(r.id)! > t.found.get(r.id)! && t.checked.get(r.id)! < t.end);
   assert.ok(t.end > t.sweep && t.sweep > t.complete);
+});
+
+test("a take or tip waits for nothing: it is finished the moment it is found", () => {
+  const take = { id: "d", section: "argument" as const, position: 0, foundAt: null, checkedAt: null };
+  const t = runTimes({ marks: null, completeAt: null, endAt: null, rows: [...rows.map((r) => ({ ...r, foundAt: null })), take], mentionAt: [] });
+  assert.equal(t.checked.get("d"), t.found.get("d"));
 });
 
 test("the clock starts where the page would, and runs at the chosen speed", () => {

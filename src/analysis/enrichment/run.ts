@@ -9,28 +9,20 @@ import { entityKey } from "../names.js";
 
 export { entityKey };
 import { host, resolveSources, verifyLink } from "../links.js";
-import {
-  ArgumentAssessment,
-  argumentAssessmentJsonSchema,
-  EntityEnrichment,
-  entityEnrichmentJsonSchema,
-  TipAssessment,
-  tipAssessmentJsonSchema,
-} from "./schema.js";
-import { ARGUMENT_SYSTEM, assessmentUserPrompt, ENTITY_SYSTEM, entityUserPrompt, TIP_SYSTEM } from "./prompts.js";
+import { EntityEnrichment, entityEnrichmentJsonSchema } from "./schema.js";
+import { ENTITY_SYSTEM, entityUserPrompt } from "./prompts.js";
 
-type Item = typeof analysisItems.$inferSelect;
 type Entity = typeof entities.$inferSelect;
 
 // Pass 2. Tools and terms, and the names the summary mentions, each get a
 // link, looked up once per entity (shared across every video that mentions
-// it, refreshed after ENTITY_REFRESH_DAYS). Arguments and tips are assessed
-// per item, in the context of their video.
+// it, refreshed after ENTITY_REFRESH_DAYS). Takes and tips need nothing from
+// the web and are left as they were found.
 //
 // It starts as soon as extraction does and follows the items in: it works
 // through whatever exists, then looks again, until the extraction (and its
 // second sweep) has finished and nothing is left. Each result is saved as it
-// arrives, so the page can show links and verdicts one row at a time.
+// arrives, so the page can show links one row at a time.
 // Per-item failures are logged and skipped; the job as a whole only fails if
 // nothing could be done.
 export async function runEnrichment(analysisId: string, opts: { force?: boolean } = {}): Promise<void> {
@@ -52,7 +44,6 @@ export async function runEnrichment(analysisId: string, opts: { force?: boolean 
   const began = Date.now();
   const entityByItem = new Map<string, Entity>();
   const seenEntities = new Set<string>(); // looked up, or found fresh, in this run
-  const seenItems = new Set<string>();
   let mentionsDone = false;
   // Progress, for the page: lookups finished out of those known so far.
   const report = () => db.update(analyses).set({ checkDone: done, checkTotal: total }).where(eq(analyses.id, analysisId));
@@ -65,16 +56,6 @@ export async function runEnrichment(analysisId: string, opts: { force?: boolean 
       const msg = err instanceof Error ? err.message : String(err);
       console.warn(`[enrich] entity "${entity.name}" failed: ${msg}`);
       await db.update(entities).set({ enrichmentError: msg, updatedAt: new Date() }).where(eq(entities.id, entity.id));
-    }
-    done++;
-    await report();
-  };
-  const assess = (it: Item, ctx: { videoTitle: string | null; channel: string | null }) => async () => {
-    try {
-      usage = addUsage(usage, await assessItem(llm, it, ctx));
-    } catch (err) {
-      failures++;
-      console.warn(`[enrich] ${it.section} "${it.name}" failed: ${err instanceof Error ? err.message : err}`);
     }
     done++;
     await report();
@@ -94,7 +75,6 @@ export async function runEnrichment(analysisId: string, opts: { force?: boolean 
       stopped = true;
       return false;
     }
-    const ctx = { videoTitle: source.title, channel: source.channelName };
     const items = await db.query.analysisItems.findMany({ where: eq(analysisItems.analysisId, analysisId) });
     let added = 0;
     const add = (job: () => Promise<void>) => {
@@ -105,7 +85,7 @@ export async function runEnrichment(analysisId: string, opts: { force?: boolean 
       if (seenEntities.has(ent.id)) return;
       seenEntities.add(ent.id);
       const stale = !ent.enrichedAt || Date.now() - ent.enrichedAt.getTime() > staleMs;
-      if (stale || opts.force) add(lookUp(ent, context, ctx.videoTitle));
+      if (stale || opts.force) add(lookUp(ent, context, source.title));
     };
 
     // Attach every tool and term to its entity (creating entities as needed).
@@ -132,13 +112,6 @@ export async function runEnrichment(analysisId: string, opts: { force?: boolean 
         consider(ent, analysis.summary);
       }
       if (mentions.length) await db.update(analyses).set({ summaryMentions: mentions }).where(eq(analyses.id, analysisId));
-    }
-
-    // Arguments and tips are assessed one by one.
-    for (const it of items) {
-      if ((it.section !== "argument" && it.section !== "tip") || seenItems.has(it.id)) continue;
-      seenItems.add(it.id);
-      if (opts.force || !it.enrichedAt) add(assess(it, ctx));
     }
 
     if (added) {
@@ -226,24 +199,6 @@ async function acceptLink(proposed: string | null, sources: WebSource[]): Promis
     return related(sh, h) || related(th || null, h);
   });
   return grounded ? final : null;
-}
-
-async function assessItem(llm: LlmProvider, it: Item, ctx: { videoTitle: string | null; channel: string | null }): Promise<LlmUsage> {
-  const isArg = it.section === "argument";
-  const user = assessmentUserPrompt({ section: isArg ? "argument" : "tip", name: it.name, explanation: it.novice, context: it.context, ...ctx });
-  const common = { user, grounding: true, maxOutputTokens: 4096 };
-  const res = isArg
-    ? await llm.generateStructured({ ...common, system: ARGUMENT_SYSTEM, schema: ArgumentAssessment, jsonSchema: argumentAssessmentJsonSchema })
-    : await llm.generateStructured({ ...common, system: TIP_SYSTEM, schema: TipAssessment, jsonSchema: tipAssessmentJsonSchema });
-  await db
-    .update(analysisItems)
-    .set({
-      assessmentVerdict: res.data.verdict,
-      assessment: res.data.assessment,
-      enrichedAt: new Date(),
-    })
-    .where(eq(analysisItems.id, it.id));
-  return res.usage;
 }
 
 async function findOrCreateEntity(kind: EntityKind, name: string): Promise<Entity> {

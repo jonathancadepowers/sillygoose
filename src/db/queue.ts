@@ -8,7 +8,7 @@ let boss: PgBoss | undefined;
 
 export const QUEUES = {
   analyze: "analyze", // pass 1: transcript + extraction
-  enrich: "enrich", // pass 2: web-grounded links, standing, assessments
+  enrich: "enrich", // pass 2: web-grounded links
 } as const;
 
 export async function getQueue(): Promise<PgBoss> {

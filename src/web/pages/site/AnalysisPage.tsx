@@ -29,7 +29,7 @@ type Props = {
 const COUNT_CHIPS: { section: ItemSection; one: string; many: string; color: string; tip: string }[] = [
   { section: "tool", one: "tool", many: "tools", color: "blue", tip: "Software, services and AI models the video mentions. Jumps to the list." },
   { section: "term", one: "term", many: "terms", color: "orange", tip: "Jargon the video uses, explained in plain words. Jumps to the list." },
-  { section: "argument", one: "take", many: "takes", color: "green", tip: "Arguments and opinions made in the video, fact checked. Jumps to the list." },
+  { section: "argument", one: "take", many: "takes", color: "green", tip: "Arguments and opinions made in the video. Jumps to the list." },
   { section: "tip", one: "tip", many: "tips", color: "grey", tip: "Practical advice the video gives. Jumps to the list." },
 ];
 
@@ -79,8 +79,8 @@ function sampleTags(name: string, pool: string[] = TAG_POOL): string[] {
 
 // The four sections of the page, in order. Tools and terms are things with a
 // name: a row has the name, its explanation, tags, and a chip to its page.
-// Arguments and tips are sentences ("claims"): a row has the sentence, its
-// explanation, and the web check's verdict where there is one.
+// Arguments and tips are sentences ("claims"): a row has the sentence and
+// its explanation, and no link.
 export type SectionDef = {
   section: ItemSection;
   id: string;
@@ -145,7 +145,7 @@ const formatCount = (n: number): string => new Intl.NumberFormat("en", { notatio
 // make), the summary with the names in it linked, the timeline, then the four
 // sections. A row has the item's name and plain-words explanation, a Context
 // chip for where in the video it came up, and chips for when it is mentioned
-// and its site or verdict.
+// and, for a tool or term, its site.
 //
 // The page can be shown while the analysis is still being made. It is built
 // from parts (the chips, the summary, the timeline, each section), each of
@@ -164,8 +164,8 @@ const stamp = (text: string): string => {
   for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
   return h.toString(36);
 };
-// What a row shows of the web check: still waiting, a result, or nothing found.
-const rowStamp = (t: PageItem): string => (t.waiting ? "w" : t.link || t.verdict ? "r" : "n");
+// What a row shows of the web check: still waiting, a link, or nothing found.
+const rowStamp = (t: PageItem): string => (t.waiting ? "w" : t.link ? "r" : "n");
 const rowsOf = (d: PageData, section: ItemSection): PageItem[] => d.moments.filter((m) => m.section === section);
 // A section is on the page while it has rows, or may yet get some.
 const sectionShown = (d: PageData, section: ItemSection): boolean => {
@@ -328,8 +328,6 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
           <ol class="items">
             {rows.map((t) => {
               const site = t.link ? siteOf(t.link) : null;
-              const verdict = def.claims ? verdictOf(t.verdict) : null;
-              const noteId = `verdict-${t.id}`;
               const contextId = `context-${t.id}`;
               return (
                 <li class={def.claims ? "item item-claim" : "item"} id={itemAnchor(t.id)} data-v={rowStamp(t)}>
@@ -351,10 +349,10 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                       </ul>
                     )}
                   </div>
-                  {/* Beside the text, past a hairline: three boxes of one width.
-                      The moment in the video; the link (or, for a claim, what
-                      the web check made of it); and a strip of small switches:
-                      why it came up, and for someone signed in the heart and pin. */}
+                  {/* Beside the text, past a hairline: boxes of one width. The
+                      moment in the video; for a tool or term, its link; and a
+                      strip of small switches: why it came up, and for someone
+                      signed in the heart and pin. */}
                   <div class="item-side">
                     <a class="side-box chip-time" href={momentUrl(source, t.seconds)} target="_blank" rel="noopener noreferrer" data-t={playable ? Math.floor(t.seconds) : undefined} data-item={t.id} data-tip={playable ? "Play this moment" : "Watch this moment"}>
                       <PlayIcon />
@@ -363,28 +361,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                       </span>
                       <span class="side-time">{formatTime(t.seconds)}</span>
                     </a>
-                    {def.claims ? (
-                      // What the web check made of it; pressing the box opens the reasoning.
-                      verdict ? (
-                        <span class="tip tip-press">
-                          <button type="button" class="side-box chip-verdict" aria-describedby={t.assessment ? noteId : undefined} aria-expanded={t.assessment ? "false" : undefined} data-tip="Web check">
-                            <verdict.Icon />
-                            <span class="side-text">{verdict.label}</span>
-                          </button>
-                          {t.assessment && (
-                            <span class="pop" role="tooltip" id={noteId}>
-                              <span class="pop-in">
-                                <b class="pop-label">Web check: {verdict.label}</b>
-                                {t.assessment}
-                              </span>
-                            </span>
-                          )}
-                        </span>
-                      ) : (
-                        // The web check has not reached this one yet.
-                        t.waiting && <span class="side-box chip-wait">Checking</span>
-                      )
-                    ) : site ? (
+                    {def.claims ? null : site ? (
                       <a class="side-box chip-site" href={t.link!} target="_blank" rel="noopener noreferrer" data-tip="Visit the site">
                         <LinkIcon />
                         <span class="side-text">{site}</span>
@@ -453,7 +430,7 @@ export const Pill: FC<{ progress: Progress }> = ({ progress }) => (
           </button>
         </div>
         <p class="pill-more" id="pill-more" hidden>
-          Silly Goose reads the video's transcript and pulls out its tools, terms, takes and tips. Each one appears on this page as soon as it is found, so you can start reading right away. Then links are added, and every take and tip is checked against the web. It all takes two to three minutes, and there is no need to refresh.
+          Silly Goose reads the video's transcript and pulls out its tools, terms, takes and tips. Each one appears on this page as soon as it is found, so you can start reading right away. Then links are added to the tools and terms. It all takes a minute or two, and there is no need to refresh.
         </p>
       </div>
     )}
@@ -714,49 +691,23 @@ const TipsIcon: FC = () => (
   </svg>
 );
 
-// Verdict icons, drawn like the other chip icons.
-const chipIcon = (d: string): FC => () => (
-  <svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <path d={d} fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-  </svg>
-);
 // The small triangle on a Mention box: it plays the video from that moment.
 const PlayIcon: FC = () => (
   <svg class="side-play" viewBox="0 0 10 10" aria-hidden="true">
     <path d="M2 1.2v7.6L8.6 5z" fill="currentColor" />
   </svg>
 );
-const CheckIcon = chipIcon("M4 12.500l5.5 5.500L20 6.5");
-const AlertIcon = chipIcon("M12 4v10M12 19.500v.01");
-const OpinionIcon = chipIcon("M4 5h16v11h-8l-5 4v-4H4z");
 // Three dots: "there is more on this one" (the note on why it came up).
 const DotsIcon: FC = () => (
   <svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true">
     <path d="M5.5 12h.01M12 12h.01M18.5 12h.01" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" />
   </svg>
 );
-const ClockIcon = chipIcon("M12 3.500a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.500V12l3 2");
-
-// The web check's one-word verdict as a chip: its label and a matching icon.
-// A verdict we have no icon for still shows, with the alert mark.
-const VERDICT_ICONS: Record<string, FC> = {
-  supported: CheckIcon,
-  sound: CheckIcon,
-  contested: AlertIcon,
-  risky: AlertIcon,
-  opinion: OpinionIcon,
-  outdated: ClockIcon,
-};
-function verdictOf(verdict: string | null): { label: string; Icon: FC } | null {
-  const v = verdict?.trim().toLowerCase();
-  if (!v) return null;
-  return { label: v.charAt(0).toUpperCase() + v.slice(1), Icon: VERDICT_ICONS[v] ?? AlertIcon };
-}
 
 export const SECTIONS: SectionDef[] = [
   { section: "tool", id: "tools", color: "blue", title: "Tools", what: (n) => `The software, services and AI models mentioned in the ${n}.`, one: "tool", many: "tools", claims: false, Icon: ToolsIcon },
   { section: "term", id: "terms", color: "orange", title: "Terms", what: (n) => `The jargon used in the ${n}, explained in plain words.`, one: "term", many: "terms", claims: false, tagPool: TERM_TAG_POOL, Icon: TermsIcon },
-  { section: "argument", id: "takes", color: "green", title: "Takes", what: (n) => `The arguments and opinions made in the ${n}, fact checked.`, one: "take", many: "takes", claims: true, Icon: ArgumentsIcon },
+  { section: "argument", id: "takes", color: "green", title: "Takes", what: (n) => `The arguments and opinions made in the ${n}.`, one: "take", many: "takes", claims: true, Icon: ArgumentsIcon },
   { section: "tip", id: "tips", color: "grey", title: "Tips", what: (n) => `The practical advice given in the ${n}.`, one: "tip", many: "tips", claims: true, Icon: TipsIcon },
 ];
 

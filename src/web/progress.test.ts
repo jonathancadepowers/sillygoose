@@ -32,7 +32,7 @@ test("extracting: pieces follow what the job has recorded, and the count is show
 
 test("complete with the web check running: still live, and says how far it is", () => {
   const p = progressOf({ ...base, status: "complete", parts: { sweep: "done" }, enrichmentStatus: "running", checkDone: 7, checkTotal: 29 }, { tool: 20, term: 5, argument: 3, tip: 1 }, true, NOW);
-  assert.equal(p.text, "Checking facts and links · 7 of 29");
+  assert.equal(p.text, "Finding links · 7 of 29");
   assert.equal(p.live, true);
   assert.equal(p.done, false);
   assert.equal(p.pieces.tool, "done");
@@ -64,8 +64,11 @@ test("a failed analysis says why, and is watched briefly in case the queue retri
 });
 
 test("time left: a usual figure at first, then the pace actually seen", () => {
-  // Nothing checked yet, insights still coming: the usual 30 lookups at the usual pace.
-  assert.equal(secondsLeft({ elapsed: 6, finding: true, checking: true, checkDone: 0, checkTotal: 4 }), 75);
+  // Nothing looked up yet, insights still coming: the usual 15 lookups at the
+  // usual pace would take 38 seconds, the rest of the finding 39, so 39.
+  assert.equal(secondsLeft({ elapsed: 6, finding: true, checking: true, checkDone: 0, checkTotal: 4 }), 39);
+  // With more lookups known than usual, they set the figure.
+  assert.equal(secondsLeft({ elapsed: 6, finding: true, checking: true, checkDone: 0, checkTotal: 30 }), 75);
   // Twenty of forty done in a hundred seconds: about as long again.
   assert.equal(secondsLeft({ elapsed: 105, finding: false, checking: true, checkDone: 20, checkTotal: 40 }), 100);
   // Never less than a few seconds while something is running.

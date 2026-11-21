@@ -54,8 +54,8 @@ export type RunTimes = {
   complete: number;
   sweep: number;
   end: number;
-  // By item id: when it was found, and when its link or verdict arrived
-  // (the same moment as found, if it needed no lookup).
+  // By item id: when it was found, and when its link arrived (the same
+  // moment as found, if it needed no lookup, as a take or tip never does).
   found: Map<string, number>;
   checked: Map<string, number>;
   // By place in the summary's list of names: when that name's link arrived.
@@ -102,7 +102,7 @@ export function runTimes(run: Run): RunTimes {
 
 // A typical run, for one whose own times were never recorded: the page after
 // four seconds, each section filling in steadily until about twenty, then
-// links and verdicts one after another.
+// the links of the tools and terms one after another.
 function typicalTimes(run: Run): RunTimes {
   const found = new Map<string, number>();
   const checked = new Map<string, number>();
@@ -120,8 +120,10 @@ function typicalTimes(run: Run): RunTimes {
   }
   const complete = 21500;
   const sweep = 36000;
-  const inOrder = [...run.rows].sort((a, b) => found.get(a.id)! - found.get(b.id)!);
+  const linked = (r: RunRow) => r.section === "tool" || r.section === "term";
+  const inOrder = run.rows.filter(linked).sort((a, b) => found.get(a.id)! - found.get(b.id)!);
   inOrder.forEach((r, k) => checked.set(r.id, Math.max(found.get(r.id)! + 1000, 14000 + k * 2500)));
+  for (const r of run.rows) if (!linked(r)) checked.set(r.id, found.get(r.id)!);
   const mentions = run.mentionAt.map((_, j) => 16000 + j * 4000);
   const end = Math.max(sweep, ...checked.values(), ...mentions) + 1500;
   return { recorded: false, title: 1500, extracting: 4000, summary: 8000, done, complete, sweep, end, found, checked, mentions };

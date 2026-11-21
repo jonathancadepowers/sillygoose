@@ -114,7 +114,7 @@ analysesApi.get("/api/analyses/:id", async (c) => {
   });
 });
 
-// Re-run pass 2 only (re-check links, standing, assessments). Dev use.
+// Re-run pass 2 only (look the links up again). Dev use.
 analysesApi.post("/analyses/:id/enrich", async (c) => {
   const id = c.req.param("id");
   const row = await db.query.analyses.findFirst({ where: eq(analyses.id, id) });
@@ -171,19 +171,19 @@ async function publicPathOf(analysisId: string): Promise<string> {
   return row ? `/a/${row.publicId}` : "/";
 }
 
+// The sections whose items are things with a name, and so may get a link.
+const linkable = (section: ItemSection): boolean => section === "tool" || section === "term";
+
 // One extracted item placed in time: what the timeline needs to plot it.
 export type Moment = { id: string; section: ItemSection; name: string; seconds: number };
 // The same item as its section lists it: the moment, plus the words shown for it.
 // `link` is the verified page of the tool or term it names, once the web check has found one.
-// `verdict` and `assessment` are the web check's reading of an argument or tip, when it has one.
 // `context` is where in the video it came up (null on older analyses).
-// `waiting`: the web check is still running and has not reached this item.
+// `waiting`: the web check is still running and has not reached this tool or term.
 export type PageItem = Moment & {
   novice: string;
   context: string | null;
   link: string | null;
-  verdict: string | null;
-  assessment: string | null;
   waiting: boolean;
 };
 
@@ -221,9 +221,6 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
           novice: analysisItems.novice,
           context: analysisItems.context,
           link: entities.link,
-          verdict: analysisItems.assessmentVerdict,
-          assessment: analysisItems.assessment,
-          itemChecked: analysisItems.enrichedAt,
           entityChecked: entities.enrichedAt,
           entityError: entities.enrichmentError,
         })
@@ -251,7 +248,7 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
       marks: analysis.marks,
       completeAt: since(analysis.completedAt),
       endAt: since(analysis.enrichedAt),
-      rows: rows.map((r) => ({ id: r.id, section: r.section, position: r.position, foundAt: since(r.foundAt), checkedAt: since(r.section === "tool" || r.section === "term" ? r.entityChecked : r.itemChecked) })),
+      rows: rows.map((r) => ({ id: r.id, section: r.section, position: r.position, foundAt: since(r.foundAt), checkedAt: linkable(r.section) ? since(r.entityChecked) : since(r.foundAt) })),
       mentionAt: named.map((m) => since(m.entityId ? entityOf.get(m.entityId)?.checked : null)),
     });
     const clock = replayClock(replay, times, now);
@@ -266,7 +263,7 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
       const summarised = at >= times.summary;
       rows = rows
         .filter((r) => times.found.get(r.id)! <= at)
-        .map((r) => (times.checked.get(r.id)! <= at ? r : { ...r, link: null, verdict: null, assessment: null, itemChecked: null, entityChecked: null, entityError: null }));
+        .map((r) => (times.checked.get(r.id)! <= at ? r : { ...r, link: null, entityChecked: null, entityError: null }));
       mentions = summarised ? mentions.map((m, i) => (times.mentions[i]! <= at ? m : { ...m, link: null })) : [];
       // The web check's two counters, as near as the stored run can say: one
       // lookup for each item or name that had to wait for its result.
@@ -293,11 +290,11 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
   const progress = progressOf(analysis, counts, !!source.title, now);
   // A playback run faster than life has less real time left to go.
   if (replay && played && progress.remaining != null) progress.remaining = Math.ceil(progress.remaining / replay.speed);
-  const moments: PageItem[] = rows.map(({ itemChecked, entityChecked, entityError, position, foundAt, ...r }) => ({
+  const moments: PageItem[] = rows.map(({ entityChecked, entityError, position, foundAt, ...r }) => ({
     ...r,
-    // While the web check runs, an item it has not reached yet is "waiting":
-    // a tool or term with no link and no finished lookup, a take or tip not yet assessed.
-    waiting: progress.checking && (r.section === "tool" || r.section === "term" ? !r.link && !entityChecked && !entityError : !itemChecked),
+    // While the web check runs, a tool or term it has not reached yet is
+    // "waiting": no link and no finished lookup. A take or tip never waits.
+    waiting: progress.checking && linkable(r.section) && !r.link && !entityChecked && !entityError,
   }));
   const costUsd = analysis?.status === "complete" ? analysisCostUsd(analysis) : null;
   // `replaying`: what to add to this page's addresses so the playback goes on.

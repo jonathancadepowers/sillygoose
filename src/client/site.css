@@ -713,7 +713,7 @@ html, body {
 .tip:hover .pop, .tip:focus-within .pop { visibility: visible; opacity: 1; transition-delay: 0s; }
 .tip[data-closed] .pop { visibility: hidden; opacity: 0; }
 /* In a row, pointing at a box shows only its one-line label. The longer
-   note behind the three dots, or behind a web check's verdict, opens on a
+   note behind the three dots opens on a
    press instead (site.ts), and the label steps aside while it is open. */
 .tip-press:hover .pop, .tip-press:focus-within .pop { visibility: hidden; opacity: 0; }
 .tip-press[data-open] .pop { visibility: visible; opacity: 1; transition-delay: 0s; }

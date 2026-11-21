@@ -82,7 +82,7 @@ export const analyses = pgTable(
     startedAt: timestamp("started_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
     // Pass 2 (enrichment) runs as its own job after extraction completes, so
-    // the breakdown is usable before links/standing/assessments arrive.
+    // the breakdown is usable before the links arrive.
     enrichmentStatus: text("enrichment_status").$type<EnrichmentStatus>().notNull().default("pending"),
     enrichmentError: text("enrichment_error"),
     enrichmentUsage: jsonb("enrichment_usage").$type<Record<string, number>>().default({}),
@@ -172,9 +172,10 @@ export const analysisItems = pgTable(
     exampleFromVideo: boolean("example_from_video").notNull().default(false),
     speaker: text("speaker"),
     // Pass 2 (enrichment). Tools and terms point at a shared entity, which
-    // carries link and standing. Arguments and tips get a per-item assessment,
-    // since a claim is judged in the context of the video that made it.
+    // carries the link.
     entityId: uuid("entity_id").references(() => entities.id, { onDelete: "set null" }),
+    // No longer written or read: takes and tips used to be checked against
+    // the web. These four columns are to be dropped in a later migration.
     assessmentVerdict: text("assessment_verdict"),
     assessment: text("assessment"),
     assessmentSources: jsonb("assessment_sources").$type<WebSource[]>().default([]),

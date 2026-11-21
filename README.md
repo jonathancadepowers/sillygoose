@@ -1,7 +1,7 @@
 # Silly Goose
 
 Paste a YouTube link, get a structured breakdown: tools and models mentioned,
-jargon explained, arguments assessed. Lives at sillygoose.tv.
+jargon explained, arguments and tips pulled out. Lives at sillygoose.tv.
 
 ## Stack
 

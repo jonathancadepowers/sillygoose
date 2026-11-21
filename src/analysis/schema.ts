@@ -2,7 +2,7 @@ import { z } from "zod";
 
 // Pass 1 (extraction) output. Everything here must come from the transcript.
 // It asks only for what the analysis page shows: nothing is requested "in
-// case". Links and verdicts come from a separate pass with its own schema.
+// case". Links come from a separate pass with its own schema.
 
 const baseItem = {
   name: z.string().describe("Short name of the item as the video refers to it."),

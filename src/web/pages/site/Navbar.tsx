@@ -166,7 +166,7 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
         </button>
       </div>
       <div class="about-body">
-        <p>Silly Goose turns a YouTube video into a breakdown you can read in a few minutes. Paste a link and it pulls out the tools mentioned, the jargon explained in plain words, the opinions argued (each checked against the web), and the practical tips, every one tied to the moment it comes up in the video.</p>
+        <p>Silly Goose turns a YouTube video into a breakdown you can read in a few minutes. Paste a link and it pulls out the tools mentioned, the jargon explained in plain words, the opinions argued, and the practical tips, every one tied to the moment it comes up in the video.</p>
         <p>The aim is to let you learn what a long technology video has to teach without watching all of it, and to jump straight to the parts that matter to you.</p>
         <p>It is in early research preview: still very experimental, and missing a lot of the features we plan to build into it.</p>
         <p>

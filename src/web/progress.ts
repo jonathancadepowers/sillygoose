@@ -10,7 +10,7 @@ export type StepState = "done" | "now" | "wait" | "failed";
 export type Progress = {
   // More is still coming: the page keeps asking for updates.
   live: boolean;
-  // The web check (links and verdicts) is still running: rows without a result show a placeholder.
+  // The web check (links for tools, terms and names) is still running: rows without a result show a placeholder.
   checking: boolean;
   // Why the analysis failed, when it did.
   failed: string | null;
@@ -36,13 +36,14 @@ const RETRY_WATCH_MS = 5 * 60 * 1000;
 // How long is left, in seconds. It is a guess, and a better one the further
 // the run has got. Two things are still to come, side by side: the rest of
 // the insights (all in, second look included, within about FINDING_S of the
-// request) and the web check, which has one lookup to do for most insights.
+// request) and the web check, which has one lookup to do for each tool, term
+// and name it has not met before.
 // For the web check the guess starts from what a lookup usually costs and
 // moves over to the pace actually seen as lookups finish.
 const FINDING_S = 45;
 const CHECK_STARTS_S = 5; // the web check starts about this long after the request
 const USUAL_PER_LOOKUP_S = 2.5; // several lookups run at once; this is the usual time between two finishing
-const USUAL_LOOKUPS = 30; // while insights are still being found, expect at least this many
+const USUAL_LOOKUPS = 15; // while insights are still being found, expect at least this many
 
 export function secondsLeft(at: { elapsed: number; finding: boolean; checking: boolean; checkDone: number; checkTotal: number }): number {
   const findingLeft = at.finding ? Math.max(5, FINDING_S - at.elapsed) : 0;
@@ -93,7 +94,7 @@ export function progressOf(analysis: Analysis | null, counts: Record<ItemSection
   if (failed) text = "Could not finish";
   else if (before) text = hasTitle ? "Reading the transcript" : "Finding the video";
   else if (!complete) text = found ? `Finding insights · ${found}` : "Finding insights";
-  else if (checking) text = analysis.checkTotal ? `Checking facts and links · ${analysis.checkDone} of ${analysis.checkTotal}` : "Checking facts and links";
+  else if (checking) text = analysis.checkTotal ? `Finding links · ${analysis.checkDone} of ${analysis.checkTotal}` : "Finding links";
   else if (sweeping) text = "Taking a second look";
   else text = "Done";
 
@@ -105,7 +106,7 @@ export function progressOf(analysis: Analysis | null, counts: Record<ItemSection
     ...SECTIONS.map((s) => ({ label: SECTION_LABEL[s], state: stepOf(pieces[s]), note: counts[s] ? String(counts[s]) : undefined })),
     { label: "Second look for anything missed", state: sweep },
     {
-      label: "Links and fact check",
+      label: "Links",
       state: failed ? ("failed" as const) : checkOver ? ("done" as const) : analysis.enrichmentStatus === "running" ? ("now" as const) : ("wait" as const),
       note: analysis.checkTotal ? `${analysis.checkDone} of ${analysis.checkTotal}` : undefined,
     },
