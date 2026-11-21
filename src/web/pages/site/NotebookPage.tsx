@@ -12,7 +12,8 @@ import type { Notebook, NoteHidden, NoteItem, NoteVideo } from "../../notebook.j
 // played, a row an insight, each listed once however much was done with it.
 // Above the table, one quiet line: tabs set as plain words that narrow it
 // (All, Pinned, Loved, Played; a fifth, Videos, swaps in the table of the
-// videos they have opened), and a search box. There is no filter by kind:
+// videos they have opened; a sixth, Hidden, the table of the things they
+// have hidden from every analysis), and a search box. There is no filter by kind:
 // the Kind column sorts, and the search finds "tool" or "take".
 // The column heads sort. A row carries its heart and pin, so either can be
 // switched without opening anything; a press anywhere else on the row opens
@@ -59,6 +60,7 @@ export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null
                   ["love", "Loved", notebook.items.filter((t) => t.times.love).length],
                   ["played", "Played", notebook.items.filter((t) => t.times.played).length],
                   ["videos", "Videos", notebook.videos.length],
+                  ["hidden", "Hidden", notebook.hidden.length],
                 ] as [string, string, number][]
               ).map(([tab, label, n]) => (
                 <button type="button" class="nb-tab" data-tab={tab} aria-pressed={tab === "all" ? "true" : "false"}>
@@ -103,30 +105,29 @@ export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null
                 ))}
               </tbody>
             </table>
+            {/* What they have hidden: things, not rows, so each stays off
+                every analysis page under any of its names. */}
+            <table class="note-table note-hidden">
+              <thead>
+                <tr>
+                  <SortHead by="name" label="Hidden" />
+                  <SortHead by="kind" label="Kind" cls="note-col-kind" />
+                  <SortHead by="at" label="Since" cls="note-col-d" sorted="descending" />
+                  <th scope="col" class="note-col-unhide">
+                    <span class="sr-only">Show again</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {notebook.hidden.map((h) => (
+                  <HiddenRow thing={h} />
+                ))}
+              </tbody>
+            </table>
             <p class="note-empty" hidden={notebook.items.length > 0}>
               Nothing here yet. Love or pin an insight on any analysis page, or play its moment in the video, and it lands here.
             </p>
           </div>
-          {/* What they have hidden: things, not rows, so each stays off every
-              analysis page under any of its names. Listed apart from the
-              table above, with the one thing to do about each: show it again. */}
-          {notebook.hidden.length > 0 && (
-            <section class="nb-hidden" aria-labelledby="nb-hidden-title">
-              <h2 class="nb-hidden-title" id="nb-hidden-title">
-                Hidden <b>{notebook.hidden.length}</b>
-              </h2>
-              <p class="nb-hidden-what">Left off every analysis you open, whatever a video calls them.</p>
-              <div class="nb-panel">
-                <table class="note-table note-hidden">
-                  <tbody>
-                    {notebook.hidden.map((h) => (
-                      <HiddenRow thing={h} />
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          )}
           <NoteBox />
         </>
       )}
@@ -190,7 +191,7 @@ const HIDDEN_KIND: Record<EntityKind, { word: string; color: string }> = { ...KI
 const HiddenRow: FC<{ thing: NoteHidden }> = ({ thing: h }) => {
   const kind = HIDDEN_KIND[h.kind];
   return (
-    <tr class="note-hidden-row">
+    <tr class="note-hidden-row" data-name={h.name} data-video={h.names.join(" ")} data-kind={kind.word} data-at={ms(h.at)}>
       <td class="note-name">
         <span>{h.name}</span>
         {h.names.length > 0 && <span class="note-aka">Also: {h.names.slice(0, 4).join(" · ")}{h.names.length > 4 ? ` · and ${h.names.length - 4} more` : ""}</span>}

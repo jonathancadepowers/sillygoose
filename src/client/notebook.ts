@@ -3,18 +3,21 @@
 // by a column, keeps the tabs' counts right as hearts and pins are switched,
 // and runs the panel a row opens.
 
-type Tab = "all" | "pin" | "love" | "played" | "videos";
+type Tab = "all" | "pin" | "love" | "played" | "videos" | "hidden";
+type TableName = "insights" | "videos" | "hidden";
+const tableOf = (t: Tab): TableName => (t === "videos" || t === "hidden" ? t : "insights");
 type Mark = "love" | "pin" | "played";
 
-const TAB_OF_HASH: Record<string, Tab> = { all: "all", pinned: "pin", loved: "love", played: "played", videos: "videos" };
-const HASH_OF_TAB: Record<Tab, string> = { all: "", pin: "pinned", love: "loved", played: "played", videos: "videos" };
-const TIME_OF_TAB: Record<Tab, string> = { all: "at", pin: "atPin", love: "atLove", played: "atPlayed", videos: "at" };
+const TAB_OF_HASH: Record<string, Tab> = { all: "all", pinned: "pin", loved: "love", played: "played", videos: "videos", hidden: "hidden" };
+const HASH_OF_TAB: Record<Tab, string> = { all: "", pin: "pinned", love: "loved", played: "played", videos: "videos", hidden: "hidden" };
+const TIME_OF_TAB: Record<Tab, string> = { all: "at", pin: "atPin", love: "atLove", played: "atPlayed", videos: "at", hidden: "at" };
 const EMPTY: Record<Tab, string> = {
   all: "Nothing here yet. Love or pin an insight on any analysis page, or play its moment in the video, and it lands here.",
   pin: "Nothing pinned yet. Press the pin on any insight to keep it here.",
   love: "Nothing loved yet. Press the heart on any insight you like.",
   played: "Nothing played yet. Press an insight's Mention chip to watch that moment.",
   videos: "No videos yet. Open any analysis while signed in and it is listed here.",
+  hidden: "Nothing hidden. Press the eye on any insight to hide it.",
 };
 const TEXT_SORTS = new Set(["name", "kind", "video", "channel"]);
 
@@ -24,15 +27,19 @@ export function startNotebook(root: HTMLElement): void {
   const box = root.querySelector<HTMLDialogElement>(".note-box");
   const search = root.querySelector<HTMLInputElement>(".nb-search");
   const none = root.querySelector<HTMLElement>(".note-empty");
-  if (!insights || !videos || !box || !search || !none) return; // signed out
+  const hidden = root.querySelector<HTMLTableElement>(".note-hidden");
+  if (!insights || !videos || !hidden || !box || !search || !none) return; // signed out
 
   const insightRows = Array.from(insights.tBodies[0]!.rows);
   const videoRows = Array.from(videos.tBodies[0]!.rows);
+  let hiddenRows = Array.from(hidden.tBodies[0]!.rows);
+  const tables = { insights, videos, hidden };
+  const count = (t: Tab): number => (t === "videos" ? videoRows.length : t === "hidden" ? hiddenRows.length : insightRows.filter((row) => has(row, t)).length);
   const tabs = Array.from(root.querySelectorAll<HTMLElement>(".nb-tab"));
 
   let tab: Tab = TAB_OF_HASH[location.hash.slice(1)] ?? "all";
   // What each table is sorted by. "at" is "when": on a tab, when that was done.
-  const sorts: Record<"insights" | "videos", { by: string; down: boolean }> = { insights: { by: "at", down: true }, videos: { by: "at", down: true } };
+  const sorts: Record<TableName, { by: string; down: boolean }> = { insights: { by: "at", down: true }, videos: { by: "at", down: true }, hidden: { by: "at", down: true } };
   // The insight rows on show, in order: what the panel steps through.
   let shown: HTMLTableRowElement[] = [];
 
@@ -53,15 +60,14 @@ export function startNotebook(root: HTMLElement): void {
     const q = search.value.trim().toLowerCase();
     for (const button of tabs) {
       const t = button.dataset.tab as Tab;
-      const n = t === "videos" ? videoRows.length : insightRows.filter((row) => has(row, t)).length;
-      button.querySelector("b")!.textContent = String(n);
+      button.querySelector("b")!.textContent = String(count(t));
       button.setAttribute("aria-pressed", String(t === tab));
     }
 
-    const onVideos = tab === "videos";
-    const table = onVideos ? videos : insights;
-    const sort = sorts[onVideos ? "videos" : "insights"];
-    const all = onVideos ? videoRows : insightRows.filter((row) => has(row, tab));
+    const which = tableOf(tab);
+    const table = tables[which];
+    const sort = sorts[which];
+    const all = which === "videos" ? videoRows : which === "hidden" ? hiddenRows : insightRows.filter((row) => has(row, tab));
     const matching = all.filter((row) => {
       if (!q) return true;
       return `${row.dataset.name} ${row.dataset.video ?? ""} ${row.dataset.channel ?? ""} ${row.dataset.kind ?? ""}`.toLowerCase().includes(q);
@@ -69,7 +75,7 @@ export function startNotebook(root: HTMLElement): void {
     const rows = sortRows(matching, sort, TIME_OF_TAB[tab]);
     // Rows not on show are taken out of the table, so the banding stays even.
     table.tBodies[0]!.replaceChildren(...rows);
-    if (!onVideos) shown = rows;
+    if (which === "insights") shown = rows;
     table.querySelectorAll<HTMLElement>("th").forEach((th) => {
       const by = th.querySelector<HTMLElement>(".nb-sort")?.dataset.sort;
       if (by === sort.by) th.setAttribute("aria-sort", sort.down ? "descending" : "ascending");
@@ -91,7 +97,7 @@ export function startNotebook(root: HTMLElement): void {
     }
     const head = target?.closest<HTMLElement>(".nb-sort");
     if (head) {
-      const sort = sorts[head.closest(".note-videos") ? "videos" : "insights"];
+      const sort = sorts[head.closest(".note-videos") ? "videos" : head.closest(".note-hidden") ? "hidden" : "insights"];
       const by = head.dataset.sort!;
       // The same column again turns it round. A new one starts A to Z, or latest (longest) first.
       sort.down = sort.by === by ? !sort.down : !TEXT_SORTS.has(by);
@@ -125,8 +131,14 @@ export function startNotebook(root: HTMLElement): void {
     row.querySelector(`.mark[data-mark="${mark}"]`)?.setAttribute("aria-pressed", String(on));
     for (const button of tabs) {
       const t = button.dataset.tab as Tab;
-      if (t !== "videos") button.querySelector("b")!.textContent = String(insightRows.filter((r) => has(r, t)).length);
+      button.querySelector("b")!.textContent = String(count(t));
     }
+  });
+  // A hidden thing was shown again (site.ts tells the server): its row goes.
+  document.addEventListener("sg:unhide", (e) => {
+    const row = (e as CustomEvent<{ row: HTMLTableRowElement }>).detail.row;
+    hiddenRows = hiddenRows.filter((r) => r !== row);
+    draw();
   });
 
   // The panel. Its arrows, or the arrow keys, step through the rows on show.

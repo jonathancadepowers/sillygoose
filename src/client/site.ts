@@ -700,11 +700,8 @@ document.addEventListener("click", (e) => {
   void fetch(`/me/hidden/${encodeURIComponent(button.dataset.thing!)}`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: "{}" }).then(
     (res) => {
       if (!res.ok) return void (button.disabled = false);
-      const section = button.closest(".nb-hidden");
-      button.closest("tr")?.remove();
-      const left = section?.querySelectorAll(".note-hidden-row").length ?? 0;
-      if (left === 0) section?.remove();
-      else section!.querySelector(".nb-hidden-title b")!.textContent = String(left);
+      // The Notebook's table keeps its own account of its rows (see notebook.ts).
+      document.dispatchEvent(new CustomEvent("sg:unhide", { detail: { row: button.closest("tr") } }));
     },
     () => void (button.disabled = false),
   );
