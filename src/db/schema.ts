@@ -174,12 +174,6 @@ export const analysisItems = pgTable(
     // Pass 2 (enrichment). Tools and terms point at a shared entity, which
     // carries the link.
     entityId: uuid("entity_id").references(() => entities.id, { onDelete: "set null" }),
-    // No longer written or read: takes and tips used to be checked against
-    // the web. These four columns are to be dropped in a later migration.
-    assessmentVerdict: text("assessment_verdict"),
-    assessment: text("assessment"),
-    assessmentSources: jsonb("assessment_sources").$type<WebSource[]>().default([]),
-    enrichedAt: timestamp("enriched_at", { withTimezone: true }),
     // When the item was found, so a run can be played back. Null on rows
     // written before this was recorded.
     createdAt: timestamp("created_at", { withTimezone: true }),
