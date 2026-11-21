@@ -6,6 +6,7 @@ import { addUsage } from "../../providers/llm/pricing.js";
 import { config } from "../../config.js";
 import { PermanentFailure } from "../pipeline.js";
 import { entityKey } from "../names.js";
+import { findOrCreateEntity } from "../identity.js";
 
 export { entityKey };
 import { host, resolveSources, verifyLink } from "../links.js";
@@ -199,14 +200,6 @@ async function acceptLink(proposed: string | null, sources: WebSource[]): Promis
     return related(sh, h) || related(th || null, h);
   });
   return grounded ? final : null;
-}
-
-async function findOrCreateEntity(kind: EntityKind, name: string): Promise<Entity> {
-  const key = entityKey(name);
-  const existing = await db.query.entities.findFirst({ where: and(eq(entities.kind, kind), eq(entities.key, key)) });
-  if (existing) return existing;
-  await db.insert(entities).values({ kind, key, name }).onConflictDoNothing();
-  return (await db.query.entities.findFirst({ where: and(eq(entities.kind, kind), eq(entities.key, key)) }))!;
 }
 
 export async function loadEntities(ids: string[]): Promise<Map<string, Entity>> {

@@ -14,6 +14,8 @@ type Props = {
   analysis: typeof analyses.$inferSelect | null;
   counts: Record<ItemSection, number>;
   moments: PageItem[];
+  // Insights about things the person signed in has hidden (never in `moments`).
+  hiddenItems?: PageItem[];
   mentions: SummaryLink[];
   costUsd: number | null;
   progress: Progress;
@@ -140,12 +142,13 @@ const stamp = (text: string): string => {
   return h.toString(36);
 };
 // What a row shows of the web check: still waiting, a link, or nothing found.
-const rowStamp = (t: PageItem): string => (t.waiting ? "w" : t.link ? "r" : "n") + t.tags.join(",");
+const rowStamp = (t: PageItem): string => (t.waiting ? "w" : t.link ? "r" : "n") + (t.hidden ? "h" : "") + t.tags.join(",");
+const hiddenOf = (d: PageData, section: ItemSection): PageItem[] => (d.hiddenItems ?? []).filter((m) => m.section === section);
 const rowsOf = (d: PageData, section: ItemSection): PageItem[] => d.moments.filter((m) => m.section === section);
 // A section is on the page while it has rows, or may yet get some.
 const sectionShown = (d: PageData, section: ItemSection): boolean => {
   const piece = d.progress.pieces[section];
-  return rowsOf(d, section).length > 0 || piece === "wait" || piece === "working";
+  return rowsOf(d, section).length > 0 || hiddenOf(d, section).length > 0 || piece === "wait" || piece === "working";
 };
 const playableOf = (d: PageData): boolean => !!d.analysis && d.analysis.status !== "failed" && d.source.kind === "youtube" && d.source.embeddable !== false;
 
@@ -155,7 +158,7 @@ export function partVersions(d: PageData): Record<PartName, string> {
   const section = (s: ItemSection) =>
     sectionShown(d, s)
       ? stamp(
-          `${d.progress.pieces[s]}|${playableOf(d)}|${rowsOf(d, s)
+          `${d.progress.pieces[s]}|${playableOf(d)}|${[...rowsOf(d, s), ...hiddenOf(d, s)]
             .map((t) => t.id + rowStamp(t))
             .join("")}`,
         )
@@ -277,31 +280,8 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
   const piece = progress.pieces[def.section];
   const noun = source.kind === "youtube" ? "video" : "source";
   const playable = playableOf(data);
-  return (
-    <section class={`block block-${def.color}`} id={def.id} data-v={v} data-state={piece} aria-labelledby={`${def.id}-heading`} style={linkX == null ? undefined : `--link-x:${linkX}%`}>
-      {/* Each section opens and closes from its header, and starts closed.
-          Following a link to the section or to one of its rows opens it (site.ts). */}
-      <details class="block-fold">
-        <summary class="block-head">
-          <svg class="block-chevron" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          <div class="block-title">
-            <h2 id={`${def.id}-heading`}>{def.title}</h2>
-            <p class="block-what">{def.what(noun)}</p>
-          </div>
-          {/* The count goes up as items are found; a dot beats beside it until the section is finished. */}
-          <span class="block-count">
-            {rows.length > 0 || piece === "done" ? rows.length : ""}
-            <span class="sr-only"> {rows.length === 1 ? def.one : def.many}</span>
-          </span>
-          <span class="block-accent">
-            <def.Icon />
-          </span>
-        </summary>
-        <div class="block-body">
-          <ol class="items">
-            {rows.map((t) => {
+  const hidden = hiddenOf(data, def.section);
+  const row = (t: PageItem) => {
               const site = t.link ? siteOf(t.link) : null;
               const contextId = `context-${t.id}`;
               return (
@@ -366,14 +346,47 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                             </span>
                           </span>
                         )}
-                        {marks && <MarkButtons id={t.id} name={t.name} loved={marks.love.has(t.id)} pinned={marks.pin.has(t.id)} tips />}
+                        {marks && <MarkButtons id={t.id} name={t.name} loved={marks.love.has(t.id)} pinned={marks.pin.has(t.id)} hidden={t.hidden} tips />}
                       </div>
                     )}
                   </div>
                 </li>
               );
-            })}
+  };
+  return (
+    <section class={`block block-${def.color}`} id={def.id} data-v={v} data-state={piece} aria-labelledby={`${def.id}-heading`} style={linkX == null ? undefined : `--link-x:${linkX}%`}>
+      {/* Each section opens and closes from its header, and starts closed.
+          Following a link to the section or to one of its rows opens it (site.ts). */}
+      <details class="block-fold">
+        <summary class="block-head">
+          <svg class="block-chevron" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <div class="block-title">
+            <h2 id={`${def.id}-heading`}>{def.title}</h2>
+            <p class="block-what">{def.what(noun)}</p>
+          </div>
+          {/* The count goes up as items are found; a dot beats beside it until the section is finished. */}
+          <span class="block-count">
+            {rows.length > 0 || piece === "done" ? rows.length : ""}
+            <span class="sr-only"> {rows.length === 1 ? def.one : def.many}</span>
+          </span>
+          <span class="block-accent">
+            <def.Icon />
+          </span>
+        </summary>
+        <div class="block-body">
+          <ol class="items">
+            {rows.map(row)}
           </ol>
+          {hidden.length > 0 && (
+            // What the reader has hidden, folded away under the list. Each row's
+            // Hide switch is on; pressing it brings the row back.
+            <details class="hidden-fold">
+              <summary class="hidden-head">{hidden.length} hidden</summary>
+              <ol class="hidden-items">{hidden.map(row)}</ol>
+            </details>
+          )}
         </div>
       </details>
     </section>
@@ -443,7 +456,7 @@ export const AnalysisPage: FC<Props> = (data) => {
   return (
     <SiteLayout title={title} viewer={data.viewer}>
       {/* While more is coming, data-live says where to ask for it. */}
-      <article class="analysis" data-live={progress.live ? `/a/${source.publicId}/live${data.replaying ? `?${data.replaying}` : ""}` : undefined}>
+      <article class="analysis" data-refresh={`/a/${source.publicId}/live`} data-live={progress.live ? `/a/${source.publicId}/live${data.replaying ? `?${data.replaying}` : ""}` : undefined}>
         <div class="analysis-head">
           <SourceIcon kind={source.kind} />
           <h1 class="analysis-title">{title}</h1>

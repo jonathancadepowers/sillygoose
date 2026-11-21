@@ -61,4 +61,7 @@ export interface LlmProvider {
   readonly model: string;
   generateStructured<T>(req: StructuredRequest<T>): Promise<StructuredResponse<T>>;
   streamJson(req: StreamRequest, onPiece: (piece: string) => void): Promise<StreamResponse>;
+  // Each text as a list of numbers; texts that mean the same come out close
+  // together. In the order given.
+  embed(texts: string[]): Promise<number[][]>;
 }

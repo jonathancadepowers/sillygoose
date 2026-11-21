@@ -1,11 +1,12 @@
 import { Hono } from "hono";
-import { and, count, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, count, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import { analyses, analysisItems, entities, itemTags, sources, tags, transcripts, type ItemSection } from "../../db/schema.js";
 import { enqueueAnalysis, enqueueEnrichment } from "../../db/queue.js";
 import { config, isProduction } from "../../config.js";
 import { refusalToStart, visitorKey } from "../limits.js";
 import { progressOf } from "../progress.js";
+import { hiddenThings } from "../notebook.js";
 import { parseReplay, replayClock, replayFailure, replayQuery, runTimes, type Replay } from "../replay.js";
 import { canonicalUrl, parseYouTubeId } from "../../analysis/youtube.js";
 import { estimateCostUsd } from "../../providers/llm/pricing.js";
@@ -187,6 +188,8 @@ export type PageItem = Moment & {
   // Its three tags, in order; none on an analysis made before tags, or until they are chosen.
   tags: string[];
   waiting: boolean;
+  // The person looking has hidden the thing this is about (see notebook.ts).
+  hidden: boolean;
 };
 
 // The public page is addressed by the source's short public ID and shows the
@@ -197,7 +200,11 @@ export type PageItem = Moment & {
 // With `replay`, a finished analysis is shown as it stood part of the way
 // through its run (see replay.ts): the same rows, less whatever had not
 // arrived yet. Nothing is changed in the database.
-export async function loadPublicAnalysis(publicId: string, replay: Replay | null = null) {
+//
+// With `viewerId`, insights about things that person has hidden are taken
+// out of `moments` (and so off the timeline and out of the counts) and given
+// separately as `hiddenItems`.
+export async function loadPublicAnalysis(publicId: string, replay: Replay | null = null, viewerId: string | null = null) {
   let source = await db.query.sources.findFirst({ where: eq(sources.publicId, publicId) });
   if (!source) return null;
   let analysis = (await db.query.analyses.findFirst({ where: eq(analyses.sourceId, source.id), orderBy: desc(analyses.createdAt) })) ?? null;
@@ -223,6 +230,7 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
           novice: analysisItems.novice,
           context: analysisItems.context,
           link: entities.link,
+          thing: sql<string | null>`coalesce(${entities.sameAs}, ${entities.id})`,
           entityChecked: entities.enrichedAt,
           entityError: entities.enrichmentError,
         })
@@ -305,16 +313,21 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
   const tagsOf = new Map<string, string[]>();
   // In a playback the tags come with the end of the second look, as they did.
   if (!played || played.at >= played.times.sweep) for (const t of tagRows) tagsOf.set(t.itemId, [...(tagsOf.get(t.itemId) ?? []), t.name]);
-  const moments: PageItem[] = rows.map(({ entityChecked, entityError, position, foundAt, ...r }) => ({
+  const hiddenByViewer = viewerId && rows.length ? await hiddenThings(viewerId) : new Set<string>();
+  const all: PageItem[] = rows.map(({ entityChecked, entityError, position, foundAt, thing, ...r }) => ({
     ...r,
+    hidden: !!thing && hiddenByViewer.has(thing),
     tags: tagsOf.get(r.id) ?? [],
     // While the web check runs, a tool or term it has not reached yet is
     // "waiting": no link and no finished lookup. A take or tip never waits.
     waiting: progress.checking && linkable(r.section) && !r.link && !entityChecked && !entityError,
   }));
+  const moments = all.filter((m) => !m.hidden);
+  const hiddenItems = all.filter((m) => m.hidden);
+  for (const m of hiddenItems) counts[m.section]--;
   const costUsd = analysis?.status === "complete" ? analysisCostUsd(analysis) : null;
   // `replaying`: what to add to this page's addresses so the playback goes on.
-  return { source, analysis, counts, moments, mentions, costUsd, progress, played, replaying: replay && played ? replayQuery(replay) : null };
+  return { source, analysis, counts, moments, hiddenItems, mentions, costUsd, progress, played, replaying: replay && played ? replayQuery(replay) : null };
 }
 
 // A name in the summary and where it should lead.

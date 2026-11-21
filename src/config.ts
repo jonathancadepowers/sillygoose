@@ -14,6 +14,9 @@ const schema = z.object({
   GEMINI_MODEL: z.string().default("gemini-3.8-flash"),
   // Pass 2 can run on a different model than extraction. Empty = same as GEMINI_MODEL.
   ENRICHMENT_MODEL: z.string().default(""),
+  // Turns a line of text into numbers that sit close together when two lines
+  // mean the same (see analysis/identity.ts).
+  EMBEDDING_MODEL: z.string().default("gemini-embedding-001"),
   ENRICHMENT_CONCURRENCY: z.coerce.number().int().positive().default(8),
   // How many videos the worker analyses, and web-checks, at the same time.
   WORKER_CONCURRENCY: z.coerce.number().int().positive().default(3),

@@ -1,6 +1,7 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
-import { analyses, analysisItems, itemMarks, sources, sourceViews, type ItemMarkKind, type ItemSection } from "../db/schema.js";
+import { analyses, analysisItems, entities, hiddenEntities, itemMarks, sources, sourceViews, type EntityKind, type ItemMarkKind, type ItemSection } from "../db/schema.js";
+import { canonicalId, findOrCreateEntity } from "../analysis/identity.js";
 
 // A signed-in person's Notebook: the insights they have loved and pinned,
 // the videos they have opened, and the insights whose moment in the video
@@ -40,6 +41,90 @@ export async function setMark(userId: string, itemId: string, kind: ItemMarkKind
   return true;
 }
 
+// Hiding. A person hides a thing, not a row: the insight's entity, or the
+// older entity it was judged another name for. From then on every insight
+// about that thing is left off their pages, whatever a video calls it.
+
+// The things a person has hidden.
+export async function hiddenThings(userId: string): Promise<Set<string>> {
+  const rows = await db
+    .select({ id: sql<string>`coalesce(${entities.sameAs}, ${entities.id})` })
+    .from(hiddenEntities)
+    .innerJoin(entities, eq(entities.id, hiddenEntities.entityId))
+    .where(eq(hiddenEntities.userId, userId));
+  return new Set(rows.map((r) => r.id));
+}
+
+// Hides, or shows again, the thing an insight is about. Answers false when
+// there is no such insight.
+export async function setHidden(userId: string, itemId: string, on: boolean): Promise<boolean> {
+  if (!UUID.test(itemId)) return false;
+  const item = await db.query.analysisItems.findFirst({ where: eq(analysisItems.id, itemId), columns: { id: true, section: true, name: true, novice: true, entityId: true } });
+  if (!item) return false;
+  let entity = item.entityId ? await db.query.entities.findFirst({ where: eq(entities.id, item.entityId), columns: { id: true, sameAs: true } }) : null;
+  if (!entity) {
+    // An insight from before identities, not yet tied to its thing.
+    entity = await findOrCreateEntity(item.section, item.name, item.novice);
+    await db.update(analysisItems).set({ entityId: entity.id }).where(eq(analysisItems.id, item.id));
+  }
+  const thing = canonicalId(entity);
+  if (on) await db.insert(hiddenEntities).values({ userId, entityId: thing, itemId: item.id }).onConflictDoNothing();
+  else await unhide(userId, thing);
+  return true;
+}
+
+// Shows a hidden thing again, by the thing itself (the Notebook's list).
+export async function unhide(userId: string, entityId: string): Promise<boolean> {
+  if (!UUID.test(entityId)) return false;
+  // Whichever name of the thing the hide was recorded under.
+  const names = await db.select({ id: entities.id }).from(entities).where(sql`${entities.id} = ${entityId} or ${entities.sameAs} = ${entityId}`);
+  if (names.length) await db.delete(hiddenEntities).where(and(eq(hiddenEntities.userId, userId), inArray(hiddenEntities.entityId, names.map((n) => n.id))));
+  return true;
+}
+
+// One hidden thing in a Notebook: what it is, the other names it goes by,
+// and the video it was hidden in (null if that analysis has since gone).
+export type NoteHidden = {
+  entityId: string;
+  kind: EntityKind;
+  name: string;
+  about: string | null;
+  names: string[];
+  at: Date;
+  source: { publicId: string; title: string | null } | null;
+};
+
+async function loadHidden(userId: string): Promise<NoteHidden[]> {
+  const rows = await db
+    .select({
+      entityId: sql<string>`coalesce(${entities.sameAs}, ${entities.id})`,
+      kind: entities.kind,
+      name: entities.name,
+      about: entities.about,
+      at: hiddenEntities.createdAt,
+      itemName: analysisItems.name,
+      publicId: sources.publicId,
+      title: sources.title,
+    })
+    .from(hiddenEntities)
+    .innerJoin(entities, eq(entities.id, hiddenEntities.entityId))
+    .leftJoin(analysisItems, eq(analysisItems.id, hiddenEntities.itemId))
+    .leftJoin(analyses, eq(analyses.id, analysisItems.analysisId))
+    .leftJoin(sources, eq(sources.id, analyses.sourceId))
+    .where(eq(hiddenEntities.userId, userId))
+    .orderBy(desc(hiddenEntities.createdAt))
+    .limit(MOST);
+  if (!rows.length) return [];
+  const ids = rows.map((r) => r.entityId);
+  const others = await db.select({ of: entities.sameAs, id: entities.id, name: entities.name }).from(entities).where(sql`${entities.sameAs} in ${ids} or ${entities.id} in ${ids}`);
+  return rows.map((r) => {
+    // Shown under the name the person saw when they hid it.
+    const name = r.itemName ?? r.name;
+    const names = [...new Set(others.filter((o) => o.of === r.entityId || o.id === r.entityId).map((o) => o.name))].filter((n) => n.toLowerCase() !== name.toLowerCase());
+    return { entityId: r.entityId, kind: r.kind, name, about: r.about, names, at: r.at, source: r.publicId ? { publicId: r.publicId, title: r.title } : null };
+  });
+}
+
 // Notes that a person opened a video's page.
 export async function recordView(userId: string, sourceId: string): Promise<void> {
   const now = new Date();
@@ -63,7 +148,7 @@ export type NoteItem = {
   source: { publicId: string; kind: string; externalId: string; url: string; title: string | null };
 };
 export type NoteVideo = { publicId: string; title: string | null; channel: string | null; durationSeconds: number | null; at: Date };
-export type Notebook = { items: NoteItem[]; videos: NoteVideo[] };
+export type Notebook = { items: NoteItem[]; videos: NoteVideo[]; hidden: NoteHidden[] };
 
 const MOST = 1500; // marks, and videos; far more than anyone has yet
 
@@ -120,5 +205,5 @@ export async function loadNotebook(userId: string): Promise<Notebook> {
     .where(eq(sourceViews.userId, userId))
     .orderBy(desc(sourceViews.lastAt))
     .limit(MOST);
-  return { items: Array.from(byId.values()), videos };
+  return { items: Array.from(byId.values()), videos, hidden: await loadHidden(userId) };
 }

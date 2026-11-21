@@ -25,6 +25,7 @@ import { EXTRACTION_SYSTEM, extractionUserPrompt, formatTranscript, ONLY, SWEEP_
 import { ItemStream } from "./streamJson.js";
 import { entityKey } from "./names.js";
 import { tagAnalysis } from "./tags.js";
+import { settleIdentities } from "./identity.js";
 
 // Thrown for failures that should not be retried (no captions, private video).
 export class PermanentFailure extends Error {}
@@ -337,7 +338,17 @@ export async function runAnalysis(analysisId: string): Promise<void> {
       parts.sweep = "failed";
       console.warn(`[pipeline] ${analysisId} sweep failed: ${err instanceof Error ? err.message : err}`);
     }
-    // Stage 4: three tags for every insight, from the site's one vocabulary.
+    // Stage 4, two things at once. Identity: each insight is tied to the
+    // thing it is about, and new things are compared with the known ones (so
+    // that what a reader has hidden stays hidden under another name).
+    const identity = settleIdentities(analysisId, llm).then(
+      (r) => {
+        usage = addUsage(usage, r.usage);
+        console.log(`[pipeline] ${analysisId} identity: ${r.compared} new, ${r.asked} asked about, ${r.merged} same as a known one`);
+      },
+      (err) => console.warn(`[pipeline] ${analysisId} identity failed: ${err instanceof Error ? err.message : err}`),
+    );
+    // And three tags for every insight, from the site's one vocabulary.
     // The page shows the second look as still going until they are in.
     try {
       const t = await tagAnalysis(analysisId, llm, source.title);
@@ -346,6 +357,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     } catch (err) {
       console.warn(`[pipeline] ${analysisId} tagging failed: ${err instanceof Error ? err.message : err}`);
     }
+    await identity;
     mark("sweep");
     await writing;
     await db.update(analyses).set({ usage: { ...usage }, parts: { ...parts }, marks: { ...marks } }).where(eq(analyses.id, analysisId));

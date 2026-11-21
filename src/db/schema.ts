@@ -120,7 +120,10 @@ export type EnrichmentStatus = (typeof ENRICHMENT_STATUSES)[number];
 export type WebSource = { url: string; title: string | null };
 
 // A tool, term or person as a thing in the world, shared across every
-// analysis that mentions it. Its link is looked up once here (with web
+// analysis that mentions it. A take or a tip has one too: it is what lets a
+// person hide "this, whatever it is called next time" (see
+// src/analysis/identity.ts). `same_as` points at the entity this one was
+// judged to be another name for; an entity with none is its own. Its link is looked up once here (with web
 // grounding) and refreshed on a schedule, instead of once per mention.
 // (link_kind, standing and standing_reason are no longer asked for: the page
 // never showed them. The columns remain for rows written before that.)
@@ -128,7 +131,7 @@ export const entities = pgTable(
   "entities",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    kind: text("kind").$type<EntityKind>().notNull(), // "tool" | "term" | "person"
+    kind: text("kind").$type<EntityKind>().notNull(), // "tool" | "term" | "person" | "argument" | "tip"
     key: text("key").notNull(), // normalized name, for matching
     name: text("name").notNull(), // display name, from the first mention
     link: text("link"), // verified reachable before it is stored
@@ -139,13 +142,20 @@ export const entities = pgTable(
     enrichmentModel: text("enrichment_model"),
     enrichedAt: timestamp("enriched_at", { withTimezone: true }),
     enrichmentError: text("enrichment_error"),
+    // Identity: a line on what it is (from its first mention), that line's
+    // meaning as numbers, the entity it is another name for, and when it was
+    // compared with the others (null: not yet).
+    about: text("about"),
+    embedding: real("embedding").array(),
+    sameAs: uuid("same_as"),
+    matchedAt: timestamp("matched_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("entities_kind_key").on(t.kind, t.key)],
+  (t) => [uniqueIndex("entities_kind_key").on(t.kind, t.key), index("entities_same_as").on(t.sameAs)],
 );
 
-export const ENTITY_KINDS = ["tool", "term", "person"] as const;
+export const ENTITY_KINDS = ["tool", "term", "person", "argument", "tip"] as const;
 export type EntityKind = (typeof ENTITY_KINDS)[number];
 
 export const ITEM_SECTIONS = ["tool", "term", "argument", "tip"] as const;
@@ -296,6 +306,20 @@ export const itemMarks = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("item_marks_user_item_kind").on(t.userId, t.itemId, t.kind), index("item_marks_user_created").on(t.userId, t.createdAt)],
+);
+
+// What a signed-in person has hidden: a thing, not a row, so that it stays
+// hidden in every video under every name. `item_id` is the row they pressed
+// Hide on, for showing it in their Notebook.
+export const hiddenEntities = pgTable(
+  "hidden_entities",
+  {
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    entityId: uuid("entity_id").notNull().references(() => entities.id, { onDelete: "cascade" }),
+    itemId: uuid("item_id").references(() => analysisItems.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.entityId] })],
 );
 
 // The videos a signed-in person has opened: one row per person and video,

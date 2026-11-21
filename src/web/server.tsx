@@ -51,8 +51,8 @@ app.get("/library", async (c) => c.html(<LibraryPage rows={await loadLibrary()} 
 // short public ID, e.g. /a/k3f9x2qm.
 app.get("/a/:id", async (c) => {
   // "?replay" plays a finished analysis back from the start (see replay.ts).
-  const data = await loadPublicAnalysis(c.req.param("id"), parseReplay(c.req.query(), "page"));
   const viewer = await viewerFrom(c);
+  const data = await loadPublicAnalysis(c.req.param("id"), parseReplay(c.req.query(), "page"), viewer?.id ?? null);
   if (!data) return c.html(<NotFoundPage viewer={viewer} />, 404);
   // Views and likes drift. Refresh them in the background when they are over
   // an hour old; this response does not wait for it.
@@ -60,7 +60,7 @@ app.get("/a/:id", async (c) => {
   // Signed in: the video goes into their Notebook, and each insight shows
   // whether they have loved or pinned it.
   if (viewer) void recordView(viewer.id, data.source.id).catch((err) => console.warn("[notebook] view not recorded:", err));
-  const marks = viewer ? await marksOn(viewer.id, data.moments.map((m) => m.id)) : null;
+  const marks = viewer ? await marksOn(viewer.id, [...data.moments, ...data.hiddenItems].map((m) => m.id)) : null;
   return c.html(<AnalysisPage {...data} viewer={viewer} marks={marks} />);
 });
 

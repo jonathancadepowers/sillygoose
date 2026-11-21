@@ -3,9 +3,9 @@ import { SiteLayout } from "./SiteLayout.js";
 import { itemAnchor, momentUrl } from "./Timeline.js";
 import { MarkButtons } from "./MarkButtons.js";
 import { formatTime } from "../../../shared/timeline.js";
-import type { ItemSection } from "../../../db/schema.js";
+import type { EntityKind, ItemSection } from "../../../db/schema.js";
 import type { Viewer } from "../../auth/session.js";
-import type { Notebook, NoteItem, NoteVideo } from "../../notebook.js";
+import type { Notebook, NoteHidden, NoteItem, NoteVideo } from "../../notebook.js";
 
 // The Notebook: one signed-in person's own page, reached from the navbar's
 // menu. It is one working table of every insight they have loved, pinned or
@@ -107,6 +107,26 @@ export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null
               Nothing here yet. Love or pin an insight on any analysis page, or play its moment in the video, and it lands here.
             </p>
           </div>
+          {/* What they have hidden: things, not rows, so each stays off every
+              analysis page under any of its names. Listed apart from the
+              table above, with the one thing to do about each: show it again. */}
+          {notebook.hidden.length > 0 && (
+            <section class="nb-hidden" aria-labelledby="nb-hidden-title">
+              <h2 class="nb-hidden-title" id="nb-hidden-title">
+                Hidden <b>{notebook.hidden.length}</b>
+              </h2>
+              <p class="nb-hidden-what">Left off every analysis you open, whatever a video calls them.</p>
+              <div class="nb-panel">
+                <table class="note-table note-hidden">
+                  <tbody>
+                    {notebook.hidden.map((h) => (
+                      <HiddenRow thing={h} />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
           <NoteBox />
         </>
       )}
@@ -159,6 +179,30 @@ const InsightRow: FC<{ item: NoteItem }> = ({ item: t }) => {
       <td class="note-col-d">{formatDay(t.at)}</td>
       <td class="note-col-marks">
         <MarkButtons id={t.id} name={t.name} loved={!!t.times.love} pinned={!!t.times.pin} />
+      </td>
+    </tr>
+  );
+};
+
+// A hidden thing: its name as it was when hidden, any other names it goes
+// by, and the button that shows it again.
+const HIDDEN_KIND: Record<EntityKind, { word: string; color: string }> = { ...KIND, person: { word: "Person", color: "grey" } };
+const HiddenRow: FC<{ thing: NoteHidden }> = ({ thing: h }) => {
+  const kind = HIDDEN_KIND[h.kind];
+  return (
+    <tr class="note-hidden-row">
+      <td class="note-name">
+        <span>{h.name}</span>
+        {h.names.length > 0 && <span class="note-aka">Also: {h.names.slice(0, 4).join(" · ")}{h.names.length > 4 ? ` · and ${h.names.length - 4} more` : ""}</span>}
+      </td>
+      <td class="note-col-kind">
+        <span class={`chip chip-${kind.color}`}>{kind.word}</span>
+      </td>
+      <td class="note-col-d">{formatDay(h.at)}</td>
+      <td class="note-col-unhide">
+        <button type="button" class="nb-unhide" data-thing={h.entityId} aria-label={`Show again: ${h.name}`}>
+          Unhide
+        </button>
       </td>
     </tr>
   );

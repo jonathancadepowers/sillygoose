@@ -630,7 +630,7 @@ document.querySelectorAll<HTMLElement>(".rp").forEach((root) => {
 
 // An analysis that is still being made fills the page in as it goes.
 const analysisPage = document.querySelector<HTMLElement>(".analysis");
-if (analysisPage) startLive(analysisPage, { rowsChanged: markShortRows });
+const live = analysisPage ? startLive(analysisPage, { rowsChanged: markShortRows }) : null;
 
 // The Notebook (signed in only). The heart and the pin on an insight are
 // switches: a press flips the button at once and tells the server, and is
@@ -639,7 +639,7 @@ if (analysisPage) startLive(analysisPage, { rowsChanged: markShortRows });
 // copy of the button is kept in step. Playing an insight's moment in the
 // video is noted too, for the Notebook's "Played" list.
 const signedIn = !!document.querySelector(".nav-initial");
-const tellNotebook = (item: string, kind: "love" | "pin" | "played", on: boolean): Promise<boolean> =>
+const tellNotebook = (item: string, kind: "love" | "pin" | "played" | "hide", on: boolean): Promise<boolean> =>
   fetch(`/me/items/${encodeURIComponent(item)}/${kind}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -654,6 +654,20 @@ if (signedIn) {
     const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>(".mark[data-mark][data-item]") : null;
     if (!button) return;
     const item = button.dataset.item!;
+    if (button.dataset.mark === "hide") {
+      // Hide (or show again): the server says which rows that takes off this
+      // page, since the same thing may be here under more than one name.
+      const hide = button.getAttribute("aria-pressed") !== "true";
+      button.disabled = true;
+      void tellNotebook(item, "hide", hide).then((ok) => {
+        button.disabled = false;
+        if (!ok) return;
+        button.setAttribute("aria-pressed", String(hide));
+        button.blur();
+        live?.refresh();
+      });
+      return;
+    }
     const kind = button.dataset.mark === "pin" ? "pin" : "love";
     const on = button.getAttribute("aria-pressed") !== "true";
     const show = (state: boolean) => {
@@ -676,6 +690,25 @@ if (signedIn) {
     if (chip) void tellNotebook(chip.dataset.item!, "played", true);
   });
 }
+
+// The Notebook's list of hidden things: Unhide shows one again and takes its
+// row off the list.
+document.addEventListener("click", (e) => {
+  const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>(".nb-unhide[data-thing]") : null;
+  if (!button) return;
+  button.disabled = true;
+  void fetch(`/me/hidden/${encodeURIComponent(button.dataset.thing!)}`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: "{}" }).then(
+    (res) => {
+      if (!res.ok) return void (button.disabled = false);
+      const section = button.closest(".nb-hidden");
+      button.closest("tr")?.remove();
+      const left = section?.querySelectorAll(".note-hidden-row").length ?? 0;
+      if (left === 0) section?.remove();
+      else section!.querySelector(".nb-hidden-title b")!.textContent = String(left);
+    },
+    () => void (button.disabled = false),
+  );
+});
 
 // The Notebook: its tabs, search, sorting and panel.
 const notebook = document.querySelector<HTMLElement>(".notebook");

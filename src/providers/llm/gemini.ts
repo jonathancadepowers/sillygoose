@@ -107,6 +107,24 @@ export class GeminiProvider implements LlmProvider {
     return { data: this.parse(req, fill.text), usage, model: this.model, raw: fill.text, sources: research.sources };
   }
 
+  async embed(texts: string[]): Promise<number[][]> {
+    const out: number[][] = [];
+    for (let i = 0; i < texts.length; i += 50) {
+      const batch = texts.slice(i, i + 50);
+      try {
+        const res = await this.ai.models.embedContent({ model: config.EMBEDDING_MODEL, contents: batch, config: { taskType: "SEMANTIC_SIMILARITY", outputDimensionality: 256 } });
+        const got = (res.embeddings ?? []).map((e) => e.values ?? []);
+        if (got.length !== batch.length || got.some((v) => v.length === 0)) throw new LlmError("Gemini returned no embedding for some texts", true);
+        out.push(...got);
+      } catch (err) {
+        if (err instanceof LlmError) throw err;
+        const status = (err as { status?: number }).status;
+        throw new LlmError(`Gemini embedding failed (${status ?? "network"}): ${(err as Error).message}`, status === 429 || status === 503 || status === 504 || status === undefined, err);
+      }
+    }
+    return out;
+  }
+
   private async call(opts: {
     system: string;
     user: string;

@@ -1,14 +1,15 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { config, isProduction } from "../../config.js";
 import { ITEM_MARK_KINDS, type ItemMarkKind } from "../../db/schema.js";
-import { loadNotebook, setMark } from "../notebook.js";
+import { loadNotebook, setHidden, setMark, unhide } from "../notebook.js";
 import { NotebookPage } from "../pages/site/NotebookPage.js";
 import { viewerFrom } from "./auth.js";
 
 // The Notebook page, and the one endpoint its buttons use.
 //
 //   GET  /notebook                 the signed-in person's own notebook
-//   POST /me/items/<item>/<kind>   kind: love | pin | played, body {"on": true|false}
+//   POST /me/items/<item>/<kind>   kind: love | pin | played | hide, body {"on": true|false}
+//   POST /me/hidden/<thing>        shows a hidden thing again
 //
 // Both act only for the person signed in on the request.
 
@@ -20,17 +21,33 @@ notebookRoutes.get("/notebook", async (c) => {
   return c.html(<NotebookPage viewer={viewer} notebook={viewer ? await loadNotebook(viewer.id) : null} />);
 });
 
-notebookRoutes.post("/me/items/:item/:kind", async (c) => {
-  // Sent only by the site's own script: JSON, and from this site.
-  if (!(c.req.header("content-type") ?? "").includes("application/json")) return c.json({ error: "Not understood." }, 400);
+// Sent only by the site's own script: JSON, from this site, by someone signed in.
+const sender = async (c: Context) => {
+  if (!(c.req.header("content-type") ?? "").includes("application/json")) return { refusal: c.json({ error: "Not understood." }, 400) };
   const home = isProduction ? config.PUBLIC_ORIGIN.replace(/\/$/, "") : new URL(c.req.url).origin;
   const from = c.req.header("origin");
-  if (from && from !== home) return c.json({ error: "That request did not come from this site." }, 403);
+  if (from && from !== home) return { refusal: c.json({ error: "That request did not come from this site." }, 403) };
   const viewer = await viewerFrom(c);
-  if (!viewer) return c.json({ error: "Sign in first." }, 401);
+  if (!viewer) return { refusal: c.json({ error: "Sign in first." }, 401) };
+  return { viewer };
+};
+
+notebookRoutes.post("/me/hidden/:thing", async (c) => {
+  const { viewer, refusal } = await sender(c);
+  if (!viewer) return refusal;
+  return (await unhide(viewer.id, c.req.param("thing"))) ? c.json({ on: false }) : c.json({ error: "Not found." }, 404);
+});
+
+notebookRoutes.post("/me/items/:item/:kind", async (c) => {
+  const { viewer, refusal } = await sender(c);
+  if (!viewer) return refusal;
+  const body = (await c.req.json().catch(() => null)) as { on?: unknown } | null;
+  if (c.req.param("kind") === "hide") {
+    const hide = body?.on === true;
+    return (await setHidden(viewer.id, c.req.param("item"), hide)) ? c.json({ on: hide }) : c.json({ error: "Not found." }, 404);
+  }
   const kind = c.req.param("kind") as ItemMarkKind;
   if (!ITEM_MARK_KINDS.includes(kind)) return c.json({ error: "Not found." }, 404);
-  const body = (await c.req.json().catch(() => null)) as { on?: unknown } | null;
   // A moment once played stays played.
   const on = kind === "played" ? true : body?.on === true;
   const done = await setMark(viewer.id, c.req.param("item"), kind, on);

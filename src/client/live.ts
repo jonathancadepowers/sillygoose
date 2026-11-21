@@ -38,10 +38,12 @@ const make = (html: string): HTMLElement | null => {
 };
 const clock = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
-export function startLive(article: HTMLElement, hooks: { rowsChanged: () => void }): void {
+// Gives back `refresh`: ask the server once, now, whatever the page's state
+// (used after the reader hides or shows something, which changes the rows).
+export function startLive(article: HTMLElement, hooks: { rowsChanged: () => void }): { refresh: () => void } {
   const pill = startPill();
-  const url = article.dataset.live;
-  if (!url) return;
+  const url = article.dataset.live ?? article.dataset.refresh;
+  if (!url) return { refresh: () => {} };
 
   // The timeline and the chips above it are wired together (the chips are its
   // legend), so when either is replaced the pair is wired afresh. A timeline
@@ -110,6 +112,13 @@ export function startLive(article: HTMLElement, hooks: { rowsChanged: () => void
     const count = old.querySelector(".block-count");
     const freshCount = fresh.querySelector(".block-count");
     if (count && freshCount) count.innerHTML = freshCount.innerHTML;
+    // What the reader has hidden, under the list: swapped whole, left open if it was.
+    const fold = old.querySelector<HTMLDetailsElement>(".hidden-fold");
+    const freshFold = fresh.querySelector<HTMLDetailsElement>(".hidden-fold");
+    if (freshFold && fold?.open) freshFold.open = true;
+    if (fold && freshFold) fold.replaceWith(freshFold);
+    else if (fold) fold.remove();
+    else if (freshFold) old.querySelector(".block-body")?.append(freshFold);
     // The rows: add what is new, replace what has changed, keep the rest untouched.
     const list = old.querySelector<HTMLElement>(".items");
     if (!list) return;
@@ -206,7 +215,8 @@ export function startLive(article: HTMLElement, hooks: { rowsChanged: () => void
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") void ask();
   });
-  void ask();
+  if (article.dataset.live) void ask();
+  return { refresh: () => void ask() };
 }
 
 // The progress pill. Drawn by the server; kept current here.

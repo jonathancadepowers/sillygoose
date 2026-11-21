@@ -18,9 +18,15 @@ export const PIN_BODY = "M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V
 export const PIN_POINT = "M12 17v5.4";
 const PIN_GLINT = "M11.3 7.2v3.4";
 
+// An eye, struck through: hide. On an analysis page a third switch takes the
+// thing an insight is about off the person's pages from then on, in every
+// video and under every name (see src/web/notebook.ts).
+const EYE = "M2.2 12c2.3-4.2 5.7-6.3 9.8-6.3s7.5 2.1 9.8 6.3c-2.3 4.2-5.7 6.3-9.8 6.3S4.5 16.2 2.2 12z";
+
+// `hidden`: given (true or false) where the Hide switch belongs.
 // `tips`: say what each does in the site's own small label over the button
 // (see [data-tip] in site.css) in place of the browser's slower one.
-export const MarkButtons: FC<{ id: string; name: string; loved: boolean; pinned: boolean; tips?: boolean }> = ({ id, name, loved, pinned, tips }) => (
+export const MarkButtons: FC<{ id: string; name: string; loved: boolean; pinned: boolean; hidden?: boolean; tips?: boolean }> = ({ id, name, loved, pinned, hidden, tips }) => (
   <span class="marks">
     <button type="button" class="mark mark-love" data-mark="love" data-item={id} aria-pressed={loved ? "true" : "false"} aria-label={`Love: ${name}`} title={tips ? undefined : "Love"} data-tip={tips ? "Love this" : undefined} data-tip-on={tips ? "Loved" : undefined}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -39,5 +45,16 @@ export const MarkButtons: FC<{ id: string; name: string; loved: boolean; pinned:
         </g>
       </svg>
     </button>
+    {hidden != null && (
+      <button type="button" class="mark mark-hide" data-mark="hide" data-item={id} aria-pressed={hidden ? "true" : "false"} aria-label={`Hide: ${name}`} title={tips ? undefined : "Hide"} data-tip={tips ? "Hide this from now on" : undefined} data-tip-on={tips ? "Hidden. Press to show" : undefined}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path class="mark-shape" d={EYE} stroke-width="2.1" />
+            <circle class="mark-point" cx="12" cy="12" r="2.6" stroke-width="2.1" />
+            <path class="mark-point mark-strike" d="M4.6 19.6L19.4 4.4" stroke-width="2.1" />
+          </g>
+        </svg>
+      </button>
+    )}
   </span>
 );

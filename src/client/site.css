@@ -1447,3 +1447,36 @@ th[aria-sort="ascending"] .nb-sort::after { transform: rotate(180deg); }
 @media (hover: hover) { .note-box .chip-time:hover { box-shadow: inset 0 0 0 1.5px var(--ink); } }
 .note-go { text-decoration: none; padding-left: 16px; }
 .note-go:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Hide: the third switch on a row. Not set, a plain eye; set (the row is
+   among the hidden ones), the eye is struck through. */
+.mark-hide { --mark: #cfc9bc; }
+.mark-hide .mark-strike { opacity: 0; }
+.mark-hide[aria-pressed="true"] .mark-strike { opacity: 1; }
+.mark-hide[aria-pressed="true"] .mark-shape { fill: none; }
+.mark-hide:disabled { opacity: 0.5; }
+
+/* What the reader has hidden, folded away under a section's list. */
+.hidden-fold { margin-top: 10px; }
+.hidden-fold > .hidden-head { margin-left: 16px; }
+.hidden-head { display: inline-block; cursor: pointer; list-style: none; font-size: 12.5px; color: color-mix(in srgb, var(--ink) 55%, transparent); padding: 4px 2px; }
+.hidden-head::-webkit-details-marker { display: none; }
+.hidden-head::after { content: " · show"; }
+.hidden-fold[open] > .hidden-head::after { content: " · put away"; }
+.hidden-head:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 3px; }
+@media (hover: hover) { .hidden-head:hover { color: var(--ink); } }
+.hidden-items { margin: 0; padding: 0; list-style: none; counter-reset: item; }
+.hidden-items > .item .item-main { opacity: 0.55; }
+
+/* The Notebook's list of hidden things, under its table. */
+.nb-hidden { margin-top: 34px; }
+.nb-hidden-title { margin: 0; font-size: 15px; line-height: 22px; font-weight: 700; }
+.nb-hidden-title b { font-weight: 500; color: #8a857a; margin-left: 4px; }
+.nb-hidden-what { margin: 2px 0 10px; font-size: 13.5px; line-height: 20px; color: #8a857a; }
+.note-hidden .note-name span { display: block; }
+.note-hidden .note-name .note-aka { margin-top: 2px; font-size: 12.5px; line-height: 18px; font-weight: 400; color: #8a857a; }
+.note-table .note-col-unhide { width: 112px; text-align: right; overflow: visible; text-overflow: clip; padding-right: 12px; }
+.nb-unhide { font: inherit; font-size: 13px; padding: 4px 10px; border: 1px solid #d6d1c6; border-radius: 6px; background: none; color: var(--ink); cursor: pointer; }
+.nb-unhide:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.nb-unhide:disabled { opacity: 0.5; }
+@media (hover: hover) { .nb-unhide:hover { background-color: rgba(60, 45, 25, 0.05); } }
