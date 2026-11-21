@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { and, count, desc, eq, inArray, ne } from "drizzle-orm";
 import { db } from "../../db/client.js";
-import { analyses, analysisItems, entities, sources, transcripts, type ItemSection } from "../../db/schema.js";
+import { analyses, analysisItems, entities, itemTags, sources, tags, transcripts, type ItemSection } from "../../db/schema.js";
 import { enqueueAnalysis, enqueueEnrichment } from "../../db/queue.js";
 import { config, isProduction } from "../../config.js";
 import { refusalToStart, visitorKey } from "../limits.js";
@@ -184,6 +184,8 @@ export type PageItem = Moment & {
   novice: string;
   context: string | null;
   link: string | null;
+  // Its three tags, in order; none on an analysis made before tags, or until they are chosen.
+  tags: string[];
   waiting: boolean;
 };
 
@@ -290,8 +292,22 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
   const progress = progressOf(analysis, counts, !!source.title, now);
   // A playback run faster than life has less real time left to go.
   if (replay && played && progress.remaining != null) progress.remaining = Math.ceil(progress.remaining / replay.speed);
+  // Each item's tags, in the order they were given.
+  const tagRows = analysis
+    ? await db
+        .select({ itemId: itemTags.itemId, name: tags.name })
+        .from(itemTags)
+        .innerJoin(tags, eq(itemTags.tagId, tags.id))
+        .innerJoin(analysisItems, eq(itemTags.itemId, analysisItems.id))
+        .where(eq(analysisItems.analysisId, analysis.id))
+        .orderBy(itemTags.position)
+    : [];
+  const tagsOf = new Map<string, string[]>();
+  // In a playback the tags come with the end of the second look, as they did.
+  if (!played || played.at >= played.times.sweep) for (const t of tagRows) tagsOf.set(t.itemId, [...(tagsOf.get(t.itemId) ?? []), t.name]);
   const moments: PageItem[] = rows.map(({ entityChecked, entityError, position, foundAt, ...r }) => ({
     ...r,
+    tags: tagsOf.get(r.id) ?? [],
     // While the web check runs, a tool or term it has not reached yet is
     // "waiting": no link and no finished lookup. A take or tip never waits.
     waiting: progress.checking && linkable(r.section) && !r.link && !entityChecked && !entityError,

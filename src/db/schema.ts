@@ -1,5 +1,5 @@
 import {
-  pgTable, text, timestamp, uuid, integer, jsonb, boolean, real, uniqueIndex, index,
+  pgTable, text, timestamp, uuid, integer, jsonb, boolean, real, uniqueIndex, index, primaryKey,
 } from "drizzle-orm/pg-core";
 import { newPublicId } from "./publicId.js";
 
@@ -183,6 +183,33 @@ export const analysisItems = pgTable(
     index("analysis_items_section_name").on(t.section, t.name),
     index("analysis_items_entity_id").on(t.entityId),
   ],
+);
+
+// The site's one vocabulary of tags. Every insight carries exactly three,
+// chosen by the model from this list wherever one fits (see
+// src/analysis/tags.ts). A tag is one lower-case word; `key` is that word
+// with everything but letters and digits removed, so that "open-source" and
+// "opensource" cannot both exist.
+export const tags = pgTable(
+  "tags",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    key: text("key").notNull(),
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("tags_key").on(t.key)],
+);
+
+// Which tags an insight carries, in the order the model gave them.
+export const itemTags = pgTable(
+  "item_tags",
+  {
+    itemId: uuid("item_id").notNull().references(() => analysisItems.id, { onDelete: "cascade" }),
+    tagId: uuid("tag_id").notNull().references(() => tags.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.itemId, t.tagId] }), index("item_tags_tag_id").on(t.tagId)],
 );
 
 // People with an account. An account is an email address and nothing more:

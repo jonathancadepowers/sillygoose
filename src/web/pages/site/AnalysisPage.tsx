@@ -52,35 +52,11 @@ function siteOf(link: string): string | null {
   }
 }
 
-// PLACEHOLDER. The pipeline does not produce tags yet, so these are made up
-// to show what three one-word tags per tool look like. Tools we know get
-// hand-picked tags; any other gets three from a pool, chosen by its name so
-// they stay the same from one page load to the next.
-const SAMPLE_TAGS: Record<string, [string, string, string]> = {
-  "dall-e": ["image", "generative", "openai"],
-  midjourney: ["image", "art", "diffusion"],
-  google: ["company", "research", "search"],
-  chatgpt: ["chatbot", "assistant", "llm"],
-  "gpt-2": ["model", "text", "legacy"],
-  "gpt-3": ["model", "text", "api"],
-  python: ["language", "programming", "opensource"],
-  patreon: ["membership", "creators", "funding"],
-};
-const TAG_POOL = ["model", "platform", "app", "api", "image", "video", "audio", "text", "agent", "coding", "search", "research", "opensource", "mobile", "creative", "productivity", "automation", "hardware"];
-const TERM_TAG_POOL = ["concept", "math", "architecture", "training", "inference", "data", "language", "vectors", "probability", "layers", "memory", "tuning", "theory", "numbers", "structure", "sampling", "encoding", "output"];
-function sampleTags(name: string, pool: string[] = TAG_POOL): string[] {
-  const known = SAMPLE_TAGS[name.trim().toLowerCase()];
-  if (known) return known;
-  let h = 0;
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  // Steps of 7 through a pool of 18 never repeat within three picks.
-  return [0, 1, 2].map((i) => pool[(h + i * 7) % pool.length]!);
-}
-
 // The four sections of the page, in order. Tools and terms are things with a
-// name: a row has the name, its explanation, tags, and a chip to its page.
+// name: a row has the name, its explanation, and a chip to its page.
 // Arguments and tips are sentences ("claims"): a row has the sentence and
-// its explanation, and no link.
+// its explanation, and no link. Every row ends with the item's three tags,
+// once they have been chosen (src/analysis/tags.ts).
 export type SectionDef = {
   section: ItemSection;
   id: string;
@@ -90,7 +66,6 @@ export type SectionDef = {
   one: string;
   many: string;
   claims: boolean;
-  tagPool?: string[];
   Icon: FC;
 };
 
@@ -165,7 +140,7 @@ const stamp = (text: string): string => {
   return h.toString(36);
 };
 // What a row shows of the web check: still waiting, a link, or nothing found.
-const rowStamp = (t: PageItem): string => (t.waiting ? "w" : t.link ? "r" : "n");
+const rowStamp = (t: PageItem): string => (t.waiting ? "w" : t.link ? "r" : "n") + t.tags.join(",");
 const rowsOf = (d: PageData, section: ItemSection): PageItem[] => d.moments.filter((m) => m.section === section);
 // A section is on the page while it has rows, or may yet get some.
 const sectionShown = (d: PageData, section: ItemSection): boolean => {
@@ -337,10 +312,9 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                       <span class="item-title">{t.name}</span>
                     </h3>
                     <p class="item-novice">{t.novice}</p>
-                    {/* Placeholder tags: see sampleTags. */}
-                    {!def.claims && (
-                      <ul class="item-tags">
-                        {sampleTags(t.name, def.tagPool).map((tag) => (
+                    {t.tags.length > 0 && (
+                      <ul class="item-tags" aria-label="Tags">
+                        {t.tags.map((tag) => (
                           <li class="tag">
                             <TagIcon />
                             {tag}
@@ -706,7 +680,7 @@ const DotsIcon: FC = () => (
 
 export const SECTIONS: SectionDef[] = [
   { section: "tool", id: "tools", color: "blue", title: "Tools", what: (n) => `The software, services and AI models mentioned in the ${n}.`, one: "tool", many: "tools", claims: false, Icon: ToolsIcon },
-  { section: "term", id: "terms", color: "orange", title: "Terms", what: (n) => `The jargon used in the ${n}, explained in plain words.`, one: "term", many: "terms", claims: false, tagPool: TERM_TAG_POOL, Icon: TermsIcon },
+  { section: "term", id: "terms", color: "orange", title: "Terms", what: (n) => `The jargon used in the ${n}, explained in plain words.`, one: "term", many: "terms", claims: false, Icon: TermsIcon },
   { section: "argument", id: "takes", color: "green", title: "Takes", what: (n) => `The arguments and opinions made in the ${n}.`, one: "take", many: "takes", claims: true, Icon: ArgumentsIcon },
   { section: "tip", id: "tips", color: "grey", title: "Tips", what: (n) => `The practical advice given in the ${n}.`, one: "tip", many: "tips", claims: true, Icon: TipsIcon },
 ];

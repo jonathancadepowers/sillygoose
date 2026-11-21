@@ -24,6 +24,7 @@ import {
 import { EXTRACTION_SYSTEM, extractionUserPrompt, formatTranscript, ONLY, SWEEP_SYSTEM, sweepUserPrompt } from "./prompts.js";
 import { ItemStream } from "./streamJson.js";
 import { entityKey } from "./names.js";
+import { tagAnalysis } from "./tags.js";
 
 // Thrown for failures that should not be retried (no captions, private video).
 export class PermanentFailure extends Error {}
@@ -51,6 +52,7 @@ async function setStatus(analysisId: string, status: AnalysisStatus, extra: Part
 //      The web check (pass 2) is started here too and follows the items in.
 //   3. The analysis is marked complete. A slower, more careful call then
 //      sweeps the transcript for anything the quick calls missed and adds it.
+//   4. Every insight is given its three tags (see tags.ts).
 //
 // `parts` on the analysis records how far each piece has got; the page reads
 // it to show progress. A retry after a crash starts the items again from
@@ -334,6 +336,15 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     } catch (err) {
       parts.sweep = "failed";
       console.warn(`[pipeline] ${analysisId} sweep failed: ${err instanceof Error ? err.message : err}`);
+    }
+    // Stage 4: three tags for every insight, from the site's one vocabulary.
+    // The page shows the second look as still going until they are in.
+    try {
+      const t = await tagAnalysis(analysisId, llm, source.title);
+      usage = addUsage(usage, t.usage);
+      console.log(`[pipeline] ${analysisId} tags: ${t.tagged} tagged, ${t.reused} carried over, ${t.created} new tags, ${t.missed} missed`);
+    } catch (err) {
+      console.warn(`[pipeline] ${analysisId} tagging failed: ${err instanceof Error ? err.message : err}`);
     }
     mark("sweep");
     await writing;
