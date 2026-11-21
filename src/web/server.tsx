@@ -18,6 +18,7 @@ import { liveUpdate } from "./live.js";
 import { parseReplay } from "./replay.js";
 import { authRoutes, viewerFrom } from "./routes/auth.js";
 import { notebookRoutes } from "./routes/notebook.js";
+import { adminRoutes } from "./routes/admin.js";
 import { marksOn, recordView } from "./notebook.js";
 
 const app = new Hono();
@@ -40,6 +41,7 @@ app.route("/", health);
 app.route("/", analysesApi);
 app.route("/", authRoutes);
 app.route("/", notebookRoutes);
+app.route("/", adminRoutes);
 
 // The site has three pages: the homepage, an analysis page, and the library
 // of every video analysed so far (reached from the navbar's menu bars).

@@ -231,10 +231,25 @@ export const users = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email").notNull(), // lower case
     username: text("username").notNull(),
+    // May open /admin and change the site's settings. Given by hand
+    // (src/worker/make-admin.ts), never by anything on the site.
+    isAdmin: boolean("is_admin").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("users_email").on(t.email), uniqueIndex("users_username").on(t.username)],
 );
+
+// The site's default hide list (set at /admin): things every new account
+// starts with hidden, which its owner can unhide in their Notebook like any
+// other. An entry that is not `active` is kept on the list but given to
+// nobody. `pushed_at`: when it was last given to the accounts that already
+// existed.
+export const defaultHidden = pgTable("default_hidden", {
+  entityId: uuid("entity_id").primaryKey().references(() => entities.id, { onDelete: "cascade" }),
+  active: boolean("active").notNull().default(true),
+  pushedAt: timestamp("pushed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 // The ways a person can sign in. One user can have several (Google, Apple,
 // email), each a row here; signing in a new way with an address that already

@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { giveDefaults } from "../admin.js";
 import { and, eq, gt } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import { sessions, userLogins, users, type LoginProvider } from "../../db/schema.js";
@@ -12,7 +13,8 @@ import { SignInRefused } from "./shared.js";
 // holding a random token; the database keeps only the token's hash.
 
 // The person looking at the page, if they are signed in.
-export type Viewer = { id: string; email: string; username: string };
+// `admin`: may open /admin.
+export type Viewer = { id: string; email: string; username: string; admin: boolean };
 
 export const SESSION_COOKIE = "sg_session";
 export const SESSION_SECONDS = 60 * 24 * 60 * 60; // sixty days
@@ -37,9 +39,11 @@ export async function signIn(who: { provider: LoginProvider; subject: string; em
   if (!email) throw new SignInRefused("No email address came with that sign-in, so an account could not be made for it.");
   // Two sign-ins at the same moment may both try to make the account: the
   // second insert does nothing, and the row is read back either way.
-  await db.insert(users).values({ email, username: email }).onConflictDoNothing();
+  const made = await db.insert(users).values({ email, username: email }).onConflictDoNothing().returning({ id: users.id });
   const user = await db.query.users.findFirst({ where: eq(users.email, email) });
   if (!user) throw new Error("account could not be made");
+  // A new account starts with the site's default hide list (see /admin).
+  if (made.length) await giveDefaults(user.id).catch((err) => console.warn("[admin] default hide list not given:", err));
   await db.insert(userLogins).values({ userId: user.id, provider: who.provider, subject: who.subject }).onConflictDoNothing();
   return user.id;
 }
@@ -59,7 +63,7 @@ export async function endSession(token: string | undefined): Promise<void> {
 export async function viewerOf(token: string | undefined): Promise<Viewer | null> {
   if (!token) return null;
   const [row] = await db
-    .select({ id: users.id, email: users.email, username: users.username })
+    .select({ id: users.id, email: users.email, username: users.username, admin: users.isAdmin })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, hashOf(token)), gt(sessions.expiresAt, new Date())));

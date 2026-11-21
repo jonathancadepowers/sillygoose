@@ -707,6 +707,12 @@ document.addEventListener("click", (e) => {
   );
 });
 
+// A form that asks before it is sent (the admin page's Push and Remove).
+document.addEventListener("submit", (e) => {
+  const form = e.target instanceof HTMLFormElement ? e.target : null;
+  if (form?.dataset.confirm && !window.confirm(form.dataset.confirm)) e.preventDefault();
+});
+
 // The Notebook: its tabs, search, sorting and panel.
 const notebook = document.querySelector<HTMLElement>(".notebook");
 if (notebook) startNotebook(notebook);

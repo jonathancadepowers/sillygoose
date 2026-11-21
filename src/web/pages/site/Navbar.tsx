@@ -24,13 +24,15 @@ import { config } from "../../../config.js";
 // Centre: SILLY [goose] GOOSE, with the goose at the horizontal centre of the page.
 // The two Os of GOOSE are set as slashed zeros (see .nav-zero); the link's
 // aria-label carries the real name.
-export type SitePage = "home" | "library" | "notebook" | "privacy";
-// "mine": shown only to someone signed in (their Notebook).
-const MENU: { key: SitePage; href: string; label: string; mine?: boolean }[] = [
+export type SitePage = "home" | "library" | "notebook" | "privacy" | "admin";
+// "mine": shown only to someone signed in (their Notebook). "admin": shown
+// only to an administrator.
+const MENU: { key: SitePage; href: string; label: string; mine?: boolean; admin?: boolean }[] = [
   { key: "home", href: "/", label: "Home Page" },
   { key: "library", href: "/library", label: "Analysis Library" },
   { key: "notebook", href: "/notebook", label: "My Notebook", mine: true },
   { key: "privacy", href: "/privacy", label: "Privacy Policy" },
+  { key: "admin", href: "/admin", label: "Admin", admin: true },
 ];
 
 export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ current, viewer }) => (
@@ -47,7 +49,7 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
           </svg>
         </summary>
         <nav class="nav-drop" aria-label="Site">
-          {MENU.filter((item) => !item.mine || viewer).map((item) => (
+          {MENU.filter((item) => (!item.mine || viewer) && (!item.admin || viewer?.admin)).map((item) => (
             <a href={item.href} aria-current={item.key === current ? "page" : undefined}>
               {item.label}
             </a>
