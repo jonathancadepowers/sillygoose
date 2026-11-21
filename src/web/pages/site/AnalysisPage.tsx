@@ -7,6 +7,7 @@ import type { Viewer } from "../../auth/session.js";
 import { itemAnchor, momentUrl, Timeline } from "./Timeline.js";
 import { formatTime } from "../../../shared/timeline.js";
 import { MarkButtons } from "./MarkButtons.js";
+import { searchUrl } from "../../searchQuery.js";
 import type { Marks } from "../../notebook.js";
 
 type Props = {
@@ -324,7 +325,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                       <span class="side-box chip-wait">Finding link</span>
                     ) : (
                       // No verified site for this one: offer a search for its name instead.
-                      <a class="side-box chip-search" href={`https://www.google.com/search?q=${encodeURIComponent(t.name)}`} target="_blank" rel="noopener noreferrer" data-tip="Search the web for this">
+                      <a class="side-box chip-search" href={searchUrl(t)} target="_blank" rel="noopener noreferrer" data-tip="Search the web for this">
                         <SearchIcon />
                         <span class="side-text">Search Google</span>
                       </a>

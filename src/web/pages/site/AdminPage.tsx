@@ -7,14 +7,14 @@ import type { Defaults, FoundThing } from "../../admin.js";
 // The site's settings (/admin), for administrators. It is laid out like any
 // settings page: the sections listed down the left, in groups, and the one
 // that is open on the right. Each section is a page of its own
-// (/admin/<id>), made of "settings": a title, a line on what it does, and
-// its controls. To add a section, add it to ADMIN_SECTIONS and give it a
+// (/admin/<id>), made of "settings": a title and its controls, with no
+// explanatory text. To add a section, add it to ADMIN_SECTIONS and give it a
 // body below; the list at the left and the routes follow.
 //
 // Nothing here needs scripts: every control is a form that posts and comes
 // back with a line saying what was done (src/web/routes/admin.tsx).
 
-export const ADMIN_SECTIONS = [{ id: "hidden", group: "Accounts", title: "Default hide list", what: "What every new account starts with hidden." }] as const;
+export const ADMIN_SECTIONS = [{ id: "hidden", group: "Accounts", title: "Default hide list" }] as const;
 export type AdminSectionId = (typeof ADMIN_SECTIONS)[number]["id"];
 
 const KIND: Record<EntityKind, { word: string; color: string }> = {
@@ -24,7 +24,6 @@ const KIND: Record<EntityKind, { word: string; color: string }> = {
   tip: { word: "Tip", color: "grey" },
   person: { word: "Person", color: "grey" },
 };
-const formatDay = (d: Date): string => d.toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 type HiddenData = { defaults: Defaults; q: string; found: FoundThing[] };
 
@@ -54,7 +53,6 @@ export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: stri
           <div class="adm-body">
             <header class="adm-head">
               <h2>{open.title}</h2>
-              <p>{open.what}</p>
             </header>
             {note && (
               <p class="adm-note" role="status">
@@ -69,11 +67,10 @@ export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: stri
   );
 };
 
-// One setting: what it is at the left of its head, and its controls under it.
-const Setting: FC<{ title: string; what: string; children?: unknown }> = ({ title, what, children }) => (
+// One setting: its title, and its controls under it.
+const Setting: FC<{ title: string; children?: unknown }> = ({ title, children }) => (
   <section class="adm-set">
     <h3>{title}</h3>
-    <p class="adm-what">{what}</p>
     {children}
   </section>
 );
@@ -95,9 +92,9 @@ const HiddenSection: FC<HiddenData> = ({ defaults, q, found }) => {
   const exact = found.some((t) => t.name.toLowerCase() === q.toLowerCase());
   return (
     <>
-      <Setting title="Add to the list" what="Find a tool, term, take or tip the site already knows, or add a tool or term by name before any video has mentioned it.">
+      <Setting title="Add to the list">
         <form method="get" action="/admin/hidden" class="adm-find">
-          <input type="search" name="q" value={q} placeholder="Name, such as Google" aria-label="Find a thing to add" autocomplete="off" spellcheck={false} />
+          <input type="search" name="q" value={q} placeholder="Search" aria-label="Find a thing to add" autocomplete="off" spellcheck={false} />
           <button type="submit" class="adm-btn">
             Find
           </button>
@@ -118,7 +115,7 @@ const HiddenSection: FC<HiddenData> = ({ defaults, q, found }) => {
                 {!exact && (
                   <tr>
                     <td class="note-name">
-                      {q} <span class="note-aka">New to the site</span>
+                      {q}
                     </td>
                     <td class="note-col-kind"></td>
                     <td class="adm-col-acts">
@@ -131,19 +128,11 @@ const HiddenSection: FC<HiddenData> = ({ defaults, q, found }) => {
             </table>
           </div>
         )}
-        {defaults.mine > 0 && (
-          <p class="adm-aside">
-            <Do action="mine" label={`Add everything I have hidden (${defaults.mine})`} quiet />
-          </p>
-        )}
       </Setting>
 
-      <Setting
-        title={`On the list (${defaults.rows.length})`}
-        what={`A new account starts with these hidden, and its owner can unhide any of them in their Notebook. Push hides an entry for the ${defaults.accounts} ${defaults.accounts === 1 ? "account" : "accounts"} that already exist, including any that unhid it. Removing an entry does not unhide it for anyone.`}
-      >
+      <Setting title={`On the list (${defaults.rows.length})`}>
         {defaults.rows.length === 0 ? (
-          <p class="adm-empty">Nothing on the list. New accounts start with nothing hidden.</p>
+          <p class="adm-empty">Nothing on the list.</p>
         ) : (
           <div class="nb-panel adm-panel">
             <table class="note-table adm-table">
@@ -151,7 +140,6 @@ const HiddenSection: FC<HiddenData> = ({ defaults, q, found }) => {
                 <tr>
                   <th scope="col">Thing</th>
                   <th scope="col" class="note-col-kind">Kind</th>
-                  <th scope="col" class="adm-col-n">Hidden for</th>
                   <th scope="col" class="adm-col-acts">
                     <span class="sr-only">Actions</span>
                   </th>
@@ -159,7 +147,7 @@ const HiddenSection: FC<HiddenData> = ({ defaults, q, found }) => {
               </thead>
               <tbody>
                 {defaults.rows.map((r) => (
-                  <tr class={r.active ? undefined : "adm-off"}>
+                  <tr>
                     <td class="note-name">
                       {r.name}
                       {r.names.length > 0 && <span class="note-aka">Also: {r.names.slice(0, 3).join(" · ")}</span>}
@@ -167,11 +155,7 @@ const HiddenSection: FC<HiddenData> = ({ defaults, q, found }) => {
                     <td class="note-col-kind">
                       <span class={`chip chip-${KIND[r.kind].color}`}>{KIND[r.kind].word}</span>
                     </td>
-                    <td class="adm-col-n" title={r.pushedAt ? `Last pushed ${formatDay(r.pushedAt)}` : "Never pushed"}>
-                      {r.hiddenFor} of {defaults.accounts}
-                    </td>
                     <td class="adm-col-acts">
-                      <Do action="active" id={r.entityId} label={r.active ? "On for new accounts" : "Off for new accounts"} fields={{ on: r.active ? "0" : "1" }} quiet={!r.active} />
                       <Do action="push" id={r.entityId} label="Push" confirm={`Hide "${r.name}" for every existing account?`} />
                       <Do action="remove" id={r.entityId} label="Remove" quiet confirm={`Remove "${r.name}" from the list?`} />
                     </td>

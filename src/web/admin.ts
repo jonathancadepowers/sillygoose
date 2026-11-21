@@ -12,10 +12,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HIDEABLE: EntityKind[] = ["tool", "term", "argument", "tip"];
 
 export type DefaultRow = { entityId: string; kind: EntityKind; name: string; names: string[]; active: boolean; pushedAt: Date | null; createdAt: Date; hiddenFor: number };
-export type Defaults = { rows: DefaultRow[]; accounts: number; mine: number };
+export type Defaults = { rows: DefaultRow[]; accounts: number };
 
 // The list, the latest entry first, with how many accounts have each hidden now.
-export async function loadDefaults(adminId: string): Promise<Defaults> {
+export async function loadDefaults(): Promise<Defaults> {
   const list = await db
     .select({ entityId: defaultHidden.entityId, kind: entities.kind, name: entities.name, active: defaultHidden.active, pushedAt: defaultHidden.pushedAt, createdAt: defaultHidden.createdAt })
     .from(defaultHidden)
@@ -26,11 +26,9 @@ export async function loadDefaults(adminId: string): Promise<Defaults> {
   const counts = ids.length ? await db.select({ entityId: hiddenEntities.entityId, n: sql<number>`count(*)::int` }).from(hiddenEntities).where(inArray(hiddenEntities.entityId, ids)).groupBy(hiddenEntities.entityId) : [];
   const countOf = new Map(counts.map((c) => [c.entityId, c.n]));
   const [{ n: accounts } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(users);
-  const [{ n: mine } = { n: 0 }] = await db.select({ n: sql<number>`count(*)::int` }).from(hiddenEntities).where(eq(hiddenEntities.userId, adminId));
   return {
     rows: list.map((r) => ({ ...r, names: [...new Set(others.filter((o) => o.of === r.entityId).map((o) => o.name))], hiddenFor: countOf.get(r.entityId) ?? 0 })),
     accounts,
-    mine,
   };
 }
 
@@ -70,24 +68,6 @@ export async function addDefaultByName(kind: EntityKind, name: string): Promise<
   if (!clean || !(kind === "tool" || kind === "term")) return false;
   const entity = await findOrCreateEntity(kind, clean);
   return addDefault(entity.id);
-}
-
-// Everything the administrator has hidden themself goes onto the list.
-export async function addMine(adminId: string): Promise<number> {
-  const mine = await db
-    .select({ id: sql<string>`coalesce(${entities.sameAs}, ${entities.id})` })
-    .from(hiddenEntities)
-    .innerJoin(entities, eq(entities.id, hiddenEntities.entityId))
-    .where(eq(hiddenEntities.userId, adminId));
-  if (!mine.length) return 0;
-  const made = await db.insert(defaultHidden).values(mine.map((m) => ({ entityId: m.id }))).onConflictDoNothing().returning({ id: defaultHidden.entityId });
-  return made.length;
-}
-
-// On: new accounts get it. Off: it stays on the list and nobody gets it.
-export async function setDefaultActive(entityId: string, active: boolean): Promise<boolean> {
-  if (!UUID.test(entityId)) return false;
-  return (await db.update(defaultHidden).set({ active }).where(eq(defaultHidden.entityId, entityId)).returning({ id: defaultHidden.entityId })).length > 0;
 }
 
 // Off the list. Accounts that already have it hidden keep it hidden.

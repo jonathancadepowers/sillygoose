@@ -1,6 +1,6 @@
 import { Hono, type Context } from "hono";
 import { config, isProduction } from "../../config.js";
-import { addDefault, addDefaultByName, addMine, findThings, loadDefaults, pushDefault, removeDefault, setDefaultActive } from "../admin.js";
+import { addDefault, addDefaultByName, findThings, loadDefaults, pushDefault, removeDefault } from "../admin.js";
 import { ADMIN_SECTIONS, AdminPage } from "../pages/site/AdminPage.js";
 import { NotFoundPage } from "../pages/site/AnalysisPage.js";
 import { viewerFrom } from "./auth.js";
@@ -37,7 +37,7 @@ adminRoutes.get("/admin/:section", async (c) => {
   if (!viewer || !section) return missing(c);
   c.header("Cache-Control", "private, no-store");
   const q = (c.req.query("q") ?? "").trim();
-  return c.html(<AdminPage viewer={viewer} section={section.id} note={c.req.query("note") ?? null} hidden={{ defaults: await loadDefaults(viewer.id), q, found: q ? await findThings(q) : [] }} />);
+  return c.html(<AdminPage viewer={viewer} section={section.id} note={c.req.query("note") ?? null} hidden={{ defaults: await loadDefaults(), q, found: q ? await findThings(q) : [] }} />);
 });
 
 adminRoutes.post("/admin/hidden/:action", async (c) => {
@@ -54,12 +54,6 @@ adminRoutes.post("/admin/hidden/:action", async (c) => {
       const kind = form.kind === "term" ? "term" : "tool";
       return back(c, (await addDefaultByName(kind, name)) ? `Added "${name}" to the list.` : "That could not be added.");
     }
-    case "mine": {
-      const n = await addMine(viewer.id);
-      return back(c, n ? `Added ${n} from your own hidden list.` : "Everything you have hidden is already on the list.");
-    }
-    case "active":
-      return back(c, (await setDefaultActive(id, form.on === "1")) ? (form.on === "1" ? "New accounts will get it." : "New accounts will no longer get it.") : "No such entry.");
     case "remove":
       return back(c, (await removeDefault(id)) ? "Removed from the list. Accounts that already had it hidden keep it hidden." : "No such entry.");
     case "push": {
