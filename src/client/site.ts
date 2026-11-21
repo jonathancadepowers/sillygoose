@@ -30,6 +30,31 @@ const reopenTip = (e: MouseEvent | FocusEvent) => {
 document.addEventListener("mouseout", reopenTip);
 document.addEventListener("focusout", reopenTip);
 
+// In a row, a longer note (why the item came up, what the web check found)
+// opens when its box is pressed, not when it is pointed at: pointing shows
+// only the box's one-line label. One note is open at a time. Another press,
+// a press elsewhere, or Escape puts it away.
+const shutNote = (tip: Element) => {
+  tip.removeAttribute("data-open");
+  tip.querySelector(":scope > button")?.setAttribute("aria-expanded", "false");
+};
+document.addEventListener("click", (e) => {
+  const target = e.target instanceof Element ? e.target : null;
+  const tip = target?.closest(".tip-press > button")?.parentElement ?? null;
+  document.querySelectorAll(".tip-press[data-open]").forEach((open) => {
+    if (open !== tip && !(target && open.contains(target))) shutNote(open);
+  });
+  if (!tip || !tip.querySelector(".pop")) return;
+  if (tip.hasAttribute("data-open")) shutNote(tip);
+  else {
+    tip.setAttribute("data-open", "");
+    tip.querySelector(":scope > button")?.setAttribute("aria-expanded", "true");
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") document.querySelectorAll(".tip-press[data-open]").forEach(shutNote);
+});
+
 // A description that fits on one line leaves its row's second line free. Mark
 // those rows (the stylesheet then stacks their tags into the room), and look
 // again whenever the text may have re-wrapped: once the fonts are in, and when

@@ -364,10 +364,10 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                       <span class="side-time">{formatTime(t.seconds)}</span>
                     </a>
                     {def.claims ? (
-                      // What the web check made of it; the reasoning opens from the box.
+                      // What the web check made of it; pressing the box opens the reasoning.
                       verdict ? (
-                        <span class="tip">
-                          <button type="button" class="side-box chip-verdict" aria-describedby={t.assessment ? noteId : undefined}>
+                        <span class="tip tip-press">
+                          <button type="button" class="side-box chip-verdict" aria-describedby={t.assessment ? noteId : undefined} aria-expanded={t.assessment ? "false" : undefined} data-tip="Web check">
                             <verdict.Icon />
                             <span class="side-text">{verdict.label}</span>
                           </button>
@@ -400,10 +400,10 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                     )}
                     {(t.context || marks) && (
                       <div class="item-acts">
-                        {/* Where in the video this came up; the note opens from the three dots. */}
+                        {/* Where in the video this came up; pressing the three dots opens the note. */}
                         {t.context && (
-                          <span class="tip">
-                            <button type="button" class="act-btn chip-context" aria-label="Context" aria-describedby={contextId}>
+                          <span class="tip tip-press">
+                            <button type="button" class="act-btn chip-context" aria-label="Context" aria-describedby={contextId} aria-expanded="false" data-tip="Context">
                               <DotsIcon />
                               <span class="act-word">Context</span>
                             </button>

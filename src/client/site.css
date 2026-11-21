@@ -542,7 +542,6 @@ html, body {
 .side-play { flex: none; display: block; width: 8px; height: 8px; }
 .side-label { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
 .side-time { margin-left: auto; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
-.chip-verdict { cursor: default; }
 .tip { flex: none; position: relative; display: flex; }
 .chip-icon { display: block; flex: none; width: 14px; height: 14px; }
 
@@ -605,11 +604,11 @@ html, body {
   font-weight: 600;
   color: #4a4743;
   background: none;
-  cursor: default;
 }
 .act-word { display: none; }
 .item-acts > .tip:only-child .act-btn { justify-content: flex-start; padding: 0 12px; border-radius: 6px; color: var(--ink); }
 .item-acts > .tip:only-child .act-word { display: inline; }
+.item-acts > .tip:only-child [data-tip]::after { display: none; } /* the word is already there */
 .item-acts .mark { flex: 1 1 0; width: auto; height: auto; border-radius: 0; border-left: 1px solid var(--box-line); }
 .item-acts .mark:last-child { border-radius: 0 6px 6px 0; }
 .item-acts > .marks:first-child .mark:first-child { border-left: 0; border-radius: 6px 0 0 6px; }
@@ -713,6 +712,13 @@ html, body {
 }
 .tip:hover .pop, .tip:focus-within .pop { visibility: visible; opacity: 1; transition-delay: 0s; }
 .tip[data-closed] .pop { visibility: hidden; opacity: 0; }
+/* In a row, pointing at a box shows only its one-line label. The longer
+   note behind the three dots, or behind a web check's verdict, opens on a
+   press instead (site.ts), and the label steps aside while it is open. */
+.tip-press:hover .pop, .tip-press:focus-within .pop { visibility: hidden; opacity: 0; }
+.tip-press[data-open] .pop { visibility: visible; opacity: 1; transition-delay: 0s; }
+.item-side .tip-press[data-open] [data-tip]::after { display: none; }
+.tip-press > button { cursor: pointer; }
 
 @media (max-width: 640px) {
   /* Rows stack: the text, then its boxes beneath, two side by side and the

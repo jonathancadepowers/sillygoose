@@ -80,7 +80,7 @@ export function startLive(article: HTMLElement, hooks: { rowsChanged: () => void
   };
 
   // A row the reader is busy with (a note open under the pointer, or holding focus) is left for the next round.
-  const busy = (row: HTMLElement) => row.contains(document.activeElement) || !!row.querySelector(".tip:hover");
+  const busy = (row: HTMLElement) => row.contains(document.activeElement) || !!row.querySelector(".tip:hover, .tip[data-open]");
 
   const applySection = (part: Part, html: string) => {
     const old = document.getElementById(ID[part]);
