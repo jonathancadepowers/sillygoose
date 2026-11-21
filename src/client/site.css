@@ -489,7 +489,7 @@ html, body {
   background: var(--block-head-bg);
 }
 .item-title { min-width: 0; }
-.item-novice { margin: 8px 0 0; max-width: 72ch; font-size: 15px; line-height: 24px; color: #3b3935; }
+.item-novice { margin: 8px 0 0; font-size: 15px; line-height: 24px; color: #3b3935; }
 /* The explanation takes two lines at most beside the boxes (a longer one is
    cut at the second). On a phone the rows stack and it runs to its full length. */
 @media (min-width: 640.02px) {
