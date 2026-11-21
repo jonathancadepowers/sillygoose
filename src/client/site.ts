@@ -7,6 +7,7 @@ import "./site.css";
 import "./timeline.css";
 import "./home.css";
 import { startHome } from "./home.js";
+import { startNotebook } from "./notebook.js";
 import { enhanceTimeline } from "./timeline.js";
 import { startLive } from "./live.js";
 import { formatTime } from "../shared/timeline.js";
@@ -632,6 +633,8 @@ if (signedIn) {
     const on = button.getAttribute("aria-pressed") !== "true";
     const show = (state: boolean) => {
       document.querySelectorAll<HTMLElement>(`.mark[data-mark="${kind}"][data-item="${CSS.escape(item)}"]`).forEach((b) => b.setAttribute("aria-pressed", String(state)));
+      // The Notebook's table keeps its own account of it (see notebook.ts).
+      document.dispatchEvent(new CustomEvent("sg:mark", { detail: { item, kind, on: state } }));
     };
     show(on);
     void tellNotebook(item, kind, on).then((ok) => {
@@ -643,3 +646,7 @@ if (signedIn) {
     if (chip) void tellNotebook(chip.dataset.item!, "played", true);
   });
 }
+
+// The Notebook: its tabs, search, sorting and panel.
+const notebook = document.querySelector<HTMLElement>(".notebook");
+if (notebook) startNotebook(notebook);

@@ -49,22 +49,26 @@ export async function recordView(userId: string, sourceId: string): Promise<void
     .onConflictDoUpdate({ target: [sourceViews.userId, sourceViews.sourceId], set: { lastAt: now } });
 }
 
+// One insight in a Notebook, whatever was done with it: when it was loved,
+// pinned and played (null: it was not), and the latest of those.
 export type NoteItem = {
   id: string;
   section: ItemSection;
   name: string;
   novice: string;
+  context: string | null;
   seconds: number;
-  at: Date; // when it was loved, pinned or played
-  loved: boolean;
-  pinned: boolean;
+  at: Date;
+  times: { love: Date | null; pin: Date | null; played: Date | null };
   source: { publicId: string; kind: string; externalId: string; url: string; title: string | null };
 };
 export type NoteVideo = { publicId: string; title: string | null; channel: string | null; durationSeconds: number | null; at: Date };
-export type Notebook = { pinned: NoteItem[]; loved: NoteItem[]; played: NoteItem[]; videos: NoteVideo[] };
+export type Notebook = { items: NoteItem[]; videos: NoteVideo[] };
 
-const MOST = 500; // of each list; far more than anyone has yet
+const MOST = 1500; // marks, and videos; far more than anyone has yet
 
+// Every insight the person has done something with, the latest first, and
+// every video they have opened, the latest first.
 export async function loadNotebook(userId: string): Promise<Notebook> {
   const rows = await db
     .select({
@@ -74,6 +78,7 @@ export async function loadNotebook(userId: string): Promise<Notebook> {
       section: analysisItems.section,
       name: analysisItems.name,
       novice: analysisItems.novice,
+      context: analysisItems.context,
       seconds: analysisItems.timestampSeconds,
       publicId: sources.publicId,
       sourceKind: sources.kind,
@@ -87,24 +92,27 @@ export async function loadNotebook(userId: string): Promise<Notebook> {
     .innerJoin(sources, eq(sources.id, analyses.sourceId))
     .where(eq(itemMarks.userId, userId))
     .orderBy(desc(itemMarks.createdAt))
-    .limit(MOST * 3);
-  const loved = new Set(rows.filter((r) => r.kind === "love").map((r) => r.id));
-  const pinned = new Set(rows.filter((r) => r.kind === "pin").map((r) => r.id));
-  const list = (kind: ItemMarkKind): NoteItem[] =>
-    rows
-      .filter((r) => r.kind === kind)
-      .slice(0, MOST)
-      .map((r) => ({
+    .limit(MOST);
+  // The rows come latest first, so an insight's first row carries its latest time.
+  const byId = new Map<string, NoteItem>();
+  for (const r of rows) {
+    let item = byId.get(r.id);
+    if (!item) {
+      item = {
         id: r.id,
         section: r.section,
         name: r.name,
         novice: r.novice,
+        context: r.context,
         seconds: r.seconds,
         at: r.at,
-        loved: loved.has(r.id),
-        pinned: pinned.has(r.id),
+        times: { love: null, pin: null, played: null },
         source: { publicId: r.publicId, kind: r.sourceKind, externalId: r.externalId, url: r.url, title: r.title },
-      }));
+      };
+      byId.set(r.id, item);
+    }
+    item.times[r.kind] = r.at;
+  }
   const videos = await db
     .select({ publicId: sources.publicId, title: sources.title, channel: sources.channelName, durationSeconds: sources.durationSeconds, at: sourceViews.lastAt })
     .from(sourceViews)
@@ -112,5 +120,5 @@ export async function loadNotebook(userId: string): Promise<Notebook> {
     .where(eq(sourceViews.userId, userId))
     .orderBy(desc(sourceViews.lastAt))
     .limit(MOST);
-  return { pinned: list("pin"), loved: list("love"), played: list("played"), videos };
+  return { items: Array.from(byId.values()), videos };
 }
