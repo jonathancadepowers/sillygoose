@@ -436,35 +436,17 @@ html, body {
    at the right, up to two small chips: when it is mentioned and the tool's
    site. */
 .items { margin: 0; padding: 0; list-style: none; counter-reset: item; }
-/* Each row is numbered by a small quiet disc in the chips' tone, level with
-   the name. It stands under the section title; the text starts three grid
-   cells in. The count comes from the list itself. */
-.item::before {
-  counter-increment: item;
-  content: counter(item);
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  margin: 1px 2px 0 0;
-  border-radius: 50%;
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  background-color: var(--chip-plain);
-  background-image: url("/img/grain.png?v=2");
-  background-size: 128px 128px;
-}
+/* A row: the text at the left; at the right, past a hairline, a column of
+   three boxes of one width. Rows share a height, set by that column. */
 .item {
+  counter-increment: item;
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 16px 16px 15px;
+  align-items: stretch;
+  padding: 20px 16px 19px;
   border-bottom: 1px solid var(--rule);
+  --box-line: #d6d1c6; /* the outline of the boxes at the right, and of the tags */
 }
-.item:last-child { padding-bottom: 16px; border-bottom: 0; border-radius: 0 0 5px 5px; } /* its band follows the box's rounded bottom */
+.item:last-child { padding-bottom: 20px; border-bottom: 0; border-radius: 0 0 5px 5px; } /* its band follows the box's rounded bottom */
 .item:nth-child(even) { background-color: var(--band); }
 /* A ring on the timeline jumps to its row. The row stops a little short of
    the window's top and shows a brief wash of the section's colour, so the
@@ -473,59 +455,139 @@ html, body {
 .item:target { animation: item-landed 1.8s ease-out; }
 @keyframes item-landed { from { background-color: color-mix(in srgb, var(--block-color) 30%, transparent); } }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
-.item-main { flex: 1 1 auto; min-width: 0; padding-right: 16px; }
-/* The chips sit at the middle of the row's height. */
-.item-side { flex: none; align-self: center; display: flex; flex-direction: column; align-items: flex-end; }
-.item-chips { display: flex; gap: 8px; }
-/* Beside the text the chips stack, one to a line, flush with the right edge.
-   (Under the text, on a phone, they stay in a row.) */
-@media (min-width: 640.02px) { .item-chips { flex-direction: column; align-items: flex-end; } }
+.item-main { flex: 1 1 auto; min-width: 0; padding-right: 24px; }
+/* The name, led by the row's number in a small charcoal square. The count
+   comes from the list itself. The explanation and tags start under the
+   number, not under the name. */
 .item-name {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   margin: 0;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 800;
   font-stretch: 88%;
   line-height: 24px;
   letter-spacing: -0.005em;
 }
-.item-novice { margin: 0; max-width: 72ch; font-size: 15px; line-height: 24px; }
-/* Every row is one height: the name, two lines of explanation (whether the
-   explanation needs both or not; a longer one is cut at the second line) and
-   the line of tags. On a phone the rows stack and the text runs to its full
-   length instead. */
+.item-name::before {
+  content: counter(item);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  font-stretch: 100%;
+  line-height: 1;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--block-head-ink);
+  background: var(--block-head-bg);
+}
+.item-title { min-width: 0; }
+.item-novice { margin: 8px 0 0; max-width: 72ch; font-size: 15px; line-height: 24px; color: #3b3935; }
+/* The explanation takes two lines at most beside the boxes (a longer one is
+   cut at the second). On a phone the rows stack and it runs to its full length. */
 @media (min-width: 640.02px) {
-  .item-novice {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    height: 48px;
-    overflow: hidden;
-  }
+  .item-novice { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 }
 
-/* Row chips: the chips' shape and type in a quiet paper tone. */
-.item .chip {
+/* The boxes at the right: one width, one height, softly rounded. */
+.item-side {
   flex: none;
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  width: 201px;
+  min-height: 112px; /* three boxes, so every row is as tall as a full one */
+  padding-left: 24px;
+  border-left: 1px solid var(--rule);
+}
+.side-box {
+  display: flex;
   align-items: center;
-  gap: 6px; /* between an icon and its word, or a word and its time */
-  height: 22px;
-  padding: 1px 9px 0;
+  gap: 9px;
+  width: 100%;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--box-line);
+  border-radius: 7px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1;
+  text-align: left;
+  text-decoration: none;
   white-space: nowrap;
   color: var(--ink);
-  text-decoration: none;
-  background-color: var(--chip-plain);
-  transition: box-shadow 0.18s ease;
+  background: var(--block-bg);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
-/* The mention is the one chip in the section's colour: it plays the video from there. */
-.item .chip-time { background-color: var(--block-color); }
-.chip-site, .chip-search { font-size: 12px; letter-spacing: 0.03em; text-transform: none; }
+.side-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+.side-box:focus-visible, .act-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+@media (hover: hover) { a.side-box:hover { border-color: var(--ink); } }
+/* The mention is the one box in the section's colour: it plays the video
+   from there. A wash of the colour, with the words in a deep shade of it. */
+.item .chip-time {
+  border-color: transparent;
+  color: color-mix(in srgb, var(--block-color) 42%, #0d1626);
+  background: color-mix(in srgb, var(--block-color) 26%, #fff);
+}
+@media (hover: hover) { .item a.chip-time:hover { border-color: transparent; background: color-mix(in srgb, var(--block-color) 40%, #fff); } }
+.side-play { flex: none; display: block; width: 8px; height: 8px; }
+.side-label { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.side-time { margin-left: auto; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.chip-verdict { cursor: default; }
 .tip { flex: none; position: relative; display: flex; }
-.chip-icon { display: block; flex: none; width: 13px; height: 13px; margin-top: -1px; }
-.item .chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.chip-icon { display: block; flex: none; width: 14px; height: 14px; }
+
+/* The strip under them: one box cut into equal cells. the three dots open the note on
+   why the item came up; the heart and the pin are there for someone signed
+   in. Alone (signed out), the dots have their word beside them. */
+.item-acts {
+  position: relative; /* the note opens under the whole strip */
+  display: flex;
+  height: 32px;
+  border: 1px solid var(--box-line);
+  border-radius: 7px;
+  background: var(--block-bg);
+  overflow: visible;
+}
+.item-acts > .tip { flex: 1 1 0; position: static; }
+.item-acts .marks { display: contents; }
+.act-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px 0 0 6px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4a4743;
+  background: none;
+  cursor: default;
+}
+.act-word { display: none; }
+.item-acts > .tip:only-child .act-btn { justify-content: flex-start; padding: 0 12px; border-radius: 6px; color: var(--ink); }
+.item-acts > .tip:only-child .act-word { display: inline; }
+.item-acts .mark { flex: 1 1 0; width: auto; height: auto; border-radius: 0; border-left: 1px solid var(--box-line); }
+.item-acts .mark:last-child { border-radius: 0 6px 6px 0; }
+.item-acts > .marks:first-child .mark:first-child { border-left: 0; border-radius: 6px 0 0 6px; }
+.item-acts .mark svg { width: 16px; height: 16px; }
+.item-acts .mark[aria-pressed="false"] { color: #4a4743; }
+.item-acts .mark[aria-pressed="false"] .mark-shape { fill: none; }
 @media (hover: hover) {
-  .item a.chip:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .act-btn:hover, .item-acts .mark:hover { background-color: rgba(60, 45, 25, 0.05); }
+  .item-acts .mark[aria-pressed="false"]:hover .mark-shape { fill: color-mix(in srgb, var(--mark) 45%, var(--block-bg)); }
 }
 
 /* Tags: one word each, quieter than the chips, drawn as outlines, in a line under the explanation. */
@@ -535,7 +597,8 @@ html, body {
   align-items: center;
   height: 22px; /* as tall as the chips */
   padding: 1px 7px 0;
-  border: 1px solid #cdc7bb;
+  border: 1px solid var(--box-line);
+  border-radius: 5px;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.09em;
@@ -554,22 +617,6 @@ html, body {
   margin-top: -1px;
   opacity: 0.75;
 }
-@media (min-width: 640.02px) {
-  /* A description that fits on one line leaves its second line free (site.ts
-     marks such a row). The tags use the room: one above the other two, all
-     against the left. The row stays the same height. */
-  .item-short .item-novice { height: 24px; }
-  .item-short .item-tags { display: grid; grid-template-columns: repeat(3, max-content); justify-content: start; margin-top: 6px; }
-  .item-short .item-tags > :first-child { grid-column: 1 / -1; justify-self: start; }
-  /* The Context note opens under its chip, from the chip's left edge. */
-  .item-tags .pop { left: 0; right: auto; }
-}
-/* Context: a chip at the head of the tags, in the tags' small type. Its note
-   says where in the video the item came up. */
-.chip-context { border: 0; font: inherit; font-size: 10px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; cursor: default; }
-.item .chip-context { gap: 5px; padding: 1px 8px 0 7px; }
-.chip-context .chip-icon { width: 12px; height: 12px; }
-
 /* While the page is still filling in. A section's count has a small dot
    beating beside it until that section is finished; a row that has just
    arrived fades in; and a chip the web check has not filled yet sits quietly
@@ -587,7 +634,7 @@ html, body {
 }
 .item-new { animation: item-in 0.5s ease both; }
 @keyframes item-in { from { opacity: 0; transform: translateY(4px); } }
-.chip-wait { color: #8a857a; font-size: 12px; letter-spacing: 0.03em; text-transform: none; }
+.chip-wait { color: #8a857a; border-style: dashed; }
 @keyframes wait-beat { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: no-preference) {
   .block[data-state="working"] .block-count::before, .block[data-state="wait"] .block-count::before, .chip-wait { animation: wait-beat 1.4s ease-in-out infinite; }
@@ -595,19 +642,11 @@ html, body {
 @media (prefers-reduced-motion: reduce) { .item-new { animation: none; } }
 
 /* Arguments and tips are sentences, not names: the sentence sits a little
-   smaller and may take two lines, and there are no tags. Rows still share
-   one height: two lines of sentence and two of explanation. */
+   smaller and may take two lines, and there are no tags. */
 .item-claim .item-name { font-size: 17px; }
-.item-claim .item-novice { margin-top: 4px; }
-.chip-verdict { border: 0; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.03em; text-transform: none; cursor: default; }
+.item-claim .item-novice { margin-top: 6px; }
 @media (min-width: 640.02px) {
-  .item-claim .item-main { min-height: 100px; }
-  /* With a Context chip under the text the row is one line taller, and the
-     chip keeps to the bottom whether the sentence took one line or two. */
-  .item-claim .item-main:has(.item-tags) { display: flex; flex-direction: column; min-height: 132px; }
-  .item-claim .item-tags, .item-claim.item-short .item-tags { display: flex; margin-top: auto; padding-top: 10px; }
-  .item-claim .item-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-  .item-claim .item-novice, .item-claim.item-short .item-novice { height: auto; }
+  .item-claim .item-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 }
 
 /* A note that opens from its icon while the icon is pointed at or has focus,
@@ -645,10 +684,12 @@ html, body {
 .tip[data-closed] .pop { visibility: hidden; opacity: 0; }
 
 @media (max-width: 640px) {
-  /* Rows stack: the text, then its chips in a line beneath. An example opens across the row. */
+  /* Rows stack: the text, then its boxes beneath, two side by side and the
+     strip across. A note opens across the row. */
   .item { flex-wrap: wrap; position: relative; }
-  .item-main { flex: 1 1 0%; padding-right: 0; }
-  .item-side { flex: 0 0 100%; align-items: flex-start; padding-left: 32px; } /* under the text, not the number */
+  .item-main { flex: 0 0 100%; padding-right: 0; }
+  .item-side { flex: 0 0 100%; display: grid; grid-template-columns: 1fr 1fr; width: auto; min-height: 0; margin-top: 14px; padding-left: 0; border-left: 0; }
+  .item-acts { grid-column: 1 / -1; position: static; }
   .tip { position: static; }
   .pop { left: 16px; right: 16px; top: calc(100% - 8px); width: auto; }
 }
@@ -1150,16 +1191,12 @@ button.acct-with { width: 100%; border: 0; font: inherit; font-size: 14px; font-
   .nav-help { right: 45px; }
 }
 
-/* Love and pin: two small stickers with no box round them, one under the
-   other below an insight's number. Not set, a mark is a pale wash of its
+/* Love and pin: two small stickers. On an analysis page they are the last
+   two cells of a row's strip of switches (see .item-acts); in the Notebook
+   they stand bare. Not set, a mark is a pale wash of its
    colour inside an ink outline; set, it fills with the colour (pink for
    love, yellow for a pin) and gets a glint. A press makes it jump. */
 .marks { flex: none; display: flex; align-items: center; gap: 2px; }
-/* In a row they hang under the number's disc, centred on it, out of the
-   row's flow so the text keeps its place. */
-.item { position: relative; }
-.item > .marks { position: absolute; left: 16px; top: 47px; flex-direction: column; gap: 8px; }
-.item > .marks .mark { width: 22px; }
 .mark {
   display: grid;
   place-items: center;

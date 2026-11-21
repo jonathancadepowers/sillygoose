@@ -333,19 +333,79 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
               const contextId = `context-${t.id}`;
               return (
                 <li class={def.claims ? "item item-claim" : "item"} id={itemAnchor(t.id)} data-v={rowStamp(t)}>
-                  {/* The heart and the pin (signed in): one under the other, below the row's number. */}
-                  {marks && <MarkButtons id={t.id} name={t.name} loved={marks.love.has(t.id)} pinned={marks.pin.has(t.id)} />}
                   <div class="item-main">
-                    <h3 class="item-name">{t.name}</h3>
+                    {/* The row's number is drawn before the name (see .item-name). */}
+                    <h3 class="item-name">
+                      <span class="item-title">{t.name}</span>
+                    </h3>
                     <p class="item-novice">{t.novice}</p>
-                    {(!def.claims || t.context) && (
+                    {/* Placeholder tags: see sampleTags. */}
+                    {!def.claims && (
                       <ul class="item-tags">
-                        {/* Where in the video this came up; the note opens from the chip. */}
+                        {sampleTags(t.name, def.tagPool).map((tag) => (
+                          <li class="tag">
+                            <TagIcon />
+                            {tag}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                  {/* Beside the text, past a hairline: three boxes of one width.
+                      The moment in the video; the link (or, for a claim, what
+                      the web check made of it); and a strip of small switches:
+                      why it came up, and for someone signed in the heart and pin. */}
+                  <div class="item-side">
+                    <a class="side-box chip-time" href={momentUrl(source, t.seconds)} target="_blank" rel="noopener noreferrer" data-t={playable ? Math.floor(t.seconds) : undefined} data-item={t.id}>
+                      <PlayIcon />
+                      <span class="side-label">
+                        <span class="sr-only">Watch the </span>Mention<span class="sr-only"> at</span>
+                      </span>
+                      <span class="side-time">{formatTime(t.seconds)}</span>
+                    </a>
+                    {def.claims ? (
+                      // What the web check made of it; the reasoning opens from the box.
+                      verdict ? (
+                        <span class="tip">
+                          <button type="button" class="side-box chip-verdict" aria-describedby={t.assessment ? noteId : undefined}>
+                            <verdict.Icon />
+                            <span class="side-text">{verdict.label}</span>
+                          </button>
+                          {t.assessment && (
+                            <span class="pop" role="tooltip" id={noteId}>
+                              <span class="pop-in">
+                                <b class="pop-label">Web check: {verdict.label}</b>
+                                {t.assessment}
+                              </span>
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        // The web check has not reached this one yet.
+                        t.waiting && <span class="side-box chip-wait">Checking</span>
+                      )
+                    ) : site ? (
+                      <a class="side-box chip-site" href={t.link!} target="_blank" rel="noopener noreferrer">
+                        <LinkIcon />
+                        <span class="side-text">{site}</span>
+                      </a>
+                    ) : t.waiting ? (
+                      <span class="side-box chip-wait">Finding link</span>
+                    ) : (
+                      // No verified site for this one: offer a search for its name instead.
+                      <a class="side-box chip-search" href={`https://www.google.com/search?q=${encodeURIComponent(t.name)}`} target="_blank" rel="noopener noreferrer">
+                        <SearchIcon />
+                        <span class="side-text">Search Google</span>
+                      </a>
+                    )}
+                    {(t.context || marks) && (
+                      <div class="item-acts">
+                        {/* Where in the video this came up; the note opens from the three dots. */}
                         {t.context && (
-                          <li class="tip">
-                            <button type="button" class="chip chip-plain chip-context" aria-describedby={contextId}>
-                              <InfoIcon />
-                              Context
+                          <span class="tip">
+                            <button type="button" class="act-btn chip-context" aria-label="Context" aria-describedby={contextId}>
+                              <DotsIcon />
+                              <span class="act-word">Context</span>
                             </button>
                             <span class="pop" role="tooltip" id={contextId}>
                               <span class="pop-in">
@@ -353,63 +413,11 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                                 {t.context}
                               </span>
                             </span>
-                          </li>
-                        )}
-                        {/* Placeholder tags: see sampleTags. */}
-                        {!def.claims &&
-                          sampleTags(t.name, def.tagPool).map((tag) => (
-                            <li class="tag">
-                              <TagIcon />
-                              {tag}
-                            </li>
-                          ))}
-                      </ul>
-                    )}
-                  </div>
-                  <div class="item-side">
-                    <div class="item-chips">
-                      <a class="chip chip-plain chip-time" href={momentUrl(source, t.seconds)} target="_blank" rel="noopener noreferrer" data-t={playable ? Math.floor(t.seconds) : undefined} data-item={t.id}>
-                        <span>
-                          <span class="sr-only">Watch the </span>Mention<span class="sr-only"> at</span>
-                        </span>
-                        <span>{formatTime(t.seconds)}</span>
-                      </a>
-                      {def.claims ? (
-                        // What the web check made of it; the reasoning opens from the chip.
-                        verdict ? (
-                          <span class="tip">
-                            <button type="button" class="chip chip-plain chip-verdict" aria-describedby={t.assessment ? noteId : undefined}>
-                              <verdict.Icon />
-                              {verdict.label}
-                            </button>
-                            {t.assessment && (
-                              <span class="pop" role="tooltip" id={noteId}>
-                                <span class="pop-in">
-                                  <b class="pop-label">Web check: {verdict.label}</b>
-                                  {t.assessment}
-                                </span>
-                              </span>
-                            )}
                           </span>
-                        ) : (
-                          // The web check has not reached this one yet.
-                          t.waiting && <span class="chip chip-plain chip-wait">Checking</span>
-                        )
-                      ) : site ? (
-                        <a class="chip chip-plain chip-site" href={t.link!} target="_blank" rel="noopener noreferrer">
-                          <LinkIcon />
-                          {site}
-                        </a>
-                      ) : t.waiting ? (
-                        <span class="chip chip-plain chip-wait">Finding link</span>
-                      ) : (
-                        // No verified site for this one: offer a search for its name instead.
-                        <a class="chip chip-plain chip-search" href={`https://www.google.com/search?q=${encodeURIComponent(t.name)}`} target="_blank" rel="noopener noreferrer">
-                          <SearchIcon />
-                          Search Google
-                        </a>
-                      )}
-                    </div>
+                        )}
+                        {marks && <MarkButtons id={t.id} name={t.name} loved={marks.love.has(t.id)} pinned={marks.pin.has(t.id)} />}
+                      </div>
+                    )}
                   </div>
                 </li>
               );
@@ -712,10 +720,21 @@ const chipIcon = (d: string): FC => () => (
     <path d={d} fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
   </svg>
 );
+// The small triangle on a Mention box: it plays the video from that moment.
+const PlayIcon: FC = () => (
+  <svg class="side-play" viewBox="0 0 10 10" aria-hidden="true">
+    <path d="M2 1.2v7.6L8.6 5z" fill="currentColor" />
+  </svg>
+);
 const CheckIcon = chipIcon("M4 12.500l5.5 5.500L20 6.5");
 const AlertIcon = chipIcon("M12 4v10M12 19.500v.01");
 const OpinionIcon = chipIcon("M4 5h16v11h-8l-5 4v-4H4z");
-const InfoIcon = chipIcon("M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5.5M12 7.5v.01");
+// Three dots: "there is more on this one" (the note on why it came up).
+const DotsIcon: FC = () => (
+  <svg class="chip-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M5.5 12h.01M12 12h.01M18.5 12h.01" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" />
+  </svg>
+);
 const ClockIcon = chipIcon("M12 3.500a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.500V12l3 2");
 
 // The web check's one-word verdict as a chip: its label and a matching icon.
