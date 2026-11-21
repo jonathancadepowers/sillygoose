@@ -1149,3 +1149,46 @@ button.acct-with { width: 100%; border: 0; font: inherit; font-size: 14px; font-
   .nav-menu.nav-account { right: 8px; }
   .nav-help { right: 45px; }
 }
+
+/* Love and pin: two small switches at the end of an insight's row, in the
+   row chips' quiet tone. Pressed, the button turns charcoal and its mark
+   fills with a dose of colour: pink for love, yellow for a pin. */
+.marks { flex: none; display: flex; gap: 6px; }
+.mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background-color: var(--chip-plain);
+  background-image: url("/img/grain.png?v=2");
+  background-size: 128px 128px;
+  cursor: pointer;
+  transition: box-shadow 0.18s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.mark svg { display: block; width: 13px; height: 13px; overflow: visible; }
+.mark[aria-pressed="true"] { background-color: var(--block-head-bg); background-image: none; }
+.mark-love[aria-pressed="true"] { color: var(--pink); }
+.mark-pin[aria-pressed="true"] { color: var(--yellow); }
+.mark[aria-pressed="true"] path { fill: currentColor; }
+.mark:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (hover: hover) { .mark:hover { box-shadow: inset 0 0 0 1.5px var(--ink); } }
+@media (prefers-reduced-motion: no-preference) { .mark:active svg { transform: scale(0.86); } }
+
+/* The Notebook: the analysis page's sections in three more colours, open
+   from the start. Its insight rows name the kind of insight and the video
+   under the explanation; its videos are the library's rows. */
+.block-yellow { --block-color: var(--yellow); }
+.block-pink { --block-color: var(--pink); }
+.block-purple { --block-color: var(--purple); }
+.notebook .block-body { min-height: 0; }
+.note-empty { margin: 0; padding: 20px 16px 20px; font-size: 15px; line-height: 24px; color: #8a857a; }
+.block .lib { margin: 0; background: none; border-radius: 0 0 5px 5px; }
+.note-item .item-name a { color: inherit; text-decoration: none; }
+.note-item .item-name a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (hover: hover) { .note-item .item-name a:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; } }
+.note-meta { display: flex; min-width: 0; margin-top: 10px; }
+.note-meta > span { flex: none; }
+.note-meta > span:last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

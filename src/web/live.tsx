@@ -3,6 +3,7 @@ import { Chips, partVersions, SECTIONS, Section, Summary, type PartName } from "
 import { Timeline } from "./pages/site/Timeline.js";
 import type { Progress } from "./progress.js";
 import { parseReplay } from "./replay.js";
+import { marksOn, type Marks } from "./notebook.js";
 
 // Live updates for an analysis page that is still being filled in.
 //
@@ -24,11 +25,17 @@ export type LiveUpdate = {
 
 const PARTS: PartName[] = ["chips", "summary", "timeline", "tools", "terms", "takes", "tips"];
 
-export async function liveUpdate(publicId: string, have: Record<string, string>): Promise<LiveUpdate | null> {
+// `viewerId`: the person signed in on the page, so that fresh rows carry
+// their love and pin buttons as that person left them.
+export async function liveUpdate(publicId: string, have: Record<string, string>, viewerId: string | null = null): Promise<LiveUpdate | null> {
   // A page that is playing a run back says so, and since when, in what it asks.
-  const data = await loadPublicAnalysis(publicId, parseReplay(have, "page"));
-  if (!data) return null;
-  const now = partVersions(data);
+  const loaded = await loadPublicAnalysis(publicId, parseReplay(have, "page"));
+  if (!loaded) return null;
+  const now = partVersions(loaded);
+  // Looked up only when some part has to be drawn again.
+  const stale = PARTS.some((part) => (have[part] || "gone") !== now[part]);
+  const marks = viewerId && stale ? await marksOn(viewerId, loaded.moments.map((m) => m.id)) : null;
+  const data = { ...loaded, marks };
   const html: LiveUpdate["html"] = {};
   for (const part of PARTS) {
     // A part the browser does not have is, to it, "gone".
@@ -38,7 +45,7 @@ export async function liveUpdate(publicId: string, have: Record<string, string>)
   return { progress: data.progress, html };
 }
 
-type Data = NonNullable<Awaited<ReturnType<typeof loadPublicAnalysis>>>;
+type Data = NonNullable<Awaited<ReturnType<typeof loadPublicAnalysis>>> & { marks: Marks | null };
 
 async function render(part: PartName, data: Data, v: string): Promise<string> {
   const node =

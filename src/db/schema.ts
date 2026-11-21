@@ -257,3 +257,35 @@ export const signInLinks = pgTable(
   },
   (t) => [uniqueIndex("sign_in_links_token_hash").on(t.tokenHash), index("sign_in_links_email_created").on(t.email, t.createdAt), index("sign_in_links_created").on(t.createdAt)],
 );
+
+// What a signed-in person has done with an insight (a row of an analysis):
+// loved it, pinned it to come back to, or played the video from its moment.
+// One row per person, insight and kind; "played" keeps the latest time.
+// Together with source_views below, this is what their Notebook shows.
+export const ITEM_MARK_KINDS = ["love", "pin", "played"] as const;
+export type ItemMarkKind = (typeof ITEM_MARK_KINDS)[number];
+export const itemMarks = pgTable(
+  "item_marks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    itemId: uuid("item_id").notNull().references(() => analysisItems.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<ItemMarkKind>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("item_marks_user_item_kind").on(t.userId, t.itemId, t.kind), index("item_marks_user_created").on(t.userId, t.createdAt)],
+);
+
+// The videos a signed-in person has opened: one row per person and video,
+// with the first and the latest time.
+export const sourceViews = pgTable(
+  "source_views",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    sourceId: uuid("source_id").notNull().references(() => sources.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastAt: timestamp("last_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("source_views_user_source").on(t.userId, t.sourceId), index("source_views_user_last").on(t.userId, t.lastAt)],
+);

@@ -25,7 +25,7 @@ export const itemAnchor = (id: string): string => `item-${id}`;
 
 // The source itself, opened at a moment when the provider supports it. The
 // entries' timestamp chips link here.
-export function momentUrl(source: Source, seconds: number): string {
+export function momentUrl(source: Pick<Source, "kind" | "externalId" | "url">, seconds: number): string {
   if (source.kind === "youtube") {
     return `https://www.youtube.com/watch?v=${encodeURIComponent(source.externalId)}&t=${Math.floor(seconds)}s`;
   }

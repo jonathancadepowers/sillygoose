@@ -17,6 +17,8 @@ import { makeCanonical } from "./canonical.js";
 import { liveUpdate } from "./live.js";
 import { parseReplay } from "./replay.js";
 import { authRoutes, viewerFrom } from "./routes/auth.js";
+import { notebookRoutes } from "./routes/notebook.js";
+import { marksOn, recordView } from "./notebook.js";
 
 const app = new Hono();
 
@@ -37,6 +39,7 @@ for (const path of DEV_GATED_PATHS) app.use(path, devGate);
 app.route("/", health);
 app.route("/", analysesApi);
 app.route("/", authRoutes);
+app.route("/", notebookRoutes);
 
 // The site has three pages: the homepage, an analysis page, and the library
 // of every video analysed so far (reached from the navbar's menu bars).
@@ -54,13 +57,17 @@ app.get("/a/:id", async (c) => {
   // Views and likes drift. Refresh them in the background when they are over
   // an hour old; this response does not wait for it.
   void refreshSourceStats(data.source);
-  return c.html(<AnalysisPage {...data} viewer={viewer} />);
+  // Signed in: the video goes into their Notebook, and each insight shows
+  // whether they have loved or pinned it.
+  if (viewer) void recordView(viewer.id, data.source.id).catch((err) => console.warn("[notebook] view not recorded:", err));
+  const marks = viewer ? await marksOn(viewer.id, data.moments.map((m) => m.id)) : null;
+  return c.html(<AnalysisPage {...data} viewer={viewer} marks={marks} />);
 });
 
 // What has changed on that page since the browser last looked: asked for
 // about once a second while the analysis is still being made (see live.tsx).
 app.get("/a/:id/live", async (c) => {
-  const update = await liveUpdate(c.req.param("id"), c.req.query());
+  const update = await liveUpdate(c.req.param("id"), c.req.query(), (await viewerFrom(c))?.id ?? null);
   return update ? c.json(update) : c.json({ error: "not found" }, 404);
 });
 

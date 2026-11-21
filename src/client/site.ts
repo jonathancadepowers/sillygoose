@@ -605,3 +605,41 @@ document.querySelectorAll<HTMLElement>(".rp").forEach((root) => {
 // An analysis that is still being made fills the page in as it goes.
 const analysisPage = document.querySelector<HTMLElement>(".analysis");
 if (analysisPage) startLive(analysisPage, { rowsChanged: markShortRows });
+
+// The Notebook (signed in only). The heart and the pin on an insight are
+// switches: a press flips the button at once and tells the server, and is
+// taken back if the server says no. The same insight can be on the page more
+// than once (a Notebook lists it under each thing done with it), so every
+// copy of the button is kept in step. Playing an insight's moment in the
+// video is noted too, for the Notebook's "Played" list.
+const signedIn = !!document.querySelector(".nav-initial");
+const tellNotebook = (item: string, kind: "love" | "pin" | "played", on: boolean): Promise<boolean> =>
+  fetch(`/me/items/${encodeURIComponent(item)}/${kind}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ on }),
+    keepalive: true,
+  }).then(
+    (res) => res.ok,
+    () => false,
+  );
+if (signedIn) {
+  document.addEventListener("click", (e) => {
+    const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>(".mark[data-mark][data-item]") : null;
+    if (!button) return;
+    const item = button.dataset.item!;
+    const kind = button.dataset.mark === "pin" ? "pin" : "love";
+    const on = button.getAttribute("aria-pressed") !== "true";
+    const show = (state: boolean) => {
+      document.querySelectorAll<HTMLElement>(`.mark[data-mark="${kind}"][data-item="${CSS.escape(item)}"]`).forEach((b) => b.setAttribute("aria-pressed", String(state)));
+    };
+    show(on);
+    void tellNotebook(item, kind, on).then((ok) => {
+      if (!ok) show(!on);
+    });
+  });
+  document.addEventListener("click", (e) => {
+    const chip = e.target instanceof Element ? e.target.closest<HTMLElement>(".chip-time[data-item]") : null;
+    if (chip) void tellNotebook(chip.dataset.item!, "played", true);
+  });
+}

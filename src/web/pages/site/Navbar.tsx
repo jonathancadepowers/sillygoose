@@ -11,7 +11,7 @@ import { config } from "../../../config.js";
 // tall, a little taller than that, centred on the same line, same stroke.
 // Left corner: the usual three bars, which open the site's menu under them:
 // the homepage, the library of every video analysed so far (which is
-// linked from nowhere else), and the privacy policy. The menu is a <details>, so it opens and closes
+// linked from nowhere else), the Notebook of whoever is signed in, and the privacy policy. The menu is a <details>, so it opens and closes
 // without any script; site.ts adds closing it with Escape or a press
 // elsewhere. `current` marks the page being shown.
 // Right corner: a question mark drawn in the same line style as the bars.
@@ -24,10 +24,12 @@ import { config } from "../../../config.js";
 // Centre: SILLY [goose] GOOSE, with the goose at the horizontal centre of the page.
 // The two Os of GOOSE are set as slashed zeros (see .nav-zero); the link's
 // aria-label carries the real name.
-export type SitePage = "home" | "library" | "privacy";
-const MENU: { key: SitePage; href: string; label: string }[] = [
+export type SitePage = "home" | "library" | "notebook" | "privacy";
+// "mine": shown only to someone signed in (their Notebook).
+const MENU: { key: SitePage; href: string; label: string; mine?: boolean }[] = [
   { key: "home", href: "/", label: "Home Page" },
   { key: "library", href: "/library", label: "Analysis Library" },
+  { key: "notebook", href: "/notebook", label: "My Notebook", mine: true },
   { key: "privacy", href: "/privacy", label: "Privacy Policy" },
 ];
 
@@ -45,7 +47,7 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
           </svg>
         </summary>
         <nav class="nav-drop" aria-label="Site">
-          {MENU.map((item) => (
+          {MENU.filter((item) => !item.mine || viewer).map((item) => (
             <a href={item.href} aria-current={item.key === current ? "page" : undefined}>
               {item.label}
             </a>

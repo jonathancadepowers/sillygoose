@@ -6,6 +6,8 @@ import type { Progress } from "../../progress.js";
 import type { Viewer } from "../../auth/session.js";
 import { itemAnchor, momentUrl, Timeline } from "./Timeline.js";
 import { formatTime } from "../../../shared/timeline.js";
+import { MarkButtons } from "./MarkButtons.js";
+import type { Marks } from "../../notebook.js";
 
 type Props = {
   source: typeof sources.$inferSelect;
@@ -17,8 +19,10 @@ type Props = {
   progress: Progress;
   // Set while a finished run is being played back (see src/web/replay.ts).
   replaying?: string | null;
-  // The person signed in, if anyone.
+  // The person signed in, if anyone, and which of these insights they have
+  // loved and pinned. Signed out, there are no love and pin buttons.
   viewer?: Viewer | null;
+  marks?: Marks | null;
 };
 
 // One chip per kind of extracted item, in page order.
@@ -291,7 +295,7 @@ export const Summary: FC<PageData & { v: string }> = ({ analysis, mentions, prog
 
 // One section: its header and its rows. `linkX` is where its connector to the next section sits.
 export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: number }> = ({ data, def, v, linkX }) => {
-  const { source, progress } = data;
+  const { source, progress, marks } = data;
   if (!sectionShown(data, def.section)) return null;
   // The moments are already in time order, so each section lists its entries in the order they come up.
   const rows = rowsOf(data, def.section);
@@ -362,7 +366,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                   </div>
                   <div class="item-side">
                     <div class="item-chips">
-                      <a class="chip chip-plain chip-time" href={momentUrl(source, t.seconds)} target="_blank" rel="noopener noreferrer" data-t={playable ? Math.floor(t.seconds) : undefined}>
+                      <a class="chip chip-plain chip-time" href={momentUrl(source, t.seconds)} target="_blank" rel="noopener noreferrer" data-t={playable ? Math.floor(t.seconds) : undefined} data-item={t.id}>
                         <span>
                           <span class="sr-only">Watch the </span>Mention<span class="sr-only"> at</span>
                         </span>
@@ -403,6 +407,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                           Search Google
                         </a>
                       )}
+                      {marks && <MarkButtons id={t.id} name={t.name} loved={marks.love.has(t.id)} pinned={marks.pin.has(t.id)} />}
                     </div>
                   </div>
                 </li>
