@@ -850,6 +850,19 @@ const tellNotebook = (item: string, kind: "love" | "pin" | "played" | "hide", on
 // Administrators (the ones whose menu has the Admin link) choose who a hide
 // is for, from a small menu that opens by the eye. The server checks again.
 const isAdmin = !!document.querySelector('.nav-drop a[href="/admin"]');
+// For an administrator, a right-click on a tool, a term or a frontier model
+// opens its row in the admin page's Names list, in a new tab. A right-click
+// on a link inside the row keeps the browser's own menu.
+if (isAdmin) {
+  document.addEventListener("contextmenu", (e) => {
+    if (!(e.target instanceof Element) || e.target.closest("a, input, textarea")) return;
+    const row = e.target.closest<HTMLElement>("#tools .item, #terms .item, .models-row");
+    const name = row?.querySelector(".item-title, .models-name")?.textContent?.trim();
+    if (!name) return;
+    e.preventDefault();
+    window.open(`/admin/names?q=${encodeURIComponent(name)}`, "_blank", "noopener");
+  });
+}
 const HIDE_SCOPES: [HideScope, string][] = [
   ["me", "Hide just for me"],
   ["all-push", "Hide for everyone, with push"],

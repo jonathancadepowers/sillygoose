@@ -2,16 +2,19 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "../../db/client.js";
 import { analyses, analysisItems, entities, sources, type EntityKind, type SummaryMention, type WebSource } from "../../db/schema.js";
 import { getEnrichmentProvider, LlmError, type LlmProvider, type LlmUsage } from "../../providers/llm/index.js";
-import { addUsage } from "../../providers/llm/pricing.js";
+import { addUsage, spentBy } from "../../providers/llm/pricing.js";
 import { config } from "../../config.js";
 import { PermanentFailure } from "../pipeline.js";
 import { entityKey } from "../names.js";
 import { findOrCreateEntity } from "../identity.js";
 
 export { entityKey };
-import { host, resolveSources, verifyLink } from "../links.js";
-import { EntityEnrichment, entityEnrichmentJsonSchema } from "./schema.js";
-import { ENTITY_SYSTEM, entityUserPrompt } from "./prompts.js";
+import { resolveSources } from "../links.js";
+import { chooseLink, nameCorrected } from "./choose.js";
+import { renameThing } from "../../web/names.js";
+import { EntityEnrichment, entityEnrichmentJsonSchema, KnownMany, knownManyJsonSchema, Picked, pickedJsonSchema } from "./schema.js";
+import { ENTITY_SYSTEM, entityUserPrompt, KNOWN_MANY_SYSTEM, knownManyUserPrompt, PICK_SYSTEM, pickUserPrompt } from "./prompts.js";
+import { webSearch, webSearchReady } from "../../providers/search/brave.js";
 
 type Entity = typeof entities.$inferSelect;
 
@@ -49,10 +52,15 @@ export async function runEnrichment(analysisId: string, opts: { force?: boolean 
   // Progress, for the page: lookups finished out of those known so far.
   const report = () => db.update(analyses).set({ checkDone: done, checkTotal: total }).where(eq(analyses.id, analysisId));
 
-  const lookUp = (entity: Entity, context: string, videoTitle: string | null) => async () => {
+  const description = typeof source.metadata?.description === "string" ? source.metadata.description : null;
+  const lookUp = (entity: Entity, context: string) => async () => {
     try {
-      usage = addUsage(usage, await enrichEntity(llm, entity, context, videoTitle));
+      // Awaited first, then added: several lookups run at once, and adding across the
+      // wait made each one overwrite the others' totals (the cost shown was a fraction of the real one).
+      const spent = await enrichEntity(llm, entity, context, source.title, description, { knownTried: true });
+      usage = addUsage(usage, spent);
     } catch (err) {
+      usage = addUsage(usage, spentBy(err));
       failures++;
       const msg = err instanceof Error ? err.message : String(err);
       console.warn(`[enrich] entity "${entity.name}" failed: ${msg}`);
@@ -60,6 +68,22 @@ export async function runEnrichment(analysisId: string, opts: { force?: boolean 
     }
     done++;
     await report();
+  };
+  // A list of things at once: the one cheap call for all of them, then a
+  // search of its own for each it left without a link.
+  const lookUpMany = (batch: Pending[]) => async () => {
+    let left = batch;
+    try {
+      const got = await knowMany(llm, batch, source.title, description);
+      usage = addUsage(usage, got.usage);
+      left = batch.filter((p) => !got.settled.has(p.entity.id));
+      done += batch.length - left.length;
+      await report();
+    } catch (err) {
+      usage = addUsage(usage, spentBy(err));
+      console.warn(`[enrich] the first look at ${batch.length} things failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+    for (const p of left) queue.push(lookUp(p.entity, p.context));
   };
 
   // A pool of lookups, fed as the extraction produces items. `scan` queues a
@@ -77,16 +101,12 @@ export async function runEnrichment(analysisId: string, opts: { force?: boolean 
       return false;
     }
     const items = await db.query.analysisItems.findMany({ where: eq(analysisItems.analysisId, analysisId) });
-    let added = 0;
-    const add = (job: () => Promise<void>) => {
-      queue.push(job);
-      added++;
-    };
+    const fresh: Pending[] = [];
     const consider = (ent: Entity, context: string) => {
       if (seenEntities.has(ent.id)) return;
       seenEntities.add(ent.id);
       const stale = !ent.enrichedAt || Date.now() - ent.enrichedAt.getTime() > staleMs;
-      if (stale || opts.force) add(lookUp(ent, context, source.title));
+      if (stale || opts.force) fresh.push({ entity: ent, context });
     };
 
     // Attach every tool and term to its entity (creating entities as needed).
@@ -117,8 +137,9 @@ export async function runEnrichment(analysisId: string, opts: { force?: boolean 
       if (mentions.length) await db.update(analyses).set({ summaryMentions: mentions }).where(eq(analyses.id, analysisId));
     }
 
-    if (added) {
-      total += added;
+    if (fresh.length) {
+      for (let at = 0; at < fresh.length; at += 20) queue.push(lookUpMany(fresh.slice(at, at + 20)));
+      total += fresh.length;
       await report();
     }
     return analysis.status !== "complete" || analysis.parts?.sweep === "working";
@@ -135,11 +156,19 @@ export async function runEnrichment(analysisId: string, opts: { force?: boolean 
     }
     lookingOver = true;
   })();
+  // A job may queue more (a list's leftovers), so a hand only goes home once none is at work.
+  let busy = 0;
   const hand = async () => {
     for (;;) {
       const job = queue.shift();
-      if (job) await job();
-      else if (lookingOver) return;
+      if (job) {
+        busy++;
+        try {
+          await job();
+        } finally {
+          busy--;
+        }
+      } else if (lookingOver && busy === 0) return;
       else await new Promise((r) => setTimeout(r, 250));
     }
   };
@@ -157,51 +186,126 @@ export async function runEnrichment(analysisId: string, opts: { force?: boolean 
       checkTotal: total,
     })
     .where(eq(analyses.id, analysisId));
-  console.log(`[enrich] ${analysisId} -> ${failed ? "failed" : "complete"} (${done - failures}/${total} ok, ${usage.searchQueries} searches, ${usage.totalTokens} tokens)`);
+  console.log(`[enrich] ${analysisId} -> ${failed ? "failed" : "complete"} (${done - failures}/${total} ok, ${(usage.searchQueries ?? 0) + (usage.webSearches ?? 0)} searches, ${usage.totalTokens} tokens)`);
   if (failed) throw new Error(`enrichment: all ${total} lookups failed`); // retryable
 }
 
-async function enrichEntity(llm: LlmProvider, entity: Entity, context: string, videoTitle: string | null): Promise<LlmUsage> {
-  const res = await llm.generateStructured({
-    system: ENTITY_SYSTEM,
-    user: entityUserPrompt({ kind: entity.kind, name: entity.name, context, videoTitle }),
-    schema: EntityEnrichment,
-    jsonSchema: entityEnrichmentJsonSchema,
-    grounding: true,
-    maxOutputTokens: 4096,
-  });
-  const sources = await resolveSources(res.sources);
-  const link = await acceptLink(res.data.link, sources);
+// Looking a thing up, the cheap ways first.
+//   1. Without a web search: the model says whether it already knows the
+//      thing for certain, and its address. A video's whole list goes in one
+//      call (knowMany). Each address goes through the same checks as any
+//      other (the page exists, and its address or its own title names the
+//      thing). Most well-known things end here.
+//   2. Tools and terms, and only if that gave nothing we could keep: a plain
+//      web search, and a small call to say which result is the right page.
+//      (With no search key set, the model's own web search, which costs many
+//      times more.) A person the model does not know goes without a link.
+
+export type Pending = { entity: Entity; context: string };
+
+const linksIn = (description: string | null): WebSource[] =>
+  (description?.match(/https?:\/\/[^\s<>"')\]]+/g) ?? []).slice(0, 40).map((url) => ({ url: url.replace(/[.,;:!?]+$/, ""), title: null }));
+
+async function keepLink(entity: Entity, official: string, choice: Awaited<ReturnType<typeof chooseLink>>, sources: WebSource[], model: string | null): Promise<void> {
   await db
     .update(entities)
-    .set({
-      link,
-      sources,
-      enrichmentModel: res.model,
-      enrichedAt: new Date(),
-      enrichmentError: null,
-      updatedAt: new Date(),
-    })
+    // A link we already hold is not thrown away because this look found none.
+    .set({ link: choice.link ?? entity.link, ...(choice.link || !entity.link ? { sources } : {}), ...(model ? { enrichmentModel: model } : {}), enrichedAt: new Date(), enrichmentError: null, updatedAt: new Date() })
     .where(eq(entities.id, entity.id));
-  return res.usage;
+  // The captions misheard its name, and the page we kept shows what it is
+  // really called: it goes by that from now on, with the misheard name as a
+  // nickname (see src/web/names.ts). Only tools and terms have names to set.
+  if ((entity.kind === "tool" || entity.kind === "term") && !entity.sameAs && nameCorrected(entity.name, official, choice)) {
+    console.log(`[enrich] "${entity.name}" is properly "${official}" (${choice.link})`);
+    await renameThing(entity.id, official).catch((err) => console.warn(`[enrich] could not rename "${entity.name}":`, err));
+  }
 }
 
-// A proposed link is kept only if the page exists now and its host appears
-// among the pages the search actually returned (grounding chunk titles are
-// domains, so they count too). Otherwise no link.
-async function acceptLink(proposed: string | null, sources: WebSource[]): Promise<string | null> {
-  if (!proposed) return null;
-  const final = await verifyLink(proposed);
-  if (!final) return null;
-  const h = host(final);
-  if (!h) return null;
-  const grounded = sources.some((s) => {
-    const sh = host(s.url);
-    const th = s.title?.replace(/^www\./, "").toLowerCase() ?? "";
-    const related = (a: string | null, b: string) => !!a && (a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`));
-    return related(sh, h) || related(th || null, h);
+// Step 1 for many at once. Says which of them now have a link.
+export async function knowMany(llm: LlmProvider, batch: Pending[], videoTitle: string | null, description: string | null): Promise<{ settled: Set<string>; usage: LlmUsage }> {
+  const linked = linksIn(description);
+  const res = await llm.generateStructured({
+    system: KNOWN_MANY_SYSTEM,
+    user: knownManyUserPrompt({ items: batch.map((p) => ({ kind: p.entity.kind, name: p.entity.name, context: p.context })), videoTitle, description }),
+    schema: KnownMany,
+    jsonSchema: knownManyJsonSchema,
+    thinking: "low",
+    maxOutputTokens: 8192,
   });
-  return grounded ? final : null;
+  const settled = new Set<string>();
+  await Promise.all(
+    res.data.items.map(async (it) => {
+      const p = batch[it.n - 1];
+      if (!p || !it.known || !it.link || settled.has(p.entity.id)) return;
+      const official = it.name.trim() || p.entity.name;
+      const choice = await chooseLink([...new Set([p.entity.name, official])], it.link, linked).catch(() => null);
+      if (!choice?.link) return;
+      settled.add(p.entity.id);
+      await keepLink(p.entity, official, choice, [], res.model);
+    }),
+  );
+  return { settled, usage: res.usage };
+}
+
+// One thing, start to finish. `knownTried`: step 1 was already done for it (as part of a list).
+export async function enrichEntity(llm: LlmProvider, entity: Entity, context: string, videoTitle: string | null, description: string | null = null, opts: { knownTried?: boolean } = {}): Promise<LlmUsage> {
+  let usage: LlmUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0, searchQueries: 0 };
+  const linked = linksIn(description);
+  try {
+    return await look();
+  } catch (err) {
+    // What was spent before it failed is still spent: the error carries the whole of it.
+    if (err && typeof err === "object") (err as { usage?: LlmUsage }).usage = addUsage(usage, spentBy(err));
+    throw err;
+  }
+
+  async function look(): Promise<LlmUsage> {
+  if (!opts.knownTried) {
+    // A failure here is no failure: the search follows. (But a refusal for want of money is.)
+    try {
+      const got = await knowMany(llm, [{ entity, context }], videoTitle, description);
+      usage = addUsage(usage, got.usage);
+      if (got.settled.has(entity.id)) return usage;
+    } catch (err) {
+      if (!(err instanceof LlmError) || /spend|RESOURCE_EXHAUSTED|429/i.test(err.message)) throw err;
+      usage = addUsage(usage, spentBy(err));
+    }
+  }
+
+  // A person the model does not know goes without a link: a search for a name finds too many people.
+  if (entity.kind !== "tool" && entity.kind !== "term") {
+    await keepLink(entity, entity.name, { link: null, why: "not known, and not searched for", pageNames: "" }, [], null);
+    return usage;
+  }
+
+  if (webSearchReady()) {
+    const hint = context.replace(/\s+/g, " ").trim().split(" ").slice(0, 10).join(" ");
+    const results = await webSearch(`${entity.name} ${hint}`);
+    usage = addUsage(usage, { webSearches: 1 });
+    const sources: WebSource[] = [...results.map((r) => ({ url: r.url, title: r.title })), ...linked];
+    let official = entity.name;
+    let proposed: string | null = null;
+    let model: string | null = null;
+    if (results.length) {
+      const res = await llm.generateStructured({ system: PICK_SYSTEM, user: pickUserPrompt({ kind: entity.kind, name: entity.name, context, videoTitle, results }), schema: Picked, jsonSchema: pickedJsonSchema, thinking: "low", maxOutputTokens: 1024 });
+      usage = addUsage(usage, res.usage);
+      model = res.model;
+      official = res.data.name.trim() || entity.name;
+      proposed = res.data.pick ? (results[res.data.pick - 1]?.url ?? null) : null;
+    }
+    await keepLink(entity, official, await chooseLink([...new Set([entity.name, official])], proposed, sources), sources, model);
+    return usage;
+  }
+
+  // No search of our own: the model's.
+  const user = entityUserPrompt({ kind: entity.kind, name: entity.name, context, videoTitle, description });
+  const res = await llm.generateStructured({ system: ENTITY_SYSTEM, user, schema: EntityEnrichment, jsonSchema: entityEnrichmentJsonSchema, grounding: true, maxOutputTokens: 4096 });
+  usage = addUsage(usage, res.usage);
+  const sources = [...(await resolveSources(res.sources)), ...linked];
+  const official = (res.data.name ?? "").trim() || entity.name;
+  await keepLink(entity, official, await chooseLink([...new Set([entity.name, official])], res.data.link, sources), sources, res.model);
+  return usage;
+  }
 }
 
 export async function loadEntities(ids: string[]): Promise<Map<string, Entity>> {

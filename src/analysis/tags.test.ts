@@ -1,25 +1,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { settleTag, settleThree, tagKey } from "./tags.js";
+import { settleTags, tagKey, VOCABULARY } from "./tags.js";
 
-const existing = new Set(["ai", "database", "agent", "opensource", "chips"]);
-
-test("a tag is cut down to letters and digits", () => {
+test("a tag's key is its letters and digits", () => {
   assert.equal(tagKey("Open-Source"), "opensource");
-  assert.equal(tagKey(" A.I. "), "ai");
+  assert.equal(tagKey("3D"), "3d");
 });
 
-test("a proposed tag that exists, or is its plural or singular, is that tag", () => {
-  assert.equal(settleTag("AI", existing), "ai");
-  assert.equal(settleTag("databases", existing), "database");
-  assert.equal(settleTag("chip", existing), "chips");
-  assert.equal(settleTag("open source", existing), "opensource");
-  assert.equal(settleTag("robotics", existing), "robotics"); // new
-  assert.equal(settleTag("!", existing), null);
+test("the vocabulary is small and has no two tags with one key", () => {
+  assert.ok(VOCABULARY.length <= 36);
+  assert.equal(new Set(VOCABULARY.map(([name]) => tagKey(name))).size, VOCABULARY.length);
 });
 
-test("an insight needs three different tags", () => {
-  assert.deepEqual(settleThree(["AI", "agents", "Database", "extra"], existing), ["ai", "agent", "database"]);
-  assert.equal(settleThree(["ai", "A.I.", "database"], existing), null);
-  assert.equal(settleThree(["ai", "database"], existing), null);
+test("only tags from the vocabulary are kept: one at least, three at most", () => {
+  assert.deepEqual(settleTags(["video"]), ["video"]);
+  assert.deepEqual(settleTags(["Open Source", "lipsync", "coding"]), ["opensource", "coding"]);
+  assert.deepEqual(settleTags(["agent", "model"]), ["agents", "models"], "a singular is its tag");
+  assert.deepEqual(settleTags(["video", "video", "image", "audio", "3d"]), ["video", "image", "audio"]);
+  assert.equal(settleTags(["lipsync", "ai"]), null);
 });

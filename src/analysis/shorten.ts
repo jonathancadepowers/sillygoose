@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "../db/client.js";
 import { analysisItems } from "../db/schema.js";
 import type { LlmProvider, LlmUsage } from "../providers/llm/index.js";
-import { addUsage } from "../providers/llm/pricing.js";
+import { addUsage, spentBy } from "../providers/llm/pricing.js";
 import { NOVICE_ASKED, NOVICE_MOST } from "./limits.js";
 
 // An insight's explanation must fit two lines of the analysis page at its
@@ -68,6 +68,7 @@ export async function shortenLong(analysisId: string, llm: LlmProvider): Promise
         if (row && text && text.length <= NOVICE_MOST && !text.endsWith("…")) fitted.set(row.id, text);
       }
     } catch (err) {
+      usage = addUsage(usage, spentBy(err));
       console.warn(`[shorten] could not rewrite ${todo.length} explanations: ${err instanceof Error ? err.message : String(err)}`);
     }
     todo = todo.filter((r) => !fitted.has(r.id));

@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db/client.js";
 import { analysisItems, entities, itemTags, tags, type EntityKind } from "../db/schema.js";
@@ -6,56 +6,86 @@ import type { LlmProvider, LlmUsage } from "../providers/llm/index.js";
 import { addUsage } from "../providers/llm/pricing.js";
 import { entityKey } from "./names.js";
 
-// Tags. Every insight gets exactly three, from one vocabulary shared by the
-// whole site, so that the same idea is always the same tag.
+// Tags. A small fixed set of big subjects, so that a tag is worth filtering
+// by: "video", not "lipsync"; "coding", not "typescript".
 //
-// It is one model call for a whole analysis, made once all its insights are
-// known. The call is shown every tag that already exists (with how often it
-// is used) and told to reuse them; what comes back is checked here before
-// anything is saved:
-//   - a tag is cut down to its key, and a key that exists is that tag;
-//   - a plural of an existing tag (or the singular of one) is that tag;
-//   - an insight must end with three different tags. One that does not is
-//     asked about once more, and left untagged if that fails too.
-// A tool or term that an earlier video already tagged takes the same three
-// without the model being asked.
+// The set is written here, by hand, and the model may only choose from it.
+// It never makes a tag: left to add its own it grew a vocabulary of hundreds
+// of near-synonyms, most used once, which filtered nothing. Nearly every
+// video on the site is about AI, so no tag means "AI"; the tags say what the
+// thing is for or about.
+//
+// An insight gets one tag, the subject it belongs under. A second or third is
+// for an insight that belongs just as much under another subject; most have
+// one. It is one model call for up to BATCH insights, made once an analysis
+// has all of them. A tool or term that an earlier video already tagged takes
+// the same tags without the model being asked, so a thing is always filed in
+// the same place.
+//
+// To add a subject, add a line here: it is made in the database the next time
+// an analysis is tagged. Do that rarely, and only for a subject many videos
+// share and no tag here covers.
+export const VOCABULARY: readonly (readonly [name: string, what: string])[] = [
+  ["text", "writing, chat, language and documents"],
+  ["image", "pictures: making, editing or understanding them"],
+  ["video", "video: making, editing or understanding it"],
+  ["audio", "voice, speech, music and sound"],
+  ["3d", "3D models, virtual worlds and spatial computing"],
+  ["coding", "writing software, and tools and languages for programmers"],
+  ["agents", "AI that carries out multi-step tasks by itself"],
+  ["automation", "workflows, integrations and no-code pipelines that run tasks for you"],
+  ["models", "a particular AI model, or a family or release of models"],
+  ["theory", "how AI works under the hood: concepts, maths, architecture, training methods"],
+  ["benchmarks", "tests, leaderboards and measuring how good a model is"],
+  ["prompting", "how to instruct a model: prompts, context, memory"],
+  ["open source", "open-source software and openly released models"],
+  ["local", "running AI on your own computer or device"],
+  ["hardware", "chips, GPUs, computers, phones and other devices"],
+  ["infrastructure", "cloud, data centres, APIs, hosting and databases"],
+  ["data", "datasets, analytics, spreadsheets and knowledge bases"],
+  ["robotics", "robots and machines that act in the physical world"],
+  ["science", "mathematics, physics, biology, medicine and other research fields"],
+  ["education", "learning, teaching and courses"],
+  ["gaming", "video games and game development"],
+  ["design", "interface, graphic and product design"],
+  ["marketing", "advertising, social media, content creation and audience growth"],
+  ["productivity", "notes, email, office work and personal organisation"],
+  ["search", "web search, browsing and finding information"],
+  ["security", "hacking, privacy and cyber defence"],
+  ["safety", "AI risk, alignment, misuse and trust"],
+  ["policy", "law, regulation, government and geopolitics"],
+  ["business", "companies, startups, money, pricing and the AI industry"],
+  ["work", "jobs, careers, hiring and skills"],
+  ["society", "culture, ethics, media and everyday life"],
+];
 
-export const TAGS_PER_ITEM = 3;
-// How many existing tags the model is shown, most used first.
-const VOCABULARY_SHOWN = 400;
+export const MOST_TAGS = 3;
+const BATCH = 80;
 
 // "Open-Source" -> "opensource". Letters and digits only.
 export function tagKey(name: string): string {
   return name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 }
+const KNOWN = new Map(VOCABULARY.map(([name]) => [tagKey(name), name]));
 
-// The key of the existing tag a proposed one should be, or its own key when
-// it is new. Null when it is not usable as a tag at all.
-export function settleTag(proposed: string, existing: ReadonlySet<string>): string | null {
-  const key = tagKey(proposed);
-  if (key.length < 2 || key.length > 24) return null;
-  if (existing.has(key)) return key;
-  if (key.endsWith("s") && existing.has(key.slice(0, -1))) return key.slice(0, -1);
-  if (existing.has(`${key}s`)) return `${key}s`;
-  return key;
-}
-
-// The three tags of one insight from what the model proposed, or null when
-// they do not come to three different usable ones.
-export function settleThree(proposed: string[], existing: ReadonlySet<string>): string[] | null {
+// The tags of one insight from what the model proposed: those that are in
+// the vocabulary, each once, three at most, in the order given. A plural or
+// singular of a tag is that tag ("agent", "model"). Null when none is.
+export function settleTags(proposed: string[]): string[] | null {
   const out: string[] = [];
   for (const p of proposed) {
-    const key = settleTag(p, existing);
-    if (key && !out.includes(key)) out.push(key);
+    const key = tagKey(p);
+    const hit = KNOWN.has(key) ? key : KNOWN.has(`${key}s`) ? `${key}s` : key.endsWith("s") && KNOWN.has(key.slice(0, -1)) ? key.slice(0, -1) : null;
+    if (hit && !out.includes(hit)) out.push(hit);
   }
-  return out.length >= TAGS_PER_ITEM ? out.slice(0, TAGS_PER_ITEM) : null;
+  return out.length ? out.slice(0, MOST_TAGS) : null;
 }
 
 const Tagging = z.object({
   items: z.array(
     z.object({
       n: z.number().describe("The insight's number in the request."),
-      tags: z.array(z.string()).describe("Exactly three tags for this insight."),
+      tags: z.array(z.string()).describe("One tag from the list; a second or third only when the insight belongs just as much under it."),
     }),
   ),
 });
@@ -65,44 +95,47 @@ const taggingJsonSchema = (() => {
   return j;
 })();
 
-export const TAGGING_SYSTEM = `You give tags to the insights extracted from a technology video. The tags come from one shared vocabulary used across a whole site, so that readers can later find everything about a subject under one tag.
+export const TAGGING_SYSTEM = `You file the insights extracted from videos about AI and technology under subject tags, so that a reader can filter a long list down to what they care about.
+
+The tags are a fixed list. Use only tags from it, written exactly as they are here:
+
+${VOCABULARY.map(([name, what]) => `- ${name}: ${what}`).join("\n")}
 
 Rules:
-- Give every insight exactly three tags, all different.
-- The request lists the existing tags, most used first. Use an existing tag whenever one fits, even loosely. Two tags that mean nearly the same thing must never both exist: if "ai" exists, do not create "intelligence" or "artificialintelligence".
-- Create a new tag only when no existing tag covers the subject. A new tag is one common English word, lower case, singular, with no spaces, hyphens or punctuation, and general enough to fit many other videos ("database", not "databases" or "vectordatabase").
-- When you create a new tag, use that same tag for every other insight in this request it fits.
-- A tag names a subject or a kind of thing. Never use the insight's own name as a tag, and never a tag so broad it fits everything ("technology", "software", "thing").
-- Order the three from most to least fitting.
+- Give each insight the ONE tag that best says what it is about. That is the normal answer.
+- Add a second tag only when the insight belongs just as much under another subject, so that a reader filtering by either would expect to find it. Expect that of about one insight in five; a third tag of almost none. Do not add a tag merely because it is related, or to say what kind of company or licence it has: a video generator that happens to be open source is \"video\".
+- Nearly everything here involves AI, so no tag means "AI". Tag what the thing is for or about: an AI video generator is "video", an AI coding assistant is "coding", a chatbot is "text".
+- File a company under what it is known for making; "business" is for insights about companies as businesses: money, strategy, the industry.
+- "models" is for a model itself. Something built on a model is filed under what it does.
+- Every insight gets at least one tag. If nothing fits well, choose the closest.
 - Return only JSON matching the schema, with one entry for every numbered insight.`;
 
 type Row = { id: string; section: string; name: string; novice: string };
 
-function taggingUserPrompt(opts: { videoTitle: string | null; vocabulary: { name: string; uses: number }[]; rows: Row[] }): string {
+function taggingUserPrompt(opts: { videoTitle: string | null; rows: Row[] }): string {
   const kind: Record<string, string> = { tool: "tool", term: "term", argument: "tip or opinion" };
-  return [
-    opts.videoTitle ? `Video: ${opts.videoTitle}` : null,
-    "",
-    "Existing tags (uses):",
-    opts.vocabulary.length ? opts.vocabulary.map((t) => `${t.name} (${t.uses})`).join(", ") : "(none yet)",
-    "",
-    "Insights:",
-    ...opts.rows.map((r, i) => `${i + 1}. [${kind[r.section] ?? r.section}] ${r.name}: ${r.novice}`),
-  ]
-    .filter((l) => l !== null)
-    .join("\n");
+  return [opts.videoTitle ? `Video: ${opts.videoTitle}` : null, "", "Insights:", ...opts.rows.map((r, i) => `${i + 1}. [${kind[r.section] ?? r.section}] ${r.name}: ${r.novice}`)].filter((l) => l !== null).join("\n");
+}
+
+// The vocabulary's rows in the database, by key; made if they are not there.
+async function vocabularyIds(): Promise<Map<string, string>> {
+  await db.insert(tags).values(VOCABULARY.map(([name]) => ({ key: tagKey(name), name }))).onConflictDoNothing();
+  const rows = await db.select({ id: tags.id, key: tags.key }).from(tags).where(inArray(tags.key, [...KNOWN.keys()]));
+  return new Map(rows.map((r) => [r.key, r.id]));
 }
 
 // Tags every insight of an analysis that has none yet. Returns what the
 // model calls used. Safe to run again: tagged insights are left alone.
-export async function tagAnalysis(analysisId: string, llm: LlmProvider, videoTitle: string | null): Promise<{ usage: LlmUsage; tagged: number; reused: number; created: number; missed: number }> {
+export async function tagAnalysis(analysisId: string, llm: LlmProvider, videoTitle: string | null): Promise<{ usage: LlmUsage; tagged: number; reused: number; missed: number }> {
   let usage: LlmUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0, searchQueries: 0 };
   const all = await db.query.analysisItems.findMany({ where: eq(analysisItems.analysisId, analysisId), columns: { id: true, section: true, name: true, novice: true } });
   const done = all.length ? await db.selectDistinct({ id: itemTags.itemId }).from(itemTags).where(inArray(itemTags.itemId, all.map((r) => r.id))) : [];
   const has = new Set(done.map((d) => d.id));
   let todo: Row[] = all.filter((r) => !has.has(r.id));
-  const result = { usage, tagged: 0, reused: 0, created: 0, missed: 0 };
+  const result = { usage, tagged: 0, reused: 0, missed: 0 };
   if (!todo.length) return result;
+  const idOf = await vocabularyIds();
+  const current = new Set(idOf.values());
 
   // A tool or term that another video has already tagged keeps those tags.
   for (const row of todo.filter((r) => r.section === "tool" || r.section === "term")) {
@@ -115,55 +148,29 @@ export async function tagAnalysis(analysisId: string, llm: LlmProvider, videoTit
       .where(and(eq(analysisItems.entityId, entity.id), ne(analysisItems.analysisId, analysisId), isNotNull(analysisItems.entityId)))
       .limit(1);
     if (!earlier[0]) continue;
-    const theirs = await db.select({ tagId: itemTags.tagId, position: itemTags.position }).from(itemTags).where(eq(itemTags.itemId, earlier[0].itemId));
-    if (theirs.length !== TAGS_PER_ITEM) continue;
+    const theirs = (await db.select({ tagId: itemTags.tagId, position: itemTags.position }).from(itemTags).where(eq(itemTags.itemId, earlier[0].itemId))).filter((t) => current.has(t.tagId));
+    if (!theirs.length) continue;
     await db.insert(itemTags).values(theirs.map((t) => ({ itemId: row.id, ...t }))).onConflictDoNothing();
     has.add(row.id);
     result.reused++;
   }
   todo = todo.filter((r) => !has.has(r.id));
 
-  // Ask the model, and once more for any insight whose answer did not hold.
+  // Ask the model, a batch at a time, and once more for any insight whose answer did not hold.
   for (let attempt = 1; attempt <= 2 && todo.length; attempt++) {
-    const vocabulary = await db
-      .select({ key: tags.key, name: tags.name, uses: sql<number>`count(${itemTags.itemId})::int` })
-      .from(tags)
-      .leftJoin(itemTags, eq(itemTags.tagId, tags.id))
-      .groupBy(tags.id)
-      .orderBy(sql`count(${itemTags.itemId}) desc`, tags.name);
-    const existing = new Set(vocabulary.map((t) => t.key));
-    const res = await llm.generateStructured({
-      system: TAGGING_SYSTEM,
-      user: taggingUserPrompt({ videoTitle, vocabulary: vocabulary.slice(0, VOCABULARY_SHOWN), rows: todo }),
-      schema: Tagging,
-      jsonSchema: taggingJsonSchema,
-      thinking: "low",
-    });
-    usage = addUsage(usage, res.usage);
-
-    const settled = new Map<string, string[]>(); // item id -> three tag keys
-    for (const answer of res.data.items) {
-      const row = todo[answer.n - 1];
-      if (!row || settled.has(row.id)) continue;
-      // A tag made earlier in this same answer counts as existing for the rest of it.
-      const three = settleThree(answer.tags, existing);
-      if (!three) continue;
-      for (const key of three) existing.add(key);
-      settled.set(row.id, three);
-    }
-    const wanted = [...new Set([...settled.values()].flat())];
-    if (wanted.length) {
-      const known = new Set(vocabulary.map((t) => t.key));
-      const fresh = wanted.filter((key) => !known.has(key));
-      if (fresh.length) {
-        const made = await db.insert(tags).values(fresh.map((key) => ({ key, name: key }))).onConflictDoNothing().returning({ id: tags.id });
-        result.created += made.length;
+    const settled = new Map<string, string[]>(); // item id -> tag keys
+    for (let from = 0; from < todo.length; from += BATCH) {
+      const rows = todo.slice(from, from + BATCH);
+      const res = await llm.generateStructured({ system: TAGGING_SYSTEM, user: taggingUserPrompt({ videoTitle, rows }), schema: Tagging, jsonSchema: taggingJsonSchema, thinking: "low" });
+      usage = addUsage(usage, res.usage);
+      for (const answer of res.data.items) {
+        const row = rows[answer.n - 1];
+        const keys = row && !settled.has(row.id) ? settleTags(answer.tags) : null;
+        if (row && keys) settled.set(row.id, keys);
       }
-      const rows = await db.select({ id: tags.id, key: tags.key }).from(tags).where(inArray(tags.key, wanted));
-      const idOf = new Map(rows.map((r) => [r.key, r.id]));
-      const links = [...settled].flatMap(([itemId, three]) => three.map((key, position) => ({ itemId, tagId: idOf.get(key)!, position })));
-      await db.insert(itemTags).values(links).onConflictDoNothing();
     }
+    const links = [...settled].flatMap(([itemId, keys]) => keys.map((key, position) => ({ itemId, tagId: idOf.get(key)!, position })));
+    if (links.length) await db.insert(itemTags).values(links).onConflictDoNothing();
     result.tagged += settled.size;
     todo = todo.filter((r) => !settled.has(r.id));
   }

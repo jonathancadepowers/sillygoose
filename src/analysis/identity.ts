@@ -3,7 +3,7 @@ import { z } from "zod";
 import { db } from "../db/client.js";
 import { analysisItems, entities, type EntityKind } from "../db/schema.js";
 import type { LlmProvider, LlmUsage } from "../providers/llm/index.js";
-import { addUsage } from "../providers/llm/pricing.js";
+import { addUsage, spentBy } from "../providers/llm/pricing.js";
 import { entityKey } from "./names.js";
 
 // Identity: which insights are the same thing under different names.
@@ -160,6 +160,7 @@ export async function settleIdentities(analysisId: string | null, llm: LlmProvid
           if (!answered.has(n + 1)) unanswered.add(q.entity.id);
         });
       } catch (err) {
+        result.usage = addUsage(result.usage, spentBy(err));
         console.warn(`[identity] could not ask about ${batch.length} entities: ${err instanceof Error ? err.message : String(err)}`);
         for (const q of batch) unanswered.add(q.entity.id);
       }

@@ -26,6 +26,10 @@ const schema = z.object({
   TRANSCRIPT_PROVIDER: z.enum(["supadata"]).default("supadata"),
   SUPADATA_API_KEY: z.string().default(""),
 
+  // A plain web search for finding a tool's own site (Brave Search API).
+  // Empty: the model's own, much dearer, web search is used instead.
+  BRAVE_SEARCH_API_KEY: z.string().default(""),
+
   // The dev-only endpoints (re-running a web check) are open in development.
   // In production they are closed unless a password is set here, and then
   // they ask for it with HTTP Basic auth (user "dev").

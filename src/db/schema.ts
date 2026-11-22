@@ -205,11 +205,10 @@ export const analysisItems = pgTable(
   ],
 );
 
-// The site's one vocabulary of tags. Every insight carries exactly three,
-// chosen by the model from this list wherever one fits (see
-// src/analysis/tags.ts). A tag is one lower-case word; `key` is that word
-// with everything but letters and digits removed, so that "open-source" and
-// "opensource" cannot both exist.
+// The site's tags: a small fixed set of big subjects, written by hand in
+// src/analysis/tags.ts and made here from it. Every insight carries one to
+// three, chosen by the model from that set. `key` is the tag with everything
+// but letters and digits removed.
 export const tags = pgTable(
   "tags",
   {

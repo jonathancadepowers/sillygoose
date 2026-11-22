@@ -11,6 +11,18 @@ type SupadataError = { error?: string; message?: string; details?: string };
 // Hosted transcript API. Docs: https://docs.supadata.ai
 // Native captions cost 1 credit; videos over 20 minutes may return 202 + jobId
 // which we poll. Segment offsets and durations arrive in milliseconds.
+// The service takes about one request a second from an account, however many
+// videos are being worked on. So every request this process makes waits its
+// turn in one line, a little over a second apart: ten videos submitted
+// together are slower to start, and none of them is turned away.
+const SPACING_MS = 1200;
+let line: Promise<void> = Promise.resolve();
+function turn(): Promise<void> {
+  const mine = line.then(() => new Promise<void>((r) => setTimeout(r, SPACING_MS)));
+  line = mine.catch(() => undefined);
+  return mine;
+}
+
 export class SupadataProvider implements TranscriptProvider {
   readonly name = "supadata";
 
@@ -84,13 +96,17 @@ export class SupadataProvider implements TranscriptProvider {
     // request turned away for that reason is simply asked again shortly.
     let res: Response;
     for (let attempt = 1; ; attempt++) {
+      await turn();
       res = await fetch(`${BASE}${path}`, {
         headers: { "x-api-key": this.apiKey },
         signal: AbortSignal.timeout(60_000),
       });
-      if (res.status !== 429 || attempt === 4) break;
+      if (res.status !== 429 || attempt === 8) break;
       await res.body?.cancel().catch(() => undefined);
-      await new Promise((r) => setTimeout(r, 700 * attempt));
+      // Wait as long as the service asks (a second, usually), a little longer
+      // each time, and not in step with the other jobs waiting on it.
+      const asked = Number(res.headers.get("retry-after")) || 1;
+      await new Promise((r) => setTimeout(r, asked * 1000 + attempt * 500 + Math.random() * 1500));
     }
     if (res.ok || res.status === 202) return res;
 

@@ -1,11 +1,11 @@
 import { Hono, type Context } from "hono";
 import { config, isProduction } from "../../config.js";
-import { addDefault, addDefaultByName, findThings, loadDefaults, pushDefault, removeDefault } from "../admin.js";
+import { addDefault, findThings, loadDefaults, pushDefault, removeDefault } from "../admin.js";
 import { ADMIN_SECTIONS, AdminPage } from "../pages/site/AdminPage.js";
 import { NotFoundPage } from "../pages/site/AnalysisPage.js";
 import { viewerFrom } from "./auth.js";
 import { loadLibrary, rerunAnalysis } from "./analyses.js";
-import { addNickname, createThing, deleteThing, listThings, removeNickname, renameThing } from "../names.js";
+import { addNickname, listThings, removeNickname, renameThing } from "../names.js";
 
 // The site's settings, for administrators only. To anyone else, signed in or
 // not, these addresses do not exist.
@@ -51,14 +51,9 @@ adminRoutes.post("/admin/hidden/:action", async (c) => {
   if (!fromHere(c)) return c.text("That request did not come from this site.", 403);
   const form = await c.req.parseBody();
   const id = String(form.id ?? "");
-  const name = String(form.name ?? "").trim();
   switch (c.req.param("action")) {
     case "add":
       return back(c, (await addDefault(id)) ? "Added to the list." : "That could not be added.");
-    case "create": {
-      const kind = form.kind === "term" ? "term" : "tool";
-      return back(c, (await addDefaultByName(kind, name)) ? `Added "${name}" to the list.` : "That could not be added.");
-    }
     case "remove":
       return back(c, (await removeDefault(id)) ? "Removed from the list. Accounts that already had it hidden keep it hidden." : "No such entry.");
     case "push": {
@@ -97,14 +92,6 @@ adminRoutes.post("/admin/names/:action", async (c) => {
       return row((await addNickname(id, name)) ? id : null);
     case "nick-remove":
       return row(await removeNickname(id));
-    case "create": {
-      // Shown by searching for it, as it will have no mentions yet.
-      const made = await createThing(form.kind === "term" ? "term" : "tool", name);
-      return c.redirect(made ? `/admin/names?q=${encodeURIComponent(name.trim())}#t-${made}` : list, 303);
-    }
-    case "delete":
-      await deleteThing(id);
-      return c.redirect(list, 303);
     default:
       return missing(c);
   }

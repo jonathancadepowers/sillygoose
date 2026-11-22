@@ -141,6 +141,13 @@
       "when": 1795359078142,
       "tag": "0019_item_lab",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795365452285,
+      "tag": "0020_fixed_tags",
+      "breakpoints": true
     }
   ]
 }

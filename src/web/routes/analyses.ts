@@ -253,7 +253,8 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
           lab: analysisItems.lab,
           // The name the thing is shown by, when it is known by more than one (see names.ts).
           shownAs: sql<string | null>`coalesce(${shown.name}, ${entities.name})`,
-          link: entities.link,
+          // This name's own page, or the page of the thing it is a name for.
+          link: sql<string | null>`coalesce(${entities.link}, ${shown.link})`,
           thing: sql<string | null>`coalesce(${entities.sameAs}, ${entities.id})`,
           entityChecked: entities.enrichedAt,
           entityError: entities.enrichmentError,
@@ -320,6 +321,15 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
     }
   }
 
+  // A video's captions can give one thing two names ("Sol", then "Soul"):
+  // once they are known to be one thing, the page lists it once, at its first mention.
+  const listed = new Set<string>();
+  rows = rows.filter((r) => {
+    if (!linkable(r.section) || !r.thing) return true;
+    if (listed.has(`${r.section}|${r.thing}`)) return false;
+    listed.add(`${r.section}|${r.thing}`);
+    return true;
+  });
   const counts: Record<ItemSection, number> = { tool: 0, term: 0, argument: 0 };
   for (const r of rows) counts[r.section]++;
   const progress = progressOf(analysis, counts, !!source.title, now);

@@ -97,7 +97,6 @@ const Do: FC<{ action: string; id?: string; label: string; fields?: Record<strin
 );
 
 const HiddenSection: FC<HiddenData> = ({ defaults, q, found }) => {
-  const exact = found.some((t) => t.name.toLowerCase() === q.toLowerCase());
   return (
     <>
       <Setting title="Add to the list">
@@ -107,7 +106,7 @@ const HiddenSection: FC<HiddenData> = ({ defaults, q, found }) => {
             Find
           </button>
         </form>
-        {q && (
+        {q && found.length > 0 && (
           <div class="nb-panel adm-panel">
             <table class="note-table adm-table">
               <tbody>
@@ -120,18 +119,6 @@ const HiddenSection: FC<HiddenData> = ({ defaults, q, found }) => {
                     <td class="adm-col-acts">{t.listed ? <span class="adm-dim">On the list</span> : <Do action="add" id={t.id} label="Add" />}</td>
                   </tr>
                 ))}
-                {!exact && (
-                  <tr>
-                    <td class="note-name">
-                      {q}
-                    </td>
-                    <td class="note-col-kind"></td>
-                    <td class="adm-col-acts">
-                      <Do action="create" label="Add as tool" fields={{ name: q, kind: "tool" }} />
-                      <Do action="create" label="Add as term" fields={{ name: q, kind: "term" }} />
-                    </td>
-                  </tr>
-                )}
               </tbody>
             </table>
           </div>
@@ -222,7 +209,6 @@ const RerunSection: FC<{ videos: LibraryRow[] }> = ({ videos }) => (
 // it off, and a box that adds one. Every control is a small form that comes
 // back to the same row.
 const NamesSection: FC<NamesData> = ({ q, things }) => {
-  const exact = things.some((t) => t.name.toLowerCase() === q.toLowerCase() || t.nicknames.some((n) => n.name.toLowerCase() === q.toLowerCase()));
   return (
     <section class="adm-set">
       <form method="get" action="/admin/names" class="adm-find">
@@ -231,20 +217,12 @@ const NamesSection: FC<NamesData> = ({ q, things }) => {
           Find
         </button>
       </form>
-      {q && !exact && (
-        <p class="nm-new">
-          <span class="nm-new-name">{q}</span>
-          <Do section="names" action="create" label="Add as tool" fields={{ name: q, kind: "tool", q }} />
-          <Do section="names" action="create" label="Add as term" fields={{ name: q, kind: "term", q }} />
-        </p>
-      )}
       {things.length > 0 && (
         <div class="nb-panel adm-panel adm-panel-under nm">
           <div class="nm-head">
             <span>Name shown</span>
             <span>Also called</span>
             <span class="nm-n">Mentions</span>
-            <span></span>
           </div>
           {things.map((t) => (
             <div class="nm-row" id={`t-${t.id}`}>
@@ -273,7 +251,6 @@ const NamesSection: FC<NamesData> = ({ q, things }) => {
                 </form>
               </div>
               <span class="nm-n">{t.mentions}</span>
-              <Do section="names" action="delete" id={t.id} label="Delete" quiet fields={{ q }} confirm={`Delete "${t.name}" and its nicknames?`} />
             </div>
           ))}
         </div>

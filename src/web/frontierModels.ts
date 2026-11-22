@@ -183,3 +183,43 @@ export function priceHeight(m: FlagshipModel): number {
   return high === low ? 1 : (Math.log10(m.outputPrice) - low) / (high - low);
 }
 export const dollars = (n: number): string => (n >= 1 ? `$${n}` : `$${n.toFixed(2).replace(/0$/, "")}`);
+
+// Every model name a lab's entry here gives, for checking a name a video's captions gave.
+const namesOf = (lab: Lab): string[] => [...lab.flagship.map((m) => m.name), ...lab.groups.flatMap((g) => g.models.map((m) => m.name))];
+const lettersOf = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+const numbersOf = (name: string): string => (name.match(/\d+/g) ?? []).join(".");
+function distance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j]! + 1, next[j - 1]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length]!;
+}
+
+// The catalogue's spelling of a model a video named, when the name is one of
+// the lab's current models misheard or written loosely: "GPT 6.2 Soul" is
+// "GPT-6.2 Sol". The version numbers must agree exactly, and the letters be
+// within a slip or two. Anything else (an older model, a bare family name)
+// comes back as it was given.
+export function properModelName(labId: string, given: string): string {
+  const lab = LABS.find((l) => l.id === labId);
+  const mine = lettersOf(given);
+  if (!lab || mine.length < 5) return given;
+  let best: { name: string; d: number } | null = null;
+  for (const name of namesOf(lab)) {
+    if (numbersOf(name) !== numbersOf(given)) continue;
+    // With the family's own word left off ("Opus 5.5" for "Claude Opus 5.5"), it is still that model.
+    const short = lettersOf(name.replace(/^[A-Za-z]+[\s-]+/, ""));
+    const d = Math.min(distance(mine, lettersOf(name)), short.length >= 5 ? distance(mine, short) : 9);
+    if (d <= 2 && (!best || d < best.d)) best = { name, d };
+  }
+  if (best) return best.name;
+  // Another version of a current line ("GPT 6.1 Soul"): the line's own word is set right, the rest kept.
+  const tiers = lab.flagship.map((m) => m.tier);
+  return given.replace(/[A-Za-z]{3,}$/, (word) => tiers.find((t) => t.toLowerCase() !== word.toLowerCase() && distance(t.toLowerCase(), word.toLowerCase()) === 1) ?? word);
+}
+
+// The current model names, lab by lab, as a spelling reference for the extraction.
+export const modelNamesForSpelling = (): string => LABS.map((lab) => `${lab.name}: ${lab.flagship.map((m) => m.name).join(", ")}${lab.groups.length ? `, ${lab.groups.flatMap((g) => g.models.map((m) => m.name)).filter((n) => !/\$/.test(n)).join(", ")}` : ""}`).join("\n");

@@ -12,6 +12,8 @@ const PRICES: Record<string, { input: number; output: number }> = {
 // Grounding with Google Search on Gemini 3+: $14 per 1,000 search queries
 // after 5,000 free per month. We show list price and ignore the allowance.
 const SEARCH_QUERY_USD = 14 / 1000;
+// A plain web search of our own (Brave Search API): $5 per 1,000.
+const WEB_SEARCH_USD = 5 / 1000;
 
 export function estimateCostUsd(
   model: string | null | undefined,
@@ -21,12 +23,15 @@ export function estimateCostUsd(
   const p = PRICES[model];
   if (!p || usage.inputTokens == null || usage.outputTokens == null) return null;
   const tokens = (usage.inputTokens * p.input + usage.outputTokens * p.output) / 1_000_000;
-  return tokens + (usage.searchQueries ?? 0) * SEARCH_QUERY_USD;
+  return tokens + (usage.searchQueries ?? 0) * SEARCH_QUERY_USD + (usage.webSearches ?? 0) * WEB_SEARCH_USD;
 }
 
 export function formatUsd(n: number): string {
   return n < 0.01 ? `$${n.toFixed(4)}` : `$${n.toFixed(3)}`;
 }
+
+// What a call that failed still cost (nothing, when it never got an answer).
+export const spentBy = (err: unknown): Partial<LlmUsage> => (err as { usage?: LlmUsage } | null)?.usage ?? {};
 
 export function addUsage(a: Partial<LlmUsage>, b: Partial<LlmUsage>): LlmUsage {
   return {
@@ -34,5 +39,6 @@ export function addUsage(a: Partial<LlmUsage>, b: Partial<LlmUsage>): LlmUsage {
     outputTokens: (a.outputTokens ?? 0) + (b.outputTokens ?? 0),
     totalTokens: (a.totalTokens ?? 0) + (b.totalTokens ?? 0),
     searchQueries: (a.searchQueries ?? 0) + (b.searchQueries ?? 0),
+    webSearches: (a.webSearches ?? 0) + (b.webSearches ?? 0),
   };
 }

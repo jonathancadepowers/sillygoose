@@ -25,7 +25,7 @@ export class GeminiProvider implements LlmProvider {
       maxOutputTokens: req.maxOutputTokens,
       thinking: req.thinking,
     });
-    return { data: this.parse(req, text), usage, model: this.model, raw: text, sources };
+    return { data: this.parsePaid(req, text, usage), usage, model: this.model, raw: text, sources };
   }
 
   // The same kind of call, but the answer is handed over as it is written.
@@ -70,7 +70,9 @@ export class GeminiProvider implements LlmProvider {
     try {
       JSON.parse(stripFences(text));
     } catch {
-      throw new LlmError("Gemini returned an incomplete answer", true);
+      const err = new LlmError("Gemini returned an incomplete answer", true);
+      err.usage = usage;
+      throw err;
     }
     return { text, usage, model: this.model };
   }
@@ -104,7 +106,7 @@ export class GeminiProvider implements LlmProvider {
       totalTokens: research.usage.totalTokens + fill.usage.totalTokens,
       searchQueries: research.usage.searchQueries,
     };
-    return { data: this.parse(req, fill.text), usage, model: this.model, raw: fill.text, sources: research.sources };
+    return { data: this.parsePaid(req, fill.text, usage), usage, model: this.model, raw: fill.text, sources: research.sources };
   }
 
   async embed(texts: string[]): Promise<number[][]> {
@@ -161,12 +163,23 @@ export class GeminiProvider implements LlmProvider {
     // webSearchQueries is not always populated; if we got results, at least one billable query ran.
     const queries = Math.max(g?.webSearchQueries?.length ?? 0, sources.length ? 1 : 0);
     const usage: LlmUsage = {
-      inputTokens: u?.promptTokenCount ?? 0,
+      // What a tool (web search) put into the prompt is billed as input too.
+      inputTokens: (u?.promptTokenCount ?? 0) + (u?.toolUsePromptTokenCount ?? 0),
       outputTokens: (u?.candidatesTokenCount ?? 0) + (u?.thoughtsTokenCount ?? 0),
       totalTokens: u?.totalTokenCount ?? 0,
       searchQueries: queries,
     };
     return { text: res.text ?? "", usage, sources };
+  }
+
+  // An answer that cannot be read was paid for all the same: the error says what it cost.
+  private parsePaid<T>(req: StructuredRequest<T>, text: string, usage: LlmUsage): T {
+    try {
+      return this.parse(req, text);
+    } catch (err) {
+      if (err instanceof LlmError) err.usage = usage;
+      throw err;
+    }
   }
 
   private parse<T>(req: StructuredRequest<T>, text: string): T {

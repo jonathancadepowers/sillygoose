@@ -129,21 +129,3 @@ export async function removeNickname(nickId: string): Promise<string | null> {
   await db.update(entities).set({ sameAs: null, matchedAt: now, updatedAt: now }).where(eq(entities.id, nick.id));
   return nick.sameAs;
 }
-
-// A thing the site has not met yet, so its names can be set before a video mentions it.
-export async function createThing(kind: EntityKind, name: string): Promise<string | null> {
-  const clean = tidy(name);
-  if (!clean || !NAMED.includes(kind)) return null;
-  const entity = await findOrCreateEntity(kind, clean);
-  return entity.sameAs ?? entity.id;
-}
-
-// Forgets a thing and its nicknames. Insights about it stay on their pages
-// under the name their video gave; hides of it go.
-export async function deleteThing(id: string): Promise<boolean> {
-  const thing = await loadThing(id);
-  if (!thing) return false;
-  await db.delete(entities).where(or(eq(entities.id, thing.id), and(eq(entities.sameAs, thing.id), isNull(entities.link))));
-  await db.update(entities).set({ sameAs: null }).where(eq(entities.sameAs, thing.id));
-  return true;
-}

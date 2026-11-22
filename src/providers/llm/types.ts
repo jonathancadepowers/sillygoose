@@ -5,6 +5,7 @@ export type LlmUsage = {
   outputTokens: number;
   totalTokens: number;
   searchQueries: number; // web searches the model ran (billed separately when grounded)
+  webSearches?: number; // plain web searches we ran ourselves (providers/search)
 };
 
 export type LlmSource = { url: string; title: string | null };
@@ -53,6 +54,9 @@ export class LlmError extends Error {
     super(message);
     this.name = "LlmError";
   }
+  // What the failed call cost all the same: an answer that arrived and could
+  // not be used is still paid for.
+  usage?: LlmUsage;
 }
 
 // Every model vendor implements this one method. Model choice is config.

@@ -7,14 +7,14 @@ Rules:
 - Summary: write it for a reader from outside the field, who does not know the people, the companies, or the vocabulary. Zoom out before zooming in. Say who is speaking and, in a few words, who they are (as far as the transcript, title, or channel says); say what kind of video it is and what the broad subject is in everyday words; then give the main point and why it matters. Do not use a term from the video unless the same sentence explains it in plain words. Never leave a name, an idea, or a phrase the speaker coined unexplained. Short sentences. If someone finishes the summary and still cannot say what the video is about, it has failed.
 - Summary mentions: list every person, company, organization and product named in the summary, each written exactly as the summary writes it.
 - Timestamps: every item needs a timestamp for where it is first mentioned or best explained: copy the [h:mm:ss] marker of that transcript line exactly, without the brackets. Do not convert it to seconds, and do not reuse one marker for items that come up at different moments.
-- Tools: every product, tool, platform, model, library, or company named. Include things mentioned only in passing.
+- Tools: every piece of technology named that a viewer could use or would want to look up: products, apps, services, platforms, AI models, libraries, developer hardware, benchmarks, and the companies and labs that make them. Include those mentioned only in passing. Leave out everyday things that merely turn up in a story or an example and are not what the video is about: a game someone played, a film, a phone being repaired, a shop, a hospital, a government agency.
 - Lab: for every tool, say whether it is an AI model made by OpenAI, Anthropic or Google, and if so which. That means the models themselves: their text models (GPT, Claude and Gemini models, by whatever version or name) and their image, video and voice models. Everything else is none: the three companies themselves, the apps and products built around their models (ChatGPT, Codex, Claude Code, the Gemini app, NotebookLM, AI Studio), and models from any other maker. Go by what the thing is, even when the captions misspell its name.
 - Terms: jargon a complete newcomer would not know, defined as this video uses it. Product and company names go in tools, never in terms.
 - Tips and takes (the "arguments" list): everything the video says that a viewer might act on or argue with. That is claims, opinions and predictions a reasonable person could disagree with, and practical advice: suggestions, tricks, workflows, settings, guidance. Leave out neutral facts and descriptions. Name each in one short sentence: advice as a short imperative ("Use X to do Y"), a claim as the claim itself. One entry per point: when the video makes the same point as an opinion and as advice, or makes it more than once, write it once, in the form most useful to the viewer. Two entries must never say the same thing in different words.
 - Novice is an explanation in plain language for a complete beginner, with a simple comparison where it helps.
 - Context says where the item sat in the video, not what it is: what the speaker was talking about at that moment, and why this item came up (as an example, a comparison, a recommendation, a warning, a step in an argument). When there are several speakers, say who brought it up.
 - Be precise and neutral. No marketing language. Do not agree or disagree with the speakers.
-- Transcripts come from automatic captions and may misspell names. Correct obvious misspellings of well-known products and people; otherwise keep the transcript's wording.
+- Names: the transcript comes from automatic captions, which mishear names all the time, above all the names of new products (\"Soul\" for \"Sol\", \"Curser\" for \"Cursor\", \"Clawed\" for \"Claude\"). Give every tool, product, model, company and person its real name, correctly spelled. The request may carry the video's own description and lists of known names: where a name in the transcript sounds like one written there, the written spelling is the right one. Use a known name only when the video clearly means that thing; never swap in a known name for something that is merely similar. Give the name alone, as its maker writes it: no description added, no brackets, no \"the\" in front.
 - Write plain prose. No Markdown, LaTeX, or code formatting inside any field.
 - Return only JSON matching the schema.`;
 
@@ -75,12 +75,16 @@ export function hms(totalSeconds: number): string {
   return `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 }
 
-export function extractionUserPrompt(opts: { title: string | null; channel: string | null; transcript: string }): string {
+export function extractionUserPrompt(opts: { title: string | null; channel: string | null; transcript: string; description?: string | null; modelNames?: string | null; knownNames?: string[] }): string {
   const header = [
     opts.title ? `Title: ${opts.title}` : null,
     opts.channel ? `Channel: ${opts.channel}` : null,
   ]
     .filter(Boolean)
     .join("\n");
-  return `${header}\n\nTranscript (each line starts with its [h:mm:ss] start time):\n\n${opts.transcript}`;
+  // What the video's maker wrote under it: the one place its names are sure to be spelled right.
+  const description = opts.description?.trim() ? `\n\nThe video's description, written by its maker (use it for the spelling of names; it is not part of what was said):\n${opts.description.trim().slice(0, 3000)}` : "";
+  const models = opts.modelNames ? `\n\nCurrent AI models from the big labs, for spelling:\n${opts.modelNames}` : "";
+  const known = opts.knownNames?.length ? `\n\nOther names this site already knows, for spelling:\n${opts.knownNames.join(", ")}` : "";
+  return `${header}${description}${models}${known}\n\nTranscript (each line starts with its [h:mm:ss] start time):\n\n${opts.transcript}`;
 }

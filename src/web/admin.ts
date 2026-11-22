@@ -1,7 +1,6 @@
 import { and, desc, eq, ilike, inArray, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { defaultHidden, entities, hiddenEntities, users, type EntityKind } from "../db/schema.js";
-import { findOrCreateEntity } from "../analysis/identity.js";
 
 // What /admin changes. For now one setting: the default hide list, the
 // things every new account starts with hidden. A person's own hides live in
@@ -60,15 +59,6 @@ export async function addDefault(entityId: string): Promise<boolean> {
   await db.insert(defaultHidden).values({ entityId: entity.sameAs ?? entity.id }).onConflictDoNothing();
   defaultThingsKept = null; // visitors see the change at once
   return true;
-}
-
-// Adds a thing by name, making it if the site has not met it yet (it is
-// compared with the known things the next time an analysis runs).
-export async function addDefaultByName(kind: EntityKind, name: string): Promise<boolean> {
-  const clean = name.trim().replace(/\s+/g, " ").slice(0, 120);
-  if (!clean || !(kind === "tool" || kind === "term")) return false;
-  const entity = await findOrCreateEntity(kind, clean);
-  return addDefault(entity.id);
 }
 
 // Off the list. Accounts that already have it hidden keep it hidden.

@@ -1633,9 +1633,7 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 
 /* Admin, Names and nicknames: one list, edited in place. */
 .adm-panel-under { margin-top: 14px; }
-.nm-new { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 14.5px; }
-.nm-new-name { font-weight: 700; margin-right: 4px; }
-.nm-head, .nm-row { display: grid; grid-template-columns: 230px minmax(0, 1fr) 70px 58px; align-items: center; gap: 0 14px; padding: 0 12px 0 10px; }
+.nm-head, .nm-row { display: grid; grid-template-columns: 230px minmax(0, 1fr) 70px; align-items: center; gap: 0 14px; padding: 0 12px 0 10px; }
 .nm-head { height: 40px; background: var(--block-head-bg); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #fff; }
 .nm-head > span:first-child { padding-left: 7px; }
 .nm-row { min-height: 46px; padding-top: 7px; padding-bottom: 7px; scroll-margin-top: 90px; }
@@ -1657,8 +1655,6 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .nm-add { flex: 0 0 96px; }
 .nm-add input { font-size: 13px; }
 .nm-add input::placeholder { color: #a39d91; }
-.nm-row .adm-do { justify-self: end; }
-.nm-row .adm-btn-quiet { height: 26px; padding: 0 4px; color: #a39d91; }
 @media (max-width: 640px) {
   .nm-head { display: none; }
   .nm-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }

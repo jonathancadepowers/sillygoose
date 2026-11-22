@@ -1,11 +1,12 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { ZodType } from "zod";
 import { fetchBasics } from "./youtube.js";
 import { db } from "../db/client.js";
-import { analyses, analysisItems, sources, transcripts, type AnalysisMarks, type AnalysisParts, type AnalysisStatus, type ItemSection, type PartState } from "../db/schema.js";
+import { analyses, analysisItems, entities, sources, transcripts, type AnalysisMarks, type AnalysisParts, type AnalysisStatus, type ItemSection, type PartState } from "../db/schema.js";
+import { modelNamesForSpelling, properModelName } from "../web/frontierModels.js";
 import { getTranscriptProvider, TranscriptError } from "../providers/transcript/index.js";
 import { getLlmProvider, LlmError, type LlmUsage } from "../providers/llm/index.js";
-import { addUsage } from "../providers/llm/pricing.js";
+import { addUsage, spentBy } from "../providers/llm/pricing.js";
 import { config } from "../config.js";
 import { enqueueEnrichment } from "../db/queue.js";
 import {
@@ -58,6 +59,23 @@ async function setStatus(analysisId: string, status: AnalysisStatus, extra: Part
 // `parts` on the analysis records how far each piece has got; the page reads
 // it to show progress. A retry after a crash starts the items again from
 // nothing (the transcript is cached, so that is only model time).
+// The tools the site knows best: those with a page of their own found for
+// them, the most mentioned first. A spelling reference for the extraction.
+async function knownNames(most = 150): Promise<string[]> {
+  const thing = sql<string>`coalesce(${entities.sameAs}, ${entities.id})`;
+  const rows = await db
+    .select({ id: thing, n: sql<number>`count(${analysisItems.id})::int` })
+    .from(entities)
+    .leftJoin(analysisItems, eq(analysisItems.entityId, entities.id))
+    .where(and(eq(entities.kind, "tool"), isNotNull(entities.link)))
+    .groupBy(thing)
+    .orderBy(sql`count(${analysisItems.id}) desc`)
+    .limit(most);
+  if (!rows.length) return [];
+  const named = await db.select({ name: entities.name }).from(entities).where(inArray(entities.id, rows.map((r) => r.id)));
+  return named.map((r) => r.name);
+}
+
 export async function runAnalysis(analysisId: string): Promise<void> {
   const analysis = await db.query.analyses.findFirst({ where: eq(analyses.id, analysisId) });
   if (!analysis) throw new PermanentFailure(`analysis ${analysisId} not found`);
@@ -196,7 +214,21 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     await enqueueEnrichment(analysisId);
 
     const llm = getLlmProvider();
-    const user = extractionUserPrompt({ title: source.title, channel: source.channelName, transcript: formatTranscript(transcript.segments) });
+    // Names are what the captions get wrong, so the extraction is handed
+    // every spelling we can be sure of: the video's own description (its
+    // fuller details are given a few seconds to arrive, no more), the big
+    // labs' current models, and the tools this site has already found a
+    // home page for.
+    await Promise.race([details.catch(() => undefined), new Promise((r) => setTimeout(r, 6000))]);
+    const described = (await db.query.sources.findFirst({ where: eq(sources.id, source.id), columns: { metadata: true } }))?.metadata?.description;
+    const user = extractionUserPrompt({
+      title: source.title,
+      channel: source.channelName,
+      transcript: formatTranscript(transcript.segments),
+      description: typeof described === "string" ? described : null,
+      modelNames: modelNamesForSpelling(),
+      knownNames: await knownNames(),
+    });
     let usage: LlmUsage = NO_USAGE;
     const duration = source.durationSeconds ?? Infinity;
     const position: Record<ItemSection, number> = { tool: 0, term: 0, argument: 0 };
@@ -206,7 +238,9 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     const keep = (section: ItemSection, raw: unknown): boolean => {
       const item = ITEM_SCHEMA[section].safeParse(raw);
       if (!item.success) return false;
-      const name = item.data.name.trim();
+      const lab = section === "tool" && item.data.lab && item.data.lab !== "none" ? item.data.lab : null;
+      // A frontier lab's model goes by the name on the Frontier Models page, whatever the captions heard.
+      const name = lab ? properModelName(lab, item.data.name.trim()) : item.data.name.trim();
       const mark = `${section}|${entityKey(name)}`;
       if (!name || known.has(mark)) return false;
       // A term that is really a product belongs to Tools, which has it already.
@@ -224,7 +258,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
             timestampSeconds: secondsOfMarker(item.data.timestamp, duration) ?? 0,
             novice: item.data.novice,
             context: item.data.context,
-            lab: section === "tool" && item.data.lab && item.data.lab !== "none" ? item.data.lab : null,
+            lab,
             createdAt: new Date(),
           })
           .catch((err) => console.warn(`[pipeline] could not save ${section} "${name}":`, err)),
@@ -248,6 +282,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
           for (const s of sections) setPart(s, "done");
           return true;
         } catch (err) {
+          usage = addUsage(usage, spentBy(err));
           console.warn(`[pipeline] ${analysisId} ${label} attempt ${attempt} failed: ${err instanceof Error ? err.message : err}`);
           // Start this call's sections again from nothing.
           await Promise.all(saves);
@@ -270,7 +305,18 @@ export async function runAnalysis(analysisId: string): Promise<void> {
           // which now and then takes many seconds. So if no answer has come
           // after three seconds a second, identical request is sent, and
           // whichever answers first is used.
-          const ask = () => llm.generateStructured({ system: EXTRACTION_SYSTEM, user: `${user}\n\n${ONLY.summary}`, schema: SummaryPart, jsonSchema: summaryPartJsonSchema, thinking: "low" });
+          // Each request that is answered is paid for, the slower of the two as well.
+          const ask = () =>
+            llm.generateStructured({ system: EXTRACTION_SYSTEM, user: `${user}\n\n${ONLY.summary}`, schema: SummaryPart, jsonSchema: summaryPartJsonSchema, thinking: "low" }).then(
+              (r) => {
+                usage = addUsage(usage, r.usage);
+                return r;
+              },
+              (err) => {
+                usage = addUsage(usage, spentBy(err));
+                throw err;
+              },
+            );
           let answered = false;
           const first = ask();
           const backup = new Promise<Awaited<typeof first>>((resolve, reject) => {
@@ -281,7 +327,6 @@ export async function runAnalysis(analysisId: string): Promise<void> {
           const res = await Promise.any([first, backup]).finally(() => (answered = true));
           first.catch(() => undefined);
           backup.catch(() => undefined);
-          usage = addUsage(usage, res.usage);
           const summary = res.data.summary;
           await db
             .update(analyses)
@@ -363,7 +408,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     try {
       const t = await tagAnalysis(analysisId, llm, source.title);
       usage = addUsage(usage, t.usage);
-      console.log(`[pipeline] ${analysisId} tags: ${t.tagged} tagged, ${t.reused} carried over, ${t.created} new tags, ${t.missed} missed`);
+      console.log(`[pipeline] ${analysisId} tags: ${t.tagged} tagged, ${t.reused} carried over, ${t.missed} missed`);
     } catch (err) {
       console.warn(`[pipeline] ${analysisId} tagging failed: ${err instanceof Error ? err.message : err}`);
     }

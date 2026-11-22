@@ -83,3 +83,29 @@ export function host(url: string): string | null {
     return null;
   }
 }
+
+// What a page says it is: its title, its description and its first heading,
+// as one line of text. Null when it cannot be read (many official sites turn
+// automated readers away; that is not evidence either way).
+export async function readPage(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS), headers: { "user-agent": UA, accept: "text/html,*/*" } });
+    if (!res.ok || !/html/i.test(res.headers.get("content-type") ?? "")) {
+      await res.body?.cancel().catch(() => undefined);
+      return null;
+    }
+    const html = (await res.text()).slice(0, 300_000);
+    const grab = (re: RegExp) => (html.match(re)?.[1] ?? "").replace(/<[^>]+>/g, " ");
+    const parts = [
+      grab(/<title[^>]*>([\s\S]*?)<\/title>/i),
+      grab(/<meta[^>]+(?:name|property)=["'](?:og:title|twitter:title)["'][^>]*content=["']([^"']*)["']/i),
+      grab(/<meta[^>]+(?:name|property)=["'](?:og:site_name|application-name)["'][^>]*content=["']([^"']*)["']/i),
+      grab(/<meta[^>]+(?:name|property)=["'](?:description|og:description)["'][^>]*content=["']([^"']*)["']/i),
+      grab(/<h1[^>]*>([\s\S]*?)<\/h1>/i),
+    ];
+    const text = parts.join(" ").replace(/&amp;/g, "&").replace(/&#x27;|&#39;|&apos;/g, "'").replace(/\s+/g, " ").trim();
+    return text || null;
+  } catch {
+    return null;
+  }
+}
