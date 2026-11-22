@@ -60,6 +60,8 @@ export const VOCABULARY: readonly (readonly [name: string, what: string])[] = [
 ];
 
 export const MOST_TAGS = 3;
+// Of the insights tagged in one request, at most one in this many keeps a second tag.
+const SECOND_TAG_ONE_IN = 7;
 const BATCH = 80;
 
 // "Open-Source" -> "opensource". Letters and digits only.
@@ -87,6 +89,7 @@ const Tagging = z.object({
       n: z.number().describe("The insight's number in the request."),
       tag: z.string().describe("The one tag from the list that best says what the insight is about."),
       also: z.array(z.string()).describe("Almost always empty. One more tag (two at the very most) only when the insight is just as much about a second, unrelated subject."),
+      need: z.number().describe("How much the insight needs what is in also, from 1 (merely related) to 5 (it is equally about both; a reader filtering by the second tag would be surprised not to find it). 0 when also is empty."),
     }),
   ),
 });
@@ -166,8 +169,20 @@ export async function tagAnalysis(analysisId: string, llm: LlmProvider, videoTit
       usage = addUsage(usage, res.usage);
       for (const answer of res.data.items) {
         const row = rows[answer.n - 1];
-        const keys = row && !settled.has(row.id) ? settleTags([answer.tag, ...answer.also]) : null;
+        const keys = row && !settled.has(row.id) ? settleTags([answer.tag]) : null;
         if (row && keys) settled.set(row.id, keys);
+      }
+      // A second tag is the exception, and the model hands them out freely. So it
+      // also says how much each is needed, and only the strongest are kept: those
+      // it rates 4 or 5, and of those no more than one insight in seven.
+      const wanted = res.data.items
+        .map((a) => ({ row: rows[a.n - 1], also: a.also, need: a.need }))
+        .filter((w) => w.row && w.also.length && w.need >= 4 && settled.has(w.row.id))
+        .sort((a, b) => b.need - a.need)
+        .slice(0, Math.ceil(rows.length / SECOND_TAG_ONE_IN));
+      for (const w of wanted) {
+        const keys = settleTags([...settled.get(w.row!.id)!, ...w.also]);
+        if (keys) settled.set(w.row!.id, keys);
       }
     }
     const links = [...settled].flatMap(([itemId, keys]) => keys.map((key, position) => ({ itemId, tagId: idOf.get(key)!, position })));
