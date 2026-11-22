@@ -162,6 +162,19 @@ export async function findOrCreateAnalysis(
   return { id: created!.id };
 }
 
+// A fresh run over a video that is already here (the admin page's "Rerun").
+// The page shows the newest run, so it starts filling in again at once; the
+// earlier run stays in the database. Refused while a run is still going.
+export async function rerunAnalysis(publicId: string): Promise<"started" | "busy" | "missing"> {
+  const source = await db.query.sources.findFirst({ where: eq(sources.publicId, publicId) });
+  if (!source) return "missing";
+  const latest = await db.query.analyses.findFirst({ where: eq(analyses.sourceId, source.id), orderBy: desc(analyses.createdAt) });
+  if (latest && latest.status !== "complete" && latest.status !== "failed") return "busy";
+  const [created] = await db.insert(analyses).values({ sourceId: source.id, model: config.GEMINI_MODEL, status: "queued" }).returning();
+  await enqueueAnalysis(created!.id);
+  return "started";
+}
+
 // The public page of the source an analysis belongs to: /a/<short public id>.
 async function publicPathOf(analysisId: string): Promise<string> {
   const [row] = await db

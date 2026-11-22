@@ -3,6 +3,7 @@ import { SiteLayout } from "./SiteLayout.js";
 import type { EntityKind } from "../../../db/schema.js";
 import type { Viewer } from "../../auth/session.js";
 import type { Defaults, FoundThing } from "../../admin.js";
+import type { LibraryRow } from "../../routes/analyses.js";
 
 // The site's settings (/admin), for administrators. It is laid out like any
 // settings page: the sections listed down the left, in groups, and the one
@@ -14,7 +15,10 @@ import type { Defaults, FoundThing } from "../../admin.js";
 // Nothing here needs scripts: every control is a form that posts and comes
 // back with a line saying what was done (src/web/routes/admin.tsx).
 
-export const ADMIN_SECTIONS = [{ id: "hidden", group: "Accounts", title: "Default hide list" }] as const;
+export const ADMIN_SECTIONS = [
+  { id: "hidden", group: "Accounts", title: "Default hide list" },
+  { id: "rerun", group: "Analyses", title: "Rerun an analysis" },
+] as const;
 export type AdminSectionId = (typeof ADMIN_SECTIONS)[number]["id"];
 
 const KIND: Record<EntityKind, { word: string; color: string }> = {
@@ -26,7 +30,7 @@ const KIND: Record<EntityKind, { word: string; color: string }> = {
 
 type HiddenData = { defaults: Defaults; q: string; found: FoundThing[] };
 
-export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: string | null; hidden: HiddenData }> = ({ viewer, section, note, hidden }) => {
+export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: string | null; hidden: HiddenData; videos: LibraryRow[] }> = ({ viewer, section, note, hidden, videos }) => {
   const open = ADMIN_SECTIONS.find((s) => s.id === section)!;
   const groups = [...new Set(ADMIN_SECTIONS.map((s) => s.group))];
   return (
@@ -59,6 +63,7 @@ export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: stri
               </p>
             )}
             {section === "hidden" && <HiddenSection {...hidden} />}
+            {section === "rerun" && <RerunSection videos={videos} />}
           </div>
         </div>
       </article>
@@ -75,8 +80,8 @@ const Setting: FC<{ title: string; children?: unknown }> = ({ title, children })
 );
 
 // A small form that is one button.
-const Do: FC<{ action: string; id?: string; label: string; fields?: Record<string, string>; quiet?: boolean; confirm?: string }> = ({ action, id, label, fields, quiet, confirm }) => (
-  <form method="post" action={`/admin/hidden/${action}`} class="adm-do" data-confirm={confirm}>
+const Do: FC<{ action: string; id?: string; label: string; fields?: Record<string, string>; quiet?: boolean; confirm?: string; section?: AdminSectionId }> = ({ action, id, label, fields, quiet, confirm, section = "hidden" }) => (
+  <form method="post" action={`/admin/${section}/${action}`} class="adm-do" data-confirm={confirm}>
     {id && <input type="hidden" name="id" value={id} />}
     {Object.entries(fields ?? {}).map(([name, value]) => (
       <input type="hidden" name={name} value={value} />
@@ -168,6 +173,44 @@ const HiddenSection: FC<HiddenData> = ({ defaults, q, found }) => {
     </>
   );
 };
+
+// Every video in the library, newest first, each with a button that
+// analyses it again from scratch.
+const RerunSection: FC<{ videos: LibraryRow[] }> = ({ videos }) => (
+  <Setting title={`Videos (${videos.length})`}>
+    {videos.length === 0 ? (
+      <p class="adm-empty">No videos yet.</p>
+    ) : (
+      <div class="nb-panel adm-panel">
+        <table class="note-table adm-table">
+          <thead>
+            <tr>
+              <th scope="col">Video</th>
+              <th scope="col" class="adm-col-acts">
+                <span class="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {videos.map((v) => (
+              <tr>
+                <td class="note-name">
+                  <a class="adm-link" href={`/a/${v.publicId}`}>
+                    {v.title}
+                  </a>
+                  {v.channel && <span class="note-aka">{v.channel}</span>}
+                </td>
+                <td class="adm-col-acts">
+                  {v.complete ? <Do section="rerun" action="run" id={v.publicId} label="Rerun" confirm={`Analyse "${v.title}" again from scratch?`} /> : <span class="adm-dim">Analysing now</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </Setting>
+);
 
 // A flat black gear beside the title.
 const GearIcon: FC = () => (

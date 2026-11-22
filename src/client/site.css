@@ -1596,3 +1596,6 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
   .fm-line { min-height: 0; }
   .fm-groups { grid-template-columns: 1fr; }
 }
+
+.adm-link { color: inherit; text-decoration: none; }
+.adm-link:hover, .adm-link:focus-visible { text-decoration: underline; }
