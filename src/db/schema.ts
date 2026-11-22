@@ -183,6 +183,8 @@ export const analysisItems = pgTable(
     // setting in which the item came up.
     novice: text("novice").notNull(),
     context: text("context"), // null on rows written before it was asked for
+    // What to search the web for to read more about it, in the model's words (null on older rows).
+    search: text("search"),
     // No longer asked for (the page never showed them); kept for older rows.
     intermediate: text("intermediate"),
     example: text("example"),

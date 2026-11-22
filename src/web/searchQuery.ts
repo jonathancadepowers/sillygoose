@@ -1,4 +1,6 @@
-// What to search the web for when a tool or term has no verified link.
+// What to search the web for: for a term, a tip or a take always, and for a
+// tool when it has no verified link. Analyses now write the search
+// themselves (analysis_items.search); what follows builds one for older rows.
 // Its name alone is often a common word ("Inspect"), so the search also says
 // what kind of thing it is, in the words of its own explanation: the phrase
 // that explanation opens with ("An AI coding agent that runs remotely..."
@@ -20,7 +22,9 @@ export function kindPhrase(novice: string): string {
   return words.length >= 2 ? words.slice(0, MOST_WORDS).join(" ") : "";
 }
 
-export function searchQuery(item: { name: string; novice: string; tags: string[] }): string {
+export function searchQuery(item: { name: string; novice: string; tags: string[]; search?: string | null }): string {
+  // The analysis wrote a search for it: that, as it stands.
+  if (item.search?.trim()) return item.search.trim();
   const name = item.name.trim();
   const said = name.toLowerCase();
   // Words the name already says are not said twice.
@@ -33,4 +37,4 @@ export function searchQuery(item: { name: string; novice: string; tags: string[]
   return about ? `${name} ${about}` : name;
 }
 
-export const searchUrl = (item: { name: string; novice: string; tags: string[] }): string => `https://www.google.com/search?q=${encodeURIComponent(searchQuery(item))}`;
+export const searchUrl = (item: { name: string; novice: string; tags: string[]; search?: string | null }): string => `https://www.google.com/search?q=${encodeURIComponent(searchQuery(item))}`;

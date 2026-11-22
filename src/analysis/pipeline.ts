@@ -258,6 +258,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
             timestampSeconds: secondsOfMarker(item.data.timestamp, duration) ?? 0,
             novice: item.data.novice,
             context: item.data.context,
+            search: item.data.search.replace(/["\u201c\u201d]/g, "").replace(/\s+/g, " ").trim().slice(0, 120) || null,
             lab,
             createdAt: new Date(),
           })

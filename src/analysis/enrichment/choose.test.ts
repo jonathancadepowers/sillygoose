@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addressSpeaksOf, nameCorrected, siteIsExactly, siteIsNamedFor, speaksOf } from "./choose.js";
+import { addressSpeaksOf, lookAlike, nameCorrected, siteIsExactly, siteIsNamedFor, speaksOf } from "./choose.js";
 
 test("an address names a thing when every word of the name is in it", () => {
   assert.ok(addressSpeaksOf("https://github.com", "GitHub"));
@@ -29,4 +29,16 @@ test("a name is corrected only when the page bears the new one out and not the o
   assert.ok(!nameCorrected("Root access", "Superuser", page("https://en.wikipedia.org/wiki/Superuser", "Superuser")), "nor the article a term is filed under");
   assert.ok(!nameCorrected("speedrun", "Speedrun", page("https://en.wikipedia.org/wiki/Speedrun", "Speedrun")), "nor an encyclopedia's capital letter");
   assert.ok(nameCorrected("HighNomas", "Hy-Nomas", page("https://hy-nomas.ai", "Hy-Nomas")));
+  assert.ok(!nameCorrected("DeepSeek V4 Pro", "DeepSeek-V4-Pro", page("https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro", "DeepSeek-V4-Pro")), "a repository's spelling of a version is not a better name");
+  assert.ok(!nameCorrected("Qwen 3.8", "Qwen3.8", page("https://github.com/QwenLM/Qwen3.8", "Qwen3.8")));
+  assert.ok(nameCorrected("Integrity Bench", "IntegrityBench", page("https://integrity-bench.com/", "IntegrityBench")));
+  assert.ok(nameCorrected("Kimi k3.1 Pro", "Kimi K3.1 Pro", page("https://kimi.ai/blog/kimi-k3-1-pro", "Kimi K3.1 Pro")));
+});
+
+test("a site named for one version of a product is a look-alike", () => {
+  assert.ok(lookAlike("https://kling3.io/", ["Kling 3.0"]));
+  assert.ok(lookAlike("https://seedream55.org/", ["Seedream 5.5"]));
+  assert.ok(!lookAlike("https://klingai.com/", ["Kling 3.0"]));
+  assert.ok(!lookAlike("https://seed.bytedance.com/en/seedream5_5", ["Seedream 5.5"]));
+  assert.ok(!lookAlike("https://web3.storage/", ["Storage"]));
 });

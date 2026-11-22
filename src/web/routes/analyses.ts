@@ -189,6 +189,8 @@ async function publicPathOf(analysisId: string): Promise<string> {
 
 // The sections whose items are things with a name, and so may get a link.
 const linkable = (section: ItemSection): boolean => section === "tool" || section === "term";
+// Only a tool has a site of its own that is looked up. A term, a tip or a take gets a web search instead.
+const lookedUp = (section: ItemSection): boolean => section === "tool";
 
 // One extracted item placed in time: what the timeline needs to plot it.
 export type Moment = { id: string; section: ItemSection; name: string; seconds: number };
@@ -203,6 +205,8 @@ export type PageItem = Moment & {
   novice: string;
   context: string | null;
   link: string | null;
+  // What to search the web for to read more (null on analyses made before it was written).
+  search: string | null;
   // Its three tags, in order; none on an analysis made before tags, or until they are chosen.
   tags: string[];
   waiting: boolean;
@@ -250,6 +254,7 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
           seconds: analysisItems.timestampSeconds,
           novice: analysisItems.novice,
           context: analysisItems.context,
+          search: analysisItems.search,
           lab: analysisItems.lab,
           // The name the thing is shown by, when it is known by more than one (see names.ts).
           shownAs: sql<string | null>`coalesce(${shown.name}, ${entities.name})`,
@@ -353,11 +358,12 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
     ...r,
     // A tool or term goes by its thing's name, whatever this video called it. A tip or take keeps its own words.
     name: linkable(r.section) && shownAs ? shownAs : r.name,
+    link: lookedUp(r.section) ? r.link : null,
     hidden: !!thing && hiddenByViewer.has(thing),
     tags: tagsOf.get(r.id) ?? [],
     // While the web check runs, a tool or term it has not reached yet is
     // "waiting": no link and no finished lookup. A take or tip never waits.
-    waiting: progress.checking && linkable(r.section) && !r.lab && !r.link && !entityChecked && !entityError,
+    waiting: progress.checking && lookedUp(r.section) && !r.lab && !r.link && !entityChecked && !entityError,
   }));
   // The frontier labs' models are named in video after video. They are kept
   // off the timeline and out of the counts, and listed in a fold of their own.

@@ -23,6 +23,11 @@ const baseItem = {
     .describe(
       "1-2 sentences on the setting in which the video brought this up: what was being discussed at that moment, and why this came up. Not a definition, and not a repeat of the explanation.",
     ),
+  search: z
+    .string()
+    .describe(
+      "What to type into a web search to read more about exactly this: 2 to 7 plain words, no quotation marks. Include the product it belongs to, or its field, whenever the name alone could mean something else: \"Claude Code plan mode\", \"YAML front matter notes\", \"one-shot prompt LLM\".",
+    ),
 };
 
 export const ToolItem = z.object({

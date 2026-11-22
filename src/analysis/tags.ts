@@ -85,7 +85,8 @@ const Tagging = z.object({
   items: z.array(
     z.object({
       n: z.number().describe("The insight's number in the request."),
-      tags: z.array(z.string()).describe("One tag from the list; a second or third only when the insight belongs just as much under it."),
+      tag: z.string().describe("The one tag from the list that best says what the insight is about."),
+      also: z.array(z.string()).describe("Almost always empty. One more tag (two at the very most) only when the insight is just as much about a second, unrelated subject."),
     }),
   ),
 });
@@ -102,11 +103,11 @@ The tags are a fixed list. Use only tags from it, written exactly as they are he
 ${VOCABULARY.map(([name, what]) => `- ${name}: ${what}`).join("\n")}
 
 Rules:
-- Give each insight the ONE tag that best says what it is about. That is the normal answer.
-- Add a second tag only when the insight belongs just as much under another subject, so that a reader filtering by either would expect to find it. Expect that of about one insight in five; a third tag of almost none. Do not add a tag merely because it is related, or to say what kind of company or licence it has: a video generator that happens to be open source is \"video\".
+- tag: the ONE tag that best says what the insight is about. Every insight has one.
+- also: leave it empty. Fill it only when the insight is truly about two separate subjects at once, so that a reader filtering by either would be surprised not to find it: a tip on prompting a video model is \"video\" and also \"prompting\". Out of ten insights, eight or nine have nothing here. Never add a tag because it is related, or to say what kind of company, licence or medium something has: a video generator that happens to be open source is \"video\", nothing more; a social network is \"marketing\" or \"society\", not both.
 - Nearly everything here involves AI, so no tag means "AI". Tag what the thing is for or about: an AI video generator is "video", an AI coding assistant is "coding", a chatbot is "text".
 - File a company under what it is known for making; "business" is for insights about companies as businesses: money, strategy, the industry.
-- "models" is for a model itself. Something built on a model is filed under what it does.
+- "models" is for general-purpose language models and for points about models as such. A model made for one medium is filed under that medium alone: an image model is "image", a speech model is "audio", a coding model is "coding".
 - Every insight gets at least one tag. If nothing fits well, choose the closest.
 - Return only JSON matching the schema, with one entry for every numbered insight.`;
 
@@ -165,7 +166,7 @@ export async function tagAnalysis(analysisId: string, llm: LlmProvider, videoTit
       usage = addUsage(usage, res.usage);
       for (const answer of res.data.items) {
         const row = rows[answer.n - 1];
-        const keys = row && !settled.has(row.id) ? settleTags(answer.tags) : null;
+        const keys = row && !settled.has(row.id) ? settleTags([answer.tag, ...answer.also]) : null;
         if (row && keys) settled.set(row.id, keys);
       }
     }

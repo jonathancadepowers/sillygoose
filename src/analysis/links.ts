@@ -27,7 +27,10 @@ async function probe(url: string, method: "HEAD" | "GET"): Promise<Probe> {
     }
     return { finalUrl: current, status: res.status };
   }
-  return { finalUrl: current, status: null };
+  // Still being sent on after five hops: a site passing a visitor with no
+  // cookies back and forth through its sign-in (ai.google.dev does). The
+  // page is there; the address asked for is the one to keep.
+  return { finalUrl: url, status: 302 };
 }
 
 // Returns the final URL if the page exists, else null. "Exists" means the

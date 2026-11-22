@@ -73,6 +73,15 @@ const NOBODYS = /(^|\.)(youtube\.com|youtu\.be|reddit\.com|ycombinator\.com|goog
 const nobodys = (url: string): boolean => NOBODYS.test(host(url) ?? "");
 const isWikipedia = (url: string): boolean => /(^|\.)wikipedia\.org$/i.test(host(url) ?? "");
 
+// A site named for one version of a product ("kling3.io" for Kling 3.0, "seedream55.org"): not
+// its maker's, who keeps every version on one site, but someone's built to catch searches.
+export function lookAlike(url: string, names: string[]): boolean {
+  const label = (host(url) ?? "").split(".").slice(-2, -1)[0] ?? "";
+  const m = label.match(/^([a-z]+)-?\d+[a-z]{0,3}$/);
+  if (!m) return false;
+  return names.some((n) => /\d/.test(n) && squash(n.replace(/[\d.]+.*$/, "")) === m[1]);
+}
+
 const related = (a: string | null, b: string): boolean => !!a && (a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`));
 // The search returned this site (a grounding chunk's title is its domain, so that counts too).
 export function searchReturned(url: string, sources: WebSource[]): boolean {
@@ -81,13 +90,19 @@ export function searchReturned(url: string, sources: WebSource[]): boolean {
   return sources.some((s) => related(host(s.url), h) || related(s.title?.replace(/^www\./, "").toLowerCase() || null, h));
 }
 
+const bare = (url: string): string => url.replace(/^https?:\/\/(www\.)?/i, "").replace(/[#?].*$/, "").replace(/\/+$/, "").toLowerCase();
+const sameAddress = (a: string, b: string): boolean => bare(a) === bare(b);
+
 export type Choice = { link: string | null; why: string; pageNames: string };
 
 // `names`: what the video called it, and what the model says it is properly called.
 export async function chooseLink(names: string[], proposed: string | null, sources: WebSource[]): Promise<Choice> {
   const named = (text: string) => names.some((n) => speaksOf(text, n));
-  if (proposed) {
-    const landed = await verifyLink(proposed);
+  if (proposed && !lookAlike(proposed, names)) {
+    // A page the search itself just returned exists, whatever our own knock at its door gets
+    // (official sites turn automated visitors away in every way there is).
+    const listed = sources.some((s) => sameAddress(s.url, proposed));
+    const landed = (await verifyLink(proposed)) ?? (listed ? proposed : null);
     // A site that sends a visitor without an account to its sign-in page is still that site: keep the address asked for.
     const final = landed && /\/(login|log-in|signin|sign-in|signup|sign-up|auth|sso|accounts?)(\/|\?|$)/i.test(landed) && host(landed) && related(host(proposed), host(landed)!) ? proposed : landed;
     if (final) {
@@ -99,7 +114,7 @@ export async function chooseLink(names: string[], proposed: string | null, sourc
   }
   // The search's own results: a site named for the thing, then any page of
   // the thing's own whose address names it, then its Wikipedia article.
-  const pages = sources.map((s) => s.url).filter((url) => /^https?:/i.test(url) && !/vertexaisearch/.test(url) && !nobodys(url));
+  const pages = sources.map((s) => s.url).filter((url) => /^https?:/i.test(url) && !/vertexaisearch/.test(url) && !nobodys(url) && !lookAlike(url, names));
   const pick = pages.find((url) => !isWikipedia(url) && names.some((n) => siteIsNamedFor(url, n))) ?? pages.find((url) => isWikipedia(url) && names.some((n) => addressSpeaksOf(url, n)));
   if (pick) {
     const final = await verifyLink(pick);
@@ -118,6 +133,9 @@ export function nameCorrected(given: string, official: string, choice: Choice): 
   if (!choice.link || !clean || clean.length > 80) return false;
   // Spelling only (capitals, spaces, hyphens): taken, unless it merely drops the capitals.
   if (squash(clean) === squash(given)) {
+    // The same letters with other joins, in a name with a version or size in it: a repository's
+    // way of writing it ("DeepSeek-V4-Pro", "Qwen3.8"), not a better name than "DeepSeek V4 Pro".
+    if (/\d/.test(given) && clean.replace(/[\s\-_]/g, "") === given.trim().replace(/[\s\-_]/g, "")) return false;
     // An encyclopedia's title starts with a capital whatever the word: no reason to give a term one.
     if (/wikipedia\.org/i.test(choice.link) && clean.slice(1) === given.trim().slice(1)) return false;
     return clean !== given.trim() && clean !== clean.toLowerCase();

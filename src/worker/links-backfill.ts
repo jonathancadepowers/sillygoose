@@ -1,4 +1,4 @@
-// Looks again for a page for every tool and term that has none: those never
+// Looks again for a page for every tool that has none: those never
 // looked up (a run cut short), and those an earlier, stricter check left
 // without one. Safe to run again; it only touches things with no link.
 //   locally:     npx tsx src/worker/links-backfill.ts [most]
@@ -12,7 +12,7 @@ import { enrichEntity } from "../analysis/enrichment/run.js";
 
 const most = Number(process.argv[2] ?? 2000);
 const llm = getEnrichmentProvider();
-const todo = (await db.query.entities.findMany({ where: and(inArray(entities.kind, ["tool", "term"]), isNull(entities.link)) })).slice(0, most);
+const todo = (await db.query.entities.findMany({ where: and(inArray(entities.kind, ["tool"]), isNull(entities.link)) })).slice(0, most);
 let found = 0;
 let failed = 0;
 let skipped = 0;

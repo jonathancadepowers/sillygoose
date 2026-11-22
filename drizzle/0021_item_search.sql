@@ -1,0 +1,1 @@
+ALTER TABLE "analysis_items" ADD COLUMN "search" text;
