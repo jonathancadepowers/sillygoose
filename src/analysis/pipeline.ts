@@ -224,6 +224,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
             timestampSeconds: secondsOfMarker(item.data.timestamp, duration) ?? 0,
             novice: item.data.novice,
             context: item.data.context,
+            lab: section === "tool" && item.data.lab && item.data.lab !== "none" ? item.data.lab : null,
             createdAt: new Date(),
           })
           .catch((err) => console.warn(`[pipeline] could not save ${section} "${name}":`, err)),

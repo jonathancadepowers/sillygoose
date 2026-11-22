@@ -113,12 +113,15 @@ export function startLive(article: HTMLElement, hooks: { rowsChanged: () => void
     const freshCount = fresh.querySelector(".block-count");
     if (count && freshCount) count.innerHTML = freshCount.innerHTML;
     // What the reader has hidden, under the list: swapped whole, left open if it was.
-    const fold = old.querySelector<HTMLDetailsElement>(".hidden-fold");
-    const freshFold = fresh.querySelector<HTMLDetailsElement>(".hidden-fold");
-    if (freshFold && fold?.open) freshFold.open = true;
-    if (fold && freshFold) fold.replaceWith(freshFold);
-    else if (fold) fold.remove();
-    else if (freshFold) old.querySelector(".block-body")?.append(freshFold);
+    // The same for the frontier labs' models, above the list.
+    for (const [name, where] of [[".hidden-fold", "append"], [".models-fold", "prepend"]] as const) {
+      const fold = old.querySelector<HTMLDetailsElement>(name);
+      const freshFold = fresh.querySelector<HTMLDetailsElement>(name);
+      if (freshFold && fold?.open) freshFold.open = true;
+      if (fold && freshFold) fold.replaceWith(freshFold);
+      else if (fold) fold.remove();
+      else if (freshFold) old.querySelector(".block-body")?.[where](freshFold);
+    }
     // The rows: add what is new, replace what has changed, keep the rest untouched.
     const list = old.querySelector<HTMLElement>(".items");
     if (!list) return;

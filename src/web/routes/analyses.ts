@@ -1,7 +1,7 @@
 import { Hono } from "hono";
-import { and, count, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "../../db/client.js";
-import { analyses, analysisItems, entities, itemTags, sources, tags, transcripts, type ItemSection } from "../../db/schema.js";
+import { analyses, analysisItems, entities, itemTags, sources, tags, transcripts, type FrontierLab, type ItemSection } from "../../db/schema.js";
 import { enqueueAnalysis, enqueueEnrichment } from "../../db/queue.js";
 import { config, isProduction } from "../../config.js";
 import { refusalToStart, visitorKey } from "../limits.js";
@@ -203,6 +203,8 @@ export type PageItem = Moment & {
   waiting: boolean;
   // The person looking has hidden the thing this is about (see notebook.ts).
   hidden: boolean;
+  // A tool that is a frontier lab's model: listed apart, in the Tools section's fold.
+  lab: FrontierLab | null;
 };
 
 // The public page is addressed by the source's short public ID and shows the
@@ -242,6 +244,7 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
           seconds: analysisItems.timestampSeconds,
           novice: analysisItems.novice,
           context: analysisItems.context,
+          lab: analysisItems.lab,
           link: entities.link,
           thing: sql<string | null>`coalesce(${entities.sameAs}, ${entities.id})`,
           entityChecked: entities.enrichedAt,
@@ -333,14 +336,17 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
     tags: tagsOf.get(r.id) ?? [],
     // While the web check runs, a tool or term it has not reached yet is
     // "waiting": no link and no finished lookup. A take or tip never waits.
-    waiting: progress.checking && linkable(r.section) && !r.link && !entityChecked && !entityError,
+    waiting: progress.checking && linkable(r.section) && !r.lab && !r.link && !entityChecked && !entityError,
   }));
-  const moments = all.filter((m) => !m.hidden);
+  // The frontier labs' models are named in video after video. They are kept
+  // off the timeline and out of the counts, and listed in a fold of their own.
+  const moments = all.filter((m) => !m.hidden && !m.lab);
   const hiddenItems = all.filter((m) => m.hidden);
-  for (const m of hiddenItems) counts[m.section]--;
+  const modelItems = all.filter((m) => !m.hidden && m.lab);
+  for (const m of [...hiddenItems, ...modelItems]) counts[m.section]--;
   const costUsd = analysis?.status === "complete" ? analysisCostUsd(analysis) : null;
   // `replaying`: what to add to this page's addresses so the playback goes on.
-  return { source, analysis, counts, moments, hiddenItems, mentions, costUsd, progress, played, replaying: replay && played ? replayQuery(replay) : null };
+  return { source, analysis, counts, moments, hiddenItems, modelItems, mentions, costUsd, progress, played, replaying: replay && played ? replayQuery(replay) : null };
 }
 
 // A name in the summary and where it should lead.
@@ -396,9 +402,13 @@ export async function loadLibrary(limit = 300): Promise<LibraryRow[]> {
     .select({ analysisId: analysisItems.analysisId, section: analysisItems.section, n: count() })
     .from(analysisItems)
     .where(
-      inArray(
-        analysisItems.analysisId,
-        latest.map((r) => r.analysisId),
+      and(
+        inArray(
+          analysisItems.analysisId,
+          latest.map((r) => r.analysisId),
+        ),
+        // A frontier lab's model is not counted among the tools (see loadPublicAnalysis).
+        isNull(analysisItems.lab),
       ),
     )
     .groupBy(analysisItems.analysisId, analysisItems.section);

@@ -1599,3 +1599,29 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 
 .adm-link { color: inherit; text-decoration: none; }
 .adm-link:hover, .adm-link:focus-visible { text-decoration: underline; }
+
+/* Frontier models, in the Tools section: a slim bar across the top of the
+   list that opens onto one line per model the video names. */
+.models-fold { border-bottom: 1px solid var(--rule); }
+.models-head { display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 16px; cursor: pointer; list-style: none; background: var(--band); }
+.models-head::-webkit-details-marker { display: none; }
+.models-head:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.models-mark { flex: none; width: 15px; height: auto; color: var(--ink); }
+.models-title { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.models-count { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: #8a857a; }
+.models-chevron { flex: none; width: 16px; height: 16px; margin-left: auto; color: #8a857a; transition: transform 0.2s ease; }
+.models-fold[open] .models-chevron { transform: rotate(180deg); }
+@media (hover: hover) { .models-head:hover { background: rgba(60, 45, 25, 0.055); } }
+.models-list { margin: 0; padding: 0; list-style: none; }
+.models-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: baseline; gap: 4px 16px; padding: 11px 16px 10px; border-top: 1px solid var(--rule); scroll-margin-top: 16px; }
+.models-lab { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #8a857a; text-decoration: none; }
+.models-lab:hover, .models-lab:focus-visible { color: var(--ink); text-decoration: underline; }
+.models-name { display: block; font-size: 15px; font-weight: 800; font-stretch: 90%; line-height: 20px; }
+.models-why { display: block; margin-top: 1px; font-size: 14px; line-height: 20px; color: #5c5952; }
+.models-at { display: inline-flex; align-items: center; gap: 7px; align-self: center; padding: 5px 10px 4px; border: 1px solid #d6d1c6; border-radius: 6px; background: var(--block-bg); font-size: 13px; font-weight: 700; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: var(--ink); text-decoration: none; }
+.models-at:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+@media (hover: hover) { .models-at:hover { border-color: var(--ink); } }
+@media (max-width: 640px) {
+  .models-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .models-lab { grid-column: 1 / -1; }
+}

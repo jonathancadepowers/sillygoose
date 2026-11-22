@@ -164,6 +164,10 @@ export type EntityKind = (typeof ENTITY_KINDS)[number];
 export const ITEM_SECTIONS = ["tool", "term", "argument"] as const;
 export type ItemSection = (typeof ITEM_SECTIONS)[number];
 
+// The labs whose models the Frontier Models page sets out (frontierModels.ts).
+export const FRONTIER_LABS = ["openai", "anthropic", "google"] as const;
+export type FrontierLab = (typeof FRONTIER_LABS)[number];
+
 // One row per extracted item, across all analyses. This is the table that
 // future trend reports query: "which tools were mentioned most this month".
 export const analysisItems = pgTable(
@@ -187,6 +191,9 @@ export const analysisItems = pgTable(
     // Pass 2 (enrichment). Tools and terms point at a shared entity, which
     // carries the link.
     entityId: uuid("entity_id").references(() => entities.id, { onDelete: "set null" }),
+    // For a tool that is an AI model from one of the frontier labs: which
+    // lab. The page lists those apart from the other tools (Frontier models).
+    lab: text("lab").$type<FrontierLab>(),
     // When the item was found, so a run can be played back. Null on rows
     // written before this was recorded.
     createdAt: timestamp("created_at", { withTimezone: true }),

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { NOVICE_ASKED } from "./limits.js";
+import { FRONTIER_LABS } from "../db/schema.js";
 
 // Pass 1 (extraction) output. Everything here must come from the transcript.
 // It asks only for what the analysis page shows: nothing is requested "in
@@ -24,7 +25,12 @@ const baseItem = {
     ),
 };
 
-export const ToolItem = z.object(baseItem);
+export const ToolItem = z.object({
+  ...baseItem,
+  lab: z
+    .enum(["none", ...FRONTIER_LABS])
+    .describe("The lab that makes it, when this is an AI model made by OpenAI, Anthropic or Google (for example a GPT, Claude or Gemini model). Otherwise none."),
+});
 export const TermItem = z.object(baseItem);
 export const ArgumentItem = z.object({
   ...baseItem,
@@ -60,7 +66,7 @@ export const Extraction = z.object({
 });
 
 export type Extraction = z.infer<typeof Extraction>;
-export type ExtractedItem = z.infer<typeof ToolItem>;
+export type ExtractedItem = z.infer<typeof TermItem> & { lab?: z.infer<typeof ToolItem>["lab"] };
 
 // JSON Schema handed to the model as the response format.
 const toJsonSchema = (schema: z.ZodType) => {

@@ -1,6 +1,6 @@
 import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
-import type { analyses, ItemSection, sources } from "../../../db/schema.js";
+import { FRONTIER_LABS, type analyses, type FrontierLab, type ItemSection, type sources } from "../../../db/schema.js";
 import type { PageItem, SummaryLink } from "../../routes/analyses.js";
 import type { Progress } from "../../progress.js";
 import type { Viewer } from "../../auth/session.js";
@@ -17,6 +17,8 @@ type Props = {
   moments: PageItem[];
   // Insights about things the person signed in has hidden (never in `moments`).
   hiddenItems?: PageItem[];
+  // Tools that are a frontier lab's models: listed apart, in the Tools section's fold.
+  modelItems?: PageItem[];
   mentions: SummaryLink[];
   costUsd: number | null;
   progress: Progress;
@@ -146,10 +148,14 @@ const stamp = (text: string): string => {
 const rowStamp = (t: PageItem, askable: boolean): string => (t.waiting ? "w" : t.link ? "r" : "n") + (t.hidden ? "h" : "") + (askable ? "a" : "") + t.novice.length + t.tags.join(",");
 const hiddenOf = (d: PageData, section: ItemSection): PageItem[] => (d.hiddenItems ?? []).filter((m) => m.section === section);
 const rowsOf = (d: PageData, section: ItemSection): PageItem[] => d.moments.filter((m) => m.section === section);
+// The frontier labs' models a video names, lab by lab and then in the order they come up.
+const LAB_NAME: Record<FrontierLab, string> = { openai: "OpenAI", anthropic: "Anthropic", google: "Google" };
+const modelsOf = (d: PageData, section: ItemSection): PageItem[] =>
+  (d.modelItems ?? []).filter((m) => m.section === section && m.lab).sort((a, b) => FRONTIER_LABS.indexOf(a.lab!) - FRONTIER_LABS.indexOf(b.lab!) || a.seconds - b.seconds);
 // A section is on the page while it has rows, or may yet get some.
 const sectionShown = (d: PageData, section: ItemSection): boolean => {
   const piece = d.progress.pieces[section];
-  return rowsOf(d, section).length > 0 || hiddenOf(d, section).length > 0 || piece === "wait" || piece === "working";
+  return rowsOf(d, section).length > 0 || hiddenOf(d, section).length > 0 || modelsOf(d, section).length > 0 || piece === "wait" || piece === "working";
 };
 const playableOf = (d: PageData): boolean => !!d.analysis && d.analysis.status !== "failed" && d.source.kind === "youtube" && d.source.embeddable !== false;
 
@@ -159,7 +165,7 @@ export function partVersions(d: PageData): Record<PartName, string> {
   const section = (s: ItemSection) =>
     sectionShown(d, s)
       ? stamp(
-          `${d.progress.pieces[s]}|${playableOf(d)}|${[...rowsOf(d, s), ...hiddenOf(d, s)]
+          `${d.progress.pieces[s]}|${playableOf(d)}|${[...rowsOf(d, s), ...hiddenOf(d, s), ...modelsOf(d, s)]
             .map((t) => t.id + rowStamp(t, d.analysis?.status === "complete"))
             .join("")}`,
         )
@@ -281,6 +287,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
   const noun = source.kind === "youtube" ? "video" : "source";
   const playable = playableOf(data);
   const hidden = hiddenOf(data, def.section);
+  const models = modelsOf(data, def.section);
   // The prompt needs a finished analysis (see chatPrompt.ts).
   const askable = data.analysis?.status === "complete";
   const row = (t: PageItem) => {
@@ -386,6 +393,39 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
           </span>
         </summary>
         <div class="block-body">
+          {models.length > 0 && (
+            // The frontier labs' models this video names, folded away above the
+            // list: one line each, with why it came up and the moment. What
+            // each model is belongs to the Frontier Models page, not here.
+            <details class="models-fold">
+              <summary class="models-head">
+                <ModelsMark />
+                <span class="models-title">Frontier models</span>
+                <span class="models-count">{models.length}</span>
+                <svg class="models-chevron" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </summary>
+              <ul class="models-list">
+                {models.map((t) => (
+                  <li class="models-row" id={itemAnchor(t.id)}>
+                    <a class="models-lab" href={`/models#${t.lab}`}>
+                      {LAB_NAME[t.lab!]}
+                    </a>
+                    <div class="models-main">
+                      <span class="models-name">{t.name}</span>
+                      <span class="models-why">{t.context ?? t.novice}</span>
+                    </div>
+                    <a class="chip-time models-at" href={momentUrl(source, t.seconds)} target="_blank" rel="noopener noreferrer" data-t={playable ? Math.floor(t.seconds) : undefined} data-item={t.id}>
+                      <PlayIcon />
+                      <span class="sr-only">Watch the mention at </span>
+                      {formatTime(t.seconds)}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
           <ol class="items">
             {rows.map(row)}
           </ol>
@@ -685,6 +725,13 @@ const TermsIcon: FC = () => (
 const ArgumentsIcon: FC = () => (
   <svg class="block-icon" viewBox="0 0 32 32" aria-hidden="true">
     <path d="M5 6h22v15H15l-6.5 5.500V21H5z" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+  </svg>
+);
+
+// Three steps: the Frontier Models page's mark, small.
+const ModelsMark: FC = () => (
+  <svg class="models-mark" viewBox="0 0 32 24" aria-hidden="true">
+    <path fill="currentColor" d="M0 2a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2Zm11 7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2Zm11 7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2Z" />
   </svg>
 );
 
