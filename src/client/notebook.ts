@@ -1,20 +1,19 @@
 // The Notebook page (src/web/pages/site/NotebookPage.tsx). The server draws
 // every row; this narrows the table to a tab and a search, sorts it
-// by a column, keeps the tabs' counts right as hearts and pins are switched,
+// by a column, keeps the tabs' counts right as pins are switched,
 // and runs the panel a row opens.
 
-type Tab = "all" | "pin" | "love" | "played" | "videos" | "hidden";
+type Tab = "all" | "pin" | "played" | "videos" | "hidden";
 type TableName = "insights" | "videos" | "hidden";
 const tableOf = (t: Tab): TableName => (t === "videos" || t === "hidden" ? t : "insights");
-type Mark = "love" | "pin" | "played";
+type Mark = "pin" | "played";
 
-const TAB_OF_HASH: Record<string, Tab> = { all: "all", pinned: "pin", loved: "love", played: "played", videos: "videos", hidden: "hidden" };
-const HASH_OF_TAB: Record<Tab, string> = { all: "", pin: "pinned", love: "loved", played: "played", videos: "videos", hidden: "hidden" };
-const TIME_OF_TAB: Record<Tab, string> = { all: "at", pin: "atPin", love: "atLove", played: "atPlayed", videos: "at", hidden: "at" };
+const TAB_OF_HASH: Record<string, Tab> = { all: "all", pinned: "pin", played: "played", videos: "videos", hidden: "hidden" };
+const HASH_OF_TAB: Record<Tab, string> = { all: "", pin: "pinned", played: "played", videos: "videos", hidden: "hidden" };
+const TIME_OF_TAB: Record<Tab, string> = { all: "at", pin: "atPin", played: "atPlayed", videos: "at", hidden: "at" };
 const EMPTY: Record<Tab, string> = {
-  all: "Nothing here yet. Love or pin an insight on any analysis page, or play its moment in the video, and it lands here.",
+  all: "Nothing here yet. Pin an insight on any analysis page, or play its moment in the video, and it lands here.",
   pin: "Nothing pinned yet. Press the pin on any insight to keep it here.",
-  love: "Nothing loved yet. Press the heart on any insight you like.",
   played: "Nothing played yet. Press an insight's Mention chip to watch that moment.",
   videos: "No videos yet. Open any analysis while signed in and it is listed here.",
   hidden: "Nothing hidden. Press the eye on any insight to hide it.",
@@ -105,26 +104,26 @@ export function startNotebook(root: HTMLElement): void {
       draw();
       return;
     }
-    // Unpin or Unlove on a row: the server is told, and the row leaves the
+    // Unpin on a row: the server is told, and the row leaves the
     // tabs it no longer belongs on (and the table, with nothing left on it).
     const unmark = target?.closest<HTMLButtonElement>(".nb-unmark");
     const marked = unmark?.closest<HTMLTableRowElement>(".note-row");
     if (unmark && marked) {
-      const mark = unmark.dataset.mark === "pin" ? "pin" : "love";
+      const mark = "pin";
       unmark.disabled = true;
       void fetch(`/me/items/${encodeURIComponent(marked.dataset.item!)}/${mark}`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ on: false }) }).then(
         (res) => {
           unmark.disabled = false;
           if (!res.ok) return;
-          marked.dataset[mark === "pin" ? "atPin" : "atLove"] = "";
-          if (!marked.dataset.atPin && !marked.dataset.atLove && !marked.dataset.atPlayed) insightRows.splice(insightRows.indexOf(marked), 1);
+          marked.dataset.atPin = "";
+          if (!marked.dataset.atPin && !marked.dataset.atPlayed) insightRows.splice(insightRows.indexOf(marked), 1);
           draw();
         },
         () => void (unmark.disabled = false),
       );
       return;
     }
-    // An insight's row opens its panel, unless the press was on its heart or pin.
+    // An insight's row opens its panel, unless the press was on its pin.
     const row = target?.closest<HTMLTableRowElement>(".note-row");
     if (!row || target?.closest(".mark") || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
@@ -137,7 +136,7 @@ export function startNotebook(root: HTMLElement): void {
     draw();
   });
 
-  // A heart or pin was switched (site.ts does the switching): the row
+  // A pin was switched (site.ts does the switching): the row
   // remembers when, and the tabs count again. The row stays where it is
   // until the table is next narrowed, so a slip can be undone on the spot.
   document.addEventListener("sg:mark", (e) => {
@@ -145,7 +144,8 @@ export function startNotebook(root: HTMLElement): void {
     const row = insightRows.find((r) => r.dataset.item === item);
     if (!row) return;
     const now = String(Date.now());
-    row.dataset[mark === "pin" ? "atPin" : "atLove"] = on ? now : "";
+    if (mark !== "pin") return;
+    row.dataset.atPin = on ? now : "";
     if (on) row.dataset.at = now;
     row.querySelector(`.mark[data-mark="${mark}"]`)?.setAttribute("aria-pressed", String(on));
     for (const button of tabs) {
@@ -181,10 +181,9 @@ export function startNotebook(root: HTMLElement): void {
     part(".note-time").textContent = d.time ?? "";
     part<HTMLAnchorElement>(".note-go").href = d.href ?? "#";
     box.querySelectorAll<HTMLElement>(".mark").forEach((button) => {
-      const pin = button.dataset.mark === "pin";
       button.dataset.item = d.item;
-      button.setAttribute("aria-pressed", String(!!d[pin ? "atPin" : "atLove"]));
-      button.setAttribute("aria-label", `${pin ? "Pin" : "Love"}: ${d.name ?? ""}`);
+      button.setAttribute("aria-pressed", String(!!d.atPin));
+      button.setAttribute("aria-label", `Pin: ${d.name ?? ""}`);
     });
     const at = shown.indexOf(row);
     part(".note-pos").textContent = shown.length > 1 ? `${at + 1} of ${shown.length}` : "";

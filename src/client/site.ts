@@ -829,15 +829,15 @@ document.querySelectorAll<HTMLElement>(".rp").forEach((root) => {
 const analysisPage = document.querySelector<HTMLElement>(".analysis");
 const live = analysisPage ? startLive(analysisPage, { rowsChanged: markShortRows }) : null;
 
-// The Notebook (signed in only). The heart and the pin on an insight are
-// switches: a press flips the button at once and tells the server, and is
+// The Notebook (signed in only). The pin on an insight is a
+// switch: a press flips the button at once and tells the server, and is
 // taken back if the server says no. The same insight can be on the page more
 // than once (a Notebook lists it under each thing done with it), so every
 // copy of the button is kept in step. Playing an insight's moment in the
 // video is noted too, for the Notebook's "Played" list.
 const signedIn = !!document.querySelector(".nav-initial");
 type HideScope = "me" | "all" | "all-push";
-const tellNotebook = (item: string, kind: "love" | "pin" | "played" | "hide", on: boolean, scope?: HideScope): Promise<boolean> =>
+const tellNotebook = (item: string, kind: "pin" | "played" | "hide", on: boolean, scope?: HideScope): Promise<boolean> =>
   fetch(`/me/items/${encodeURIComponent(item)}/${kind}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -940,7 +940,8 @@ if (signedIn) {
       else send();
       return;
     }
-    const kind = button.dataset.mark === "pin" ? "pin" : "love";
+    if (button.dataset.mark !== "pin") return;
+    const kind = "pin";
     const on = button.getAttribute("aria-pressed") !== "true";
     const show = (state: boolean) => {
       document.querySelectorAll<HTMLElement>(`.mark[data-mark="${kind}"][data-item="${CSS.escape(item)}"]`).forEach((b) => b.setAttribute("aria-pressed", String(state)));

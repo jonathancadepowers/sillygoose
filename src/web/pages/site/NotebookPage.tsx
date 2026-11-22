@@ -8,15 +8,15 @@ import type { Viewer } from "../../auth/session.js";
 import type { Notebook, NoteHidden, NoteItem, NoteVideo } from "../../notebook.js";
 
 // The Notebook: one signed-in person's own page, reached from the navbar's
-// menu. It is one working table of every insight they have loved, pinned or
+// menu. It is one working table of every insight they have pinned or
 // played, a row an insight, each listed once however much was done with it.
 // Above the table, one quiet line: tabs set as plain words that narrow it
-// (All, Pinned, Loved, Played; a fifth, Videos, swaps in the table of the
-// videos they have opened; a sixth, Hidden, the table of the things they
+// (All, Pinned, Played; a fourth, Videos, swaps in the table of the
+// videos they have opened; a fifth, Hidden, the table of the things they
 // have hidden from every analysis), and a search box. There is no filter by kind:
 // the Kind column sorts, and the search finds "tool" or "take".
 // The column heads sort. A press on a row opens a panel with the rest (its
-// heart and pin, the explanation, why it came up, its moment in the
+// pin, the explanation, why it came up, its moment in the
 // video, the way to it on its analysis page), and the panel steps to the
 // next and previous rows.
 // The server draws every row; src/client/notebook.ts does the narrowing,
@@ -46,7 +46,7 @@ export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null
         <h1 class="analysis-title">Notebook</h1>
       </div>
       {!viewer || !notebook ? (
-        <p class="analysis-summary">Sign in, from the person icon at the top right, to keep a notebook of the insights you love and pin, the videos you open and the moments you play.</p>
+        <p class="analysis-summary">Sign in, from the person icon at the top right, to keep a notebook of the insights you pin, the videos you open and the moments you play.</p>
       ) : (
         <>
           <div class="nb-bar">
@@ -55,7 +55,6 @@ export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null
                 [
                   ["all", "All", notebook.items.length],
                   ["pin", "Pinned", notebook.items.filter((t) => t.times.pin).length],
-                  ["love", "Loved", notebook.items.filter((t) => t.times.love).length],
                   ["played", "Played", notebook.items.filter((t) => t.times.played).length],
                   ["videos", "Videos", notebook.videos.length],
                   ["hidden", "Hidden", notebook.hidden.length],
@@ -78,7 +77,7 @@ export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null
                   <SortHead by="video" label="Video" cls="note-col-b" />
                   <SortHead by="at" label="Saved" cls="note-col-d" sorted="descending" />
                   <th scope="col" class="note-col-unmark">
-                    <span class="sr-only">Unpin and unlove</span>
+                    <span class="sr-only">Unpin</span>
                   </th>
                 </tr>
               </thead>
@@ -123,7 +122,7 @@ export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null
               </tbody>
             </table>
             <p class="note-empty" hidden={notebook.items.length > 0}>
-              Nothing here yet. Love or pin an insight on any analysis page, or play its moment in the video, and it lands here.
+              Nothing here yet. Pin an insight on any analysis page, or play its moment in the video, and it lands here.
             </p>
           </div>
           <NoteBox />
@@ -164,7 +163,6 @@ const InsightRow: FC<{ item: NoteItem }> = ({ item: t }) => {
       data-moment={momentUrl(t.source, t.seconds)}
       data-time={formatTime(t.seconds)}
       data-at={ms(t.at)}
-      data-at-love={ms(t.times.love)}
       data-at-pin={ms(t.times.pin)}
       data-at-played={ms(t.times.played)}
     >
@@ -176,14 +174,10 @@ const InsightRow: FC<{ item: NoteItem }> = ({ item: t }) => {
       </td>
       <td class="note-col-b">{video}</td>
       <td class="note-col-d">{formatDay(t.at)}</td>
-      {/* The way to take a pin or a heart off, shown for whichever it has
-          (and on the Pinned and Loved tabs, only that tab's own). */}
+      {/* The way to take a pin off, shown while it has one. */}
       <td class="note-col-unmark">
         <button type="button" class="nb-unhide nb-unmark" data-mark="pin" aria-label={`Unpin: ${t.name}`}>
           Unpin
-        </button>
-        <button type="button" class="nb-unhide nb-unmark" data-mark="love" aria-label={`Unlove: ${t.name}`}>
-          Unlove
         </button>
       </td>
     </tr>
@@ -274,7 +268,7 @@ const NoteBox: FC = () => (
           </span>
           <span class="note-time"></span>
         </a>
-        <MarkButtons id="" name="" loved={false} pinned={false} />
+        <MarkButtons id="" name="" pinned={false} />
       </div>
       <a class="prompt-copy note-go" href="#">
         Open in analysis

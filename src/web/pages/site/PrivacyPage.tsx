@@ -28,7 +28,7 @@ export const PrivacyPage: FC<{ viewer?: Viewer | null }> = ({ viewer }) => (
       <p>If you sign in with Apple and choose "Hide My Email", the address we receive is the private relay address Apple creates for you, not your real one.</p>
       <p>If you sign in by email, we send a one-time sign-in link to the address you give. There is no password. We keep a record that a link was sent to that address, and whether it was used.</p>
       <p>Whichever ways you sign in, the same email address always leads to the same Silly Goose account.</p>
-      <p>While you are signed in, we also keep what fills your Notebook: the insights you love and pin, the videos whose analysis you open, and the insights whose moment in the video you play, each with the time. Only you can see your Notebook. Nothing in it is shown to other visitors or shared with anyone.</p>
+      <p>While you are signed in, we also keep what fills your Notebook: the insights you pin, the videos whose analysis you open, and the insights whose moment in the video you play, each with the time. Only you can see your Notebook. Nothing in it is shown to other visitors or shared with anyone.</p>
       <p>We use your email address only to identify your account. We do not send marketing email, and we do not sell or share your address with anyone.</p>
 
       <h2>Cookies</h2>

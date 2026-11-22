@@ -63,7 +63,7 @@ app.get("/a/:id", async (c) => {
   // an hour old; this response does not wait for it.
   void refreshSourceStats(data.source);
   // Signed in: the video goes into their Notebook, and each insight shows
-  // whether they have loved or pinned it.
+  // whether they have pinned it.
   if (viewer) void recordView(viewer.id, data.source.id).catch((err) => console.warn("[notebook] view not recorded:", err));
   const marks = viewer ? await marksOn(viewer.id, [...data.moments, ...data.hiddenItems].map((m) => m.id)) : null;
   return c.html(<AnalysisPage {...data} viewer={viewer} marks={marks} />);

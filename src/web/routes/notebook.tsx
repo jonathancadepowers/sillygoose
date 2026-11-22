@@ -9,7 +9,7 @@ import { viewerFrom } from "./auth.js";
 // The Notebook page, and the one endpoint its buttons use.
 //
 //   GET  /notebook                 the signed-in person's own notebook
-//   POST /me/items/<item>/<kind>   kind: love | pin | played | hide, body {"on": true|false}
+//   POST /me/items/<item>/<kind>   kind: pin | played | hide, body {"on": true|false}
 //   POST /me/hidden/<thing>        shows a hidden thing again
 //
 // Both act only for the person signed in on the request.

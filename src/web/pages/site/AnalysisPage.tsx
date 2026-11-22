@@ -25,7 +25,7 @@ type Props = {
   // Set while a finished run is being played back (see src/web/replay.ts).
   replaying?: string | null;
   // The person signed in, if anyone, and which of these insights they have
-  // loved and pinned. Signed out, there are no love and pin buttons.
+  // pinned. Signed out, there is no pin button.
   viewer?: Viewer | null;
   marks?: Marks | null;
 };
@@ -322,7 +322,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                   {/* Beside the text, past a hairline: boxes of one width. The
                       moment in the video; for a tool or term, its link; and a
                       strip of small switches: why it came up, and for someone
-                      signed in the heart and pin. */}
+                      signed in the pin. */}
                   <div class="item-side">
                     <a class="side-box chip-time" href={momentUrl(source, t.seconds)} target="_blank" rel="noopener noreferrer" data-t={playable ? Math.floor(t.seconds) : undefined} data-item={t.id} data-tip={playable ? "Play this moment" : "Watch this moment"}>
                       <PlayIcon />
@@ -370,7 +370,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                             </span>
                           </span>
                         )}
-                        {marks && <MarkButtons id={t.id} name={t.name} loved={marks.love.has(t.id)} pinned={marks.pin.has(t.id)} hidden={t.hidden} tips />}
+                        {marks && <MarkButtons id={t.id} name={t.name} pinned={marks.pin.has(t.id)} hidden={t.hidden} tips />}
                       </div>
                     )}
                   </div>

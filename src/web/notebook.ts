@@ -3,22 +3,22 @@ import { db } from "../db/client.js";
 import { analyses, analysisItems, entities, hiddenEntities, itemMarks, sources, sourceViews, type EntityKind, type ItemMarkKind, type ItemSection } from "../db/schema.js";
 import { canonicalId, findOrCreateEntity } from "../analysis/identity.js";
 
-// A signed-in person's Notebook: the insights they have loved and pinned,
+// A signed-in person's Notebook: the insights they have pinned,
 // the videos they have opened, and the insights whose moment in the video
 // they have played. Everything here belongs to one account and is shown to
 // nobody else.
 
-// Which of some insights a person has loved and pinned.
-export type Marks = { love: Set<string>; pin: Set<string> };
+// Which of some insights a person has pinned.
+export type Marks = { pin: Set<string> };
 
 export async function marksOn(userId: string, itemIds: string[]): Promise<Marks> {
-  const marks: Marks = { love: new Set(), pin: new Set() };
+  const marks: Marks = { pin: new Set() };
   if (itemIds.length === 0) return marks;
   const rows = await db
     .select({ itemId: itemMarks.itemId, kind: itemMarks.kind })
     .from(itemMarks)
-    .where(and(eq(itemMarks.userId, userId), inArray(itemMarks.itemId, itemIds), inArray(itemMarks.kind, ["love", "pin"])));
-  for (const r of rows) if (r.kind === "love" || r.kind === "pin") marks[r.kind].add(r.itemId);
+    .where(and(eq(itemMarks.userId, userId), inArray(itemMarks.itemId, itemIds), eq(itemMarks.kind, "pin")));
+  for (const r of rows) marks.pin.add(r.itemId);
   return marks;
 }
 
@@ -134,8 +134,8 @@ export async function recordView(userId: string, sourceId: string): Promise<void
     .onConflictDoUpdate({ target: [sourceViews.userId, sourceViews.sourceId], set: { lastAt: now } });
 }
 
-// One insight in a Notebook, whatever was done with it: when it was loved,
-// pinned and played (null: it was not), and the latest of those.
+// One insight in a Notebook, whatever was done with it: when it was
+// pinned and played (null: it was not), and the later of those.
 export type NoteItem = {
   id: string;
   section: ItemSection;
@@ -144,7 +144,7 @@ export type NoteItem = {
   context: string | null;
   seconds: number;
   at: Date;
-  times: { love: Date | null; pin: Date | null; played: Date | null };
+  times: { pin: Date | null; played: Date | null };
   source: { publicId: string; kind: string; externalId: string; url: string; title: string | null };
 };
 export type NoteVideo = { publicId: string; title: string | null; channel: string | null; durationSeconds: number | null; at: Date };
@@ -191,12 +191,13 @@ export async function loadNotebook(userId: string): Promise<Notebook> {
         context: r.context,
         seconds: r.seconds,
         at: r.at,
-        times: { love: null, pin: null, played: null },
+        times: { pin: null, played: null },
         source: { publicId: r.publicId, kind: r.sourceKind, externalId: r.externalId, url: r.url, title: r.title },
       };
       byId.set(r.id, item);
     }
-    item.times[r.kind] = r.at;
+    // (A row of a kind since retired, should one remain, is passed over.)
+    if (r.kind === "pin" || r.kind === "played") item.times[r.kind] = r.at;
   }
   const videos = await db
     .select({ publicId: sources.publicId, title: sources.title, channel: sources.channelName, durationSeconds: sources.durationSeconds, at: sourceViews.lastAt })

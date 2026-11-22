@@ -578,7 +578,7 @@ html, body {
 }
 
 /* The strip under them: one box cut into equal cells. the three dots open the note on
-   why the item came up; the heart and the pin are there for someone signed
+   why the item came up; the pin is there for someone signed
    in. Alone (signed out), the dots have their word beside them. */
 .item-acts {
   position: relative; /* the note opens under the whole strip */
@@ -1233,11 +1233,11 @@ button.acct-with { width: 100%; border: 0; font: inherit; font-size: 14px; font-
   .nav-help { right: 45px; }
 }
 
-/* Love and pin: two small stickers. On an analysis page they are the last
-   two cells of a row's strip of switches (see .item-acts); in the Notebook
-   they stand bare. Not set, a mark is a pale wash of its
-   colour inside an ink outline; set, it fills with the colour (pink for
-   love, yellow for a pin) and gets a glint. A press makes it jump. */
+/* The pin (and, on an analysis page, the hide switch): small stickers. On
+   an analysis page they are the last cells of a row's strip of switches
+   (see .item-acts); in the Notebook the pin stands bare. Not set, a mark is
+   a pale wash of its colour inside an ink outline; set, it fills with the
+   colour (yellow for a pin) and gets a glint. A press makes it jump. */
 .marks { flex: none; display: flex; align-items: center; gap: 2px; }
 .mark {
   display: grid;
@@ -1251,7 +1251,6 @@ button.acct-with { width: 100%; border: 0; font: inherit; font-size: 14px; font-
   background: none;
   cursor: pointer;
 }
-.mark-love { --mark: var(--pink); }
 .mark-pin { --mark: var(--yellow); }
 .mark svg { display: block; width: 19px; height: 19px; overflow: visible; transition: transform 0.15s ease; }
 .mark-shape { fill: color-mix(in srgb, var(--mark) 42%, var(--block-bg)); stroke: currentColor; transition: fill 0.15s ease, stroke 0.15s ease; }
@@ -1276,7 +1275,7 @@ button.acct-with { width: 100%; border: 0; font: inherit; font-size: 14px; font-
    as plain words, the one that is on in ink with a rule under it, and a
    search box that is only a rule. The table sits in a section's panel; its
    column heads are the section's charcoal band, and sort. A row is one line
-   (40px, on the 8px rhythm): a name, a few quiet columns, and the heart and
+   (40px, on the 8px rhythm): a name, a few quiet columns, and the
    pin. */
 .nb-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; margin-top: 20px; }
 .nb-tabs { display: flex; flex-wrap: wrap; gap: 0 22px; }
@@ -1416,7 +1415,7 @@ th[aria-sort="ascending"] .nb-sort::after { transform: rotate(180deg); }
 
 /* An insight's panel: the About panel's shape. Its kind as a chip over its
    name; the explanation; two quiet labelled lines; then its moment in the
-   video, the heart and the pin, and the way to its analysis page. */
+   video, the pin, and the way to its analysis page. */
 /* It hangs from a fixed height rather than sitting in the middle, so its
    arrows stay under the pointer while stepping from one insight to the next. */
 .note-box { width: min(540px, calc(100vw - 32px)); margin-top: max(40px, 16vh); max-height: calc(100vh - max(40px, 16vh) - 24px); }
@@ -1515,15 +1514,10 @@ th[aria-sort="ascending"] .nb-sort::after { transform: rotate(180deg); }
   .adm-table .adm-col-acts { width: 230px; }
 }
 
-/* Unpin and Unlove on a Notebook row: each shows only while the row has
-   that mark, and on the Pinned and Loved tabs only the tab's own. */
-.note-table .note-col-unmark { width: 156px; text-align: right; overflow: visible; text-overflow: clip; padding-right: 12px; }
-.nb-unmark + .nb-unmark { margin-left: 6px; }
-.note-row[data-at-pin=""] .nb-unmark[data-mark="pin"], .note-row:not([data-at-pin]) .nb-unmark[data-mark="pin"],
-.note-row[data-at-love=""] .nb-unmark[data-mark="love"], .note-row:not([data-at-love]) .nb-unmark[data-mark="love"],
-.notebook[data-tab="pin"] .nb-unmark[data-mark="love"], .notebook[data-tab="love"] .nb-unmark[data-mark="pin"] { display: none; }
-.notebook[data-tab="pin"] .note-col-unmark, .notebook[data-tab="love"] .note-col-unmark { width: 96px; }
-@media (max-width: 760px) { .note-table .note-col-unmark { width: 84px; } .nb-unmark + .nb-unmark { margin: 4px 0 0; } }
+/* Unpin on a Notebook row: shown only while the row is pinned. */
+.note-table .note-col-unmark { width: 96px; text-align: right; overflow: visible; text-overflow: clip; padding-right: 12px; }
+.note-row[data-at-pin=""] .nb-unmark[data-mark="pin"], .note-row:not([data-at-pin]) .nb-unmark[data-mark="pin"] { display: none; }
+@media (max-width: 760px) { .note-table .note-col-unmark { width: 84px; } }
 
 /* The small menu an administrator gets on pressing Hide: who it is for. */
 .hide-menu { position: fixed; z-index: 60; display: grid; min-width: 232px; padding: 4px; background: #f7f5ef; border: 1px solid #cfc9bc; border-radius: 8px; box-shadow: 0 6px 18px rgba(30, 22, 10, 0.16); }

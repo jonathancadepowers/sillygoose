@@ -169,6 +169,13 @@
       "when": 1795382797723,
       "tag": "0023_retag_again",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795385935734,
+      "tag": "0024_remove_hearts",
+      "breakpoints": true
     }
   ]
 }

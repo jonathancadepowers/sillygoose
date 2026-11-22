@@ -317,10 +317,10 @@ export const signInLinks = pgTable(
 );
 
 // What a signed-in person has done with an insight (a row of an analysis):
-// loved it, pinned it to come back to, or played the video from its moment.
+// pinned it to come back to, or played the video from its moment.
 // One row per person, insight and kind; "played" keeps the latest time.
 // Together with source_views below, this is what their Notebook shows.
-export const ITEM_MARK_KINDS = ["love", "pin", "played"] as const;
+export const ITEM_MARK_KINDS = ["pin", "played"] as const;
 export type ItemMarkKind = (typeof ITEM_MARK_KINDS)[number];
 export const itemMarks = pgTable(
   "item_marks",

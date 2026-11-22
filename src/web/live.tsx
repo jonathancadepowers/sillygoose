@@ -26,7 +26,7 @@ export type LiveUpdate = {
 const PARTS: PartName[] = ["chips", "summary", "timeline", "tools", "terms", "takes"];
 
 // `viewerId`: the person signed in on the page, so that fresh rows carry
-// their love and pin buttons as that person left them.
+// their pin buttons as that person left them.
 export async function liveUpdate(publicId: string, have: Record<string, string>, viewerId: string | null = null): Promise<LiveUpdate | null> {
   // A page that is playing a run back says so, and since when, in what it asks.
   const loaded = await loadPublicAnalysis(publicId, parseReplay(have, "page"), viewerId, !viewerId);
