@@ -7,7 +7,7 @@
 const ARTICLE = /^(an?|the)\s+/i;
 // Where the opening phrase ends: at punctuation, or at a word that starts
 // saying what the thing does or where it comes from.
-const END = /[.,;:()]|\s(?:that|which|who|whose|where|when|used|using|for|from|by|developed|made|built|created|designed|owned|run|running|trained|known|famous|best|widely|capable|able|focused|based|specializing|to|in|on|with|of|is|are|was)\s/i;
+const END = /[.,;:()]|\s(?:or|and|that|which|who|whose|where|when|used|using|for|from|by|developed|made|built|created|designed|owned|run|running|trained|known|famous|best|widely|capable|able|focused|based|specializing|to|in|on|with|of|is|are|was)\s/i;
 const MOST_WORDS = 6;
 
 export function kindPhrase(novice: string): string {
@@ -15,8 +15,9 @@ export function kindPhrase(novice: string): string {
   const cut = opening.search(END);
   const phrase = (cut === -1 ? opening : opening.slice(0, cut)).trim();
   const words = phrase.split(/\s+/).filter(Boolean);
-  // One word says too little to be sure of ("platform"), a long run is a sentence.
-  return words.length >= 2 && words.length <= MOST_WORDS ? words.join(" ") : "";
+  // One word says too little to be sure of ("platform"); of a long run, the
+  // first words are kept.
+  return words.length >= 2 ? words.slice(0, MOST_WORDS).join(" ") : "";
 }
 
 export function searchQuery(item: { name: string; novice: string; tags: string[] }): string {

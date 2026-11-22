@@ -143,7 +143,8 @@ const stamp = (text: string): string => {
   return h.toString(36);
 };
 // What a row shows of the web check: still waiting, a link, or nothing found.
-const rowStamp = (t: PageItem): string => (t.waiting ? "w" : t.link ? "r" : "n") + (t.hidden ? "h" : "") + t.novice.length + t.tags.join(",");
+// "a": the analysis is finished, so the row has its Ask My AI box.
+const rowStamp = (t: PageItem, askable: boolean): string => (t.waiting ? "w" : t.link ? "r" : "n") + (t.hidden ? "h" : "") + (askable ? "a" : "") + t.novice.length + t.tags.join(",");
 const hiddenOf = (d: PageData, section: ItemSection): PageItem[] => (d.hiddenItems ?? []).filter((m) => m.section === section);
 const rowsOf = (d: PageData, section: ItemSection): PageItem[] => d.moments.filter((m) => m.section === section);
 // A section is on the page while it has rows, or may yet get some.
@@ -160,7 +161,7 @@ export function partVersions(d: PageData): Record<PartName, string> {
     sectionShown(d, s)
       ? stamp(
           `${d.progress.pieces[s]}|${playableOf(d)}|${[...rowsOf(d, s), ...hiddenOf(d, s)]
-            .map((t) => t.id + rowStamp(t))
+            .map((t) => t.id + rowStamp(t, d.analysis?.status === "complete"))
             .join("")}`,
         )
       : "gone";
@@ -288,7 +289,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
               const site = t.link ? siteOf(t.link) : null;
               const contextId = `context-${t.id}`;
               return (
-                <li class={def.claims ? "item item-claim" : "item"} id={itemAnchor(t.id)} data-v={rowStamp(t)}>
+                <li class={def.claims ? "item item-claim" : "item"} id={itemAnchor(t.id)} data-v={rowStamp(t, askable)}>
                   <div class="item-main">
                     {/* The row's number is drawn before the name (see .item-name). */}
                     <h3 class="item-name">
