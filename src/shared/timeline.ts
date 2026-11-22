@@ -174,7 +174,9 @@ export function layoutTimeline(
       while (m.x - m.R < 0) m.x += q;
       while (m.x + m.R > W && m.x - q - m.R >= 0) m.x -= q;
     }
-    let rise = r0;
+    // The strip is always as tall as its tallest allowed nest, whatever it
+    // holds, so the panel keeps one height from video to video.
+    let rise = Math.max(r0, o.maxRise);
     let folded = 0;
     for (const m of moments) {
       rise = Math.max(rise, m.R);

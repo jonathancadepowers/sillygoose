@@ -1558,3 +1558,41 @@ th[aria-sort="ascending"] .nb-sort::after { transform: rotate(180deg); }
 /* Ask My AI: a plain box under Mention, the same size, with no accent colour. */
 button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 @media (hover: hover) { button.side-box:hover { border-color: var(--ink); } }
+
+/* Frontier Models (/models): a lab is a section box. Its main models stand
+   as a staircase of charcoal bars, each as tall as its price; the model
+   that costs most is the one accent. */
+.fm-lab { margin-top: 20px; }
+.fm-head { padding-right: 16px; }
+.fm-source { margin-left: auto; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #bdb7ab; text-decoration: none; }
+.fm-source:hover, .fm-source:focus-visible { color: var(--block-head-ink); text-decoration: underline; }
+.fm-body { padding: 28px 24px 26px; }
+.fm-stairs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 20px; margin: 0; padding: 0; list-style: none; }
+.fm-model { min-width: 0; }
+.fm-bar-room { display: flex; align-items: flex-end; height: 132px; border-bottom: 2px solid var(--ink); }
+.fm-bar { position: relative; width: 100%; height: calc(var(--h) * 84%); min-height: 6px; background: var(--block-head-bg); border-radius: 3px 3px 0 0; }
+.fm-model:first-child .fm-bar { background: var(--blue); }
+.fm-price { position: absolute; left: 0; bottom: calc(100% + 5px); font-size: 13px; font-weight: 800; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
+.fm-name { margin: 14px 0 0; }
+.fm-tier { display: block; font-size: 24px; font-weight: 800; font-stretch: 86%; line-height: 1.1; letter-spacing: -0.005em; }
+.fm-full { display: block; margin-top: 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #8a857a; }
+.fm-line { margin: 9px 0 0; font-size: 15px; line-height: 21px; color: #3d3b37; min-height: 63px; }
+.fm-facts { margin: 12px 0 0; border-top: 1px solid var(--rule); }
+.fm-facts > div { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0 6px; border-bottom: 1px solid var(--rule); }
+.fm-facts dt { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #8a857a; }
+.fm-facts dd { margin: 0; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fm-note { margin: 12px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #a39d91; }
+.fm-groups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px 28px; margin-top: 34px; padding-top: 26px; border-top: 2px solid var(--ink); }
+.fm-group-title { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; }
+.fm-group-what { margin: 2px 0 0; font-size: 13px; color: #8a857a; }
+.fm-list { margin: 10px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.fm-list li { padding: 8px 0 7px; border-bottom: 1px solid var(--rule); }
+.fm-list-name { display: block; font-size: 15px; font-weight: 800; font-stretch: 90%; }
+.fm-list-line { display: block; margin-top: 1px; font-size: 13px; line-height: 18px; color: #5c5952; }
+@media (max-width: 640px) {
+  .fm-body { padding: 22px 16px 20px; }
+  .fm-stairs { grid-template-columns: repeat(2, 1fr); gap: 28px 14px; }
+  .fm-bar-room { height: 96px; }
+  .fm-line { min-height: 0; }
+  .fm-groups { grid-template-columns: 1fr; }
+}
