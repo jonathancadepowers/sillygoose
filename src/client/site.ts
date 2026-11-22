@@ -100,6 +100,15 @@ const markShortRows = () => {
 markShortRows();
 void document.fonts?.ready.then(markShortRows);
 
+// Which of a section's views is showing: its list (the default: no
+// data-view), its frontier models, or what is hidden. The stylesheet shows
+// the one named and marks its tab.
+function showView(body: HTMLElement, view: string): void {
+  if (view === "list") delete body.dataset.view;
+  else body.dataset.view = view;
+  body.querySelectorAll<HTMLElement>(".views-tab").forEach((tab) => tab.setAttribute("aria-selected", String((tab.dataset.view ?? "list") === view)));
+}
+
 // Sections start closed. A link to a section, or to a row inside one (a count
 // chip, a ring on the timeline), opens it first so there is somewhere to land.
 const openForHash = () => {
@@ -107,16 +116,63 @@ const openForHash = () => {
   const target = id ? document.getElementById(id) : null;
   const fold = target?.closest(".block")?.querySelector<HTMLDetailsElement>(".block-fold");
   if (!target || !fold) return;
+  // A row of the list is out of sight while the section shows its frontier models.
+  const body = target.closest<HTMLElement>(".block-body");
+  if (body) showView(body, target.closest(".models-list") ? "models" : target.closest(".hidden-items") ? "hidden" : "list");
   if (!fold.open) {
     fold.open = true;
     target.scrollIntoView();
   }
 };
+// A section's tabs (its list, the frontier models, what is hidden): a press
+// on one shows that view in the list's place.
+document.addEventListener("click", (e) => {
+  const tab = e.target instanceof Element ? e.target.closest<HTMLElement>(".views-tab") : null;
+  const body = tab?.closest<HTMLElement>(".block-body");
+  if (tab && body) showView(body, tab.dataset.view ?? "list");
+});
+// A tag in that bar keeps only the list's rows that carry it; a second press
+// shows them all again. The filter is one style rule for the section, so rows
+// that arrive later (live.ts) obey it without being touched.
+document.addEventListener("click", (e) => {
+  const chip = e.target instanceof Element ? e.target.closest<HTMLElement>(".views-tag") : null;
+  const body = chip?.closest<HTMLElement>(".block-body");
+  const section = chip?.closest<HTMLElement>(".block");
+  const tag = chip?.dataset.tag;
+  if (!chip || !body || !section || !tag || !/^[a-z0-9-]+$/.test(tag)) return;
+  const on = body.dataset.tag !== tag;
+  if (on) body.dataset.tag = tag;
+  else delete body.dataset.tag;
+  let rule = document.getElementById(`tagf-${section.id}`);
+  if (!rule) {
+    rule = document.createElement("style");
+    rule.id = `tagf-${section.id}`;
+    document.head.append(rule);
+  }
+  rule.textContent = on ? `#${section.id} .block-body > .items > .item:not([data-tags~="${tag}"]) { display: none; }` : "";
+  body.querySelectorAll<HTMLElement>(".views-tag").forEach((t) => t.setAttribute("aria-pressed", String(on && t.dataset.tag === tag)));
+  showView(body, "list");
+});
+// Tags that did not fit on the bar's one line are out of sight: they are
+// taken out of the keyboard's way too.
+const fitTags = () => {
+  document.querySelectorAll<HTMLElement>(".views-tags").forEach((row) => {
+    const top = row.firstElementChild instanceof HTMLElement ? row.firstElementChild.offsetTop : 0;
+    Array.from(row.children).forEach((chip) => {
+      if (chip instanceof HTMLElement) chip.tabIndex = chip.offsetTop > top ? -1 : 0;
+    });
+  });
+};
+fitTags();
+window.addEventListener("resize", fitTags);
 // ("toggle" does not bubble, so it is caught on its way down.)
 document.addEventListener(
   "toggle",
   (e) => {
-    if (e.target instanceof Element && e.target.matches(".block-fold")) markShortRows();
+    if (e.target instanceof Element && e.target.matches(".block-fold")) {
+      markShortRows();
+      fitTags();
+    }
   },
   true,
 );

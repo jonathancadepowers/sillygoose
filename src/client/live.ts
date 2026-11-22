@@ -112,19 +112,31 @@ export function startLive(article: HTMLElement, hooks: { rowsChanged: () => void
     const count = old.querySelector(".block-count");
     const freshCount = fresh.querySelector(".block-count");
     if (count && freshCount) count.innerHTML = freshCount.innerHTML;
-    // What the reader has hidden, under the list: swapped whole, left open if it was.
-    // The same for the frontier labs' models, above the list.
-    for (const [name, where] of [[".hidden-fold", "append"], [".models-fold", "prepend"]] as const) {
-      const fold = old.querySelector<HTMLDetailsElement>(name);
-      const freshFold = fresh.querySelector<HTMLDetailsElement>(name);
-      if (freshFold && fold?.open) freshFold.open = true;
-      if (fold && freshFold) fold.replaceWith(freshFold);
-      else if (fold) fold.remove();
-      else if (freshFold) old.querySelector(".block-body")?.[where](freshFold);
-    }
-    // The rows: add what is new, replace what has changed, keep the rest untouched.
+    // The tabs over the list, and the two views beside it (the frontier
+    // models, what is hidden): each swapped whole. The view that is showing
+    // stays, unless its tab has gone.
+    const body = old.querySelector<HTMLElement>(".block-body");
     const list = old.querySelector<HTMLElement>(".items");
-    if (!list) return;
+    if (!body || !list) return;
+    for (const [name, where] of [[".views-bar", "first"], [".models-list", "before"], [".hidden-items", "after"]] as const) {
+      const part = body.querySelector<HTMLElement>(`:scope > ${name}`);
+      const freshPart = fresh.querySelector<HTMLElement>(`.block-body > ${name}`);
+      if (part && freshPart) part.replaceWith(freshPart);
+      else if (part) part.remove();
+      else if (freshPart) where === "first" ? body.prepend(freshPart) : where === "before" ? list.before(freshPart) : list.after(freshPart);
+    }
+    const view = body.dataset.view ?? "list";
+    const tabs = Array.from(body.querySelectorAll<HTMLElement>(".views-tab"));
+    if (!tabs.some((tab) => tab.dataset.view === view)) delete body.dataset.view;
+    tabs.forEach((tab) => tab.setAttribute("aria-selected", String(tab.dataset.view === (body.dataset.view ?? "list"))));
+    // The tag the list is filtered by stays pressed; if no row carries it any more, the filter goes.
+    const chips = Array.from(body.querySelectorAll<HTMLElement>(".views-tag"));
+    if (body.dataset.tag && !chips.some((chip) => chip.dataset.tag === body.dataset.tag)) {
+      delete body.dataset.tag;
+      document.getElementById(`tagf-${old.id}`)?.remove();
+    }
+    chips.forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.tag === body.dataset.tag)));
+    // The rows: add what is new, replace what has changed, keep the rest untouched.
     const freshRows = Array.from(fresh.querySelectorAll<HTMLElement>(".items > .item"));
     const wanted = new Set(freshRows.map((row) => row.id));
     Array.from(list.children).forEach((row) => {

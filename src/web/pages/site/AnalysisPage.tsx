@@ -143,6 +143,8 @@ const stamp = (text: string): string => {
   for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
   return h.toString(36);
 };
+// A tag as one safe word, for the row's data-tags and the filter that reads it.
+const tagSlug = (tag: string): string => tag.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "tag";
 // What a row shows of the web check: still waiting, a link, or nothing found.
 // "a": the analysis is finished, so the row has its Ask My AI box.
 const rowStamp = (t: PageItem, askable: boolean): string => (t.waiting ? "w" : t.link ? "r" : "n") + (t.hidden ? "h" : "") + (askable ? "a" : "") + t.novice.length + t.tags.join(",");
@@ -288,13 +290,18 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
   const playable = playableOf(data);
   const hidden = hiddenOf(data, def.section);
   const models = modelsOf(data, def.section);
+  // The tags this section's rows carry most, most used first: the bar offers
+  // as many of them as it has room for, each a filter on the list.
+  const tally = new Map<string, number>();
+  for (const t of rows) for (const tag of t.tags) tally.set(tag, (tally.get(tag) ?? 0) + 1);
+  const topTags = [...tally].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 16);
   // The prompt needs a finished analysis (see chatPrompt.ts).
   const askable = data.analysis?.status === "complete";
   const row = (t: PageItem) => {
               const site = t.link ? siteOf(t.link) : null;
               const contextId = `context-${t.id}`;
               return (
-                <li class={def.claims ? "item item-claim" : "item"} id={itemAnchor(t.id)} data-v={rowStamp(t, askable)}>
+                <li class={def.claims ? "item item-claim" : "item"} id={itemAnchor(t.id)} data-v={rowStamp(t, askable)} data-tags={t.tags.map(tagSlug).join(" ") || undefined}>
                   <div class="item-main">
                     {/* The row's number is drawn before the name (see .item-name). */}
                     <h3 class="item-name">
@@ -393,50 +400,72 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
           </span>
         </summary>
         <div class="block-body">
+          {(models.length > 0 || hidden.length > 0 || topTags.length > 0) && (
+            // Tabs across the top of the list: the list itself, the frontier
+            // labs' models the video names (tools only), and what the reader
+            // has hidden. A press shows that view in the list's place
+            // (site.ts sets data-view on the body; site.css does the rest).
+            // Between them, the section's most used tags: a press keeps only
+            // the rows that carry that tag.
+            <div class="views-bar" role="tablist" aria-label={`${def.title}: what to show`}>
+              <button type="button" class="views-tab" role="tab" data-view="list" aria-selected="true">
+                {def.title}
+                <span class="views-count">{rows.length}</span>
+              </button>
+              {models.length > 0 && (
+                <button type="button" class="views-tab" role="tab" data-view="models" aria-selected="false">
+                  <ModelsMark />
+                  Frontier models
+                  <span class="views-count">{models.length}</span>
+                </button>
+              )}
+              {topTags.length > 0 && (
+                // One line of them: those that do not fit wrap out of sight.
+                <div class="views-tags" role="group" aria-label="Filter by tag">
+                  {topTags.map(([tag, n]) => (
+                    <button type="button" class="views-tag" data-tag={tagSlug(tag)} aria-pressed="false">
+                      {tag}
+                      <span class="views-tag-n">{n}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {hidden.length > 0 && (
+                <button type="button" class="views-tab views-tab-hidden" role="tab" data-view="hidden" aria-selected="false">
+                  Hidden
+                  <span class="views-count">{hidden.length}</span>
+                </button>
+              )}
+            </div>
+          )}
           {models.length > 0 && (
-            // The frontier labs' models this video names, folded away above the
-            // list: one line each, with why it came up and the moment. What
-            // each model is belongs to the Frontier Models page, not here.
-            <details class="models-fold">
-              <summary class="models-head">
-                <ModelsMark />
-                <span class="models-title">Frontier models</span>
-                <span class="models-count">{models.length}</span>
-                <svg class="models-chevron" viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </summary>
-              <ul class="models-list">
-                {models.map((t) => (
-                  <li class="models-row" id={itemAnchor(t.id)}>
-                    <a class="models-lab" href={`/models#${t.lab}`}>
-                      {LAB_NAME[t.lab!]}
-                    </a>
-                    <div class="models-main">
-                      <span class="models-name">{t.name}</span>
-                      <span class="models-why">{t.context ?? t.novice}</span>
-                    </div>
-                    <a class="chip-time models-at" href={momentUrl(source, t.seconds)} target="_blank" rel="noopener noreferrer" data-t={playable ? Math.floor(t.seconds) : undefined} data-item={t.id}>
-                      <PlayIcon />
-                      <span class="sr-only">Watch the mention at </span>
-                      {formatTime(t.seconds)}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </details>
+            // One line per model: why it came up, and the moment. What each
+            // model is belongs to the Frontier Models page, not here.
+            <ul class="models-list">
+              {models.map((t) => (
+                <li class="models-row" id={itemAnchor(t.id)}>
+                  <a class="models-lab" href={`/models#${t.lab}`}>
+                    {LAB_NAME[t.lab!]}
+                  </a>
+                  <div class="models-main">
+                    <span class="models-name">{t.name}</span>
+                    <span class="models-why">{t.context ?? t.novice}</span>
+                  </div>
+                  <a class="chip-time models-at" href={momentUrl(source, t.seconds)} target="_blank" rel="noopener noreferrer" data-t={playable ? Math.floor(t.seconds) : undefined} data-item={t.id}>
+                    <PlayIcon />
+                    <span class="sr-only">Watch the mention at </span>
+                    {formatTime(t.seconds)}
+                  </a>
+                </li>
+              ))}
+            </ul>
           )}
           <ol class="items">
             {rows.map(row)}
           </ol>
-          {hidden.length > 0 && (
-            // What the reader has hidden, folded away under the list. Each row's
-            // Hide switch is on; pressing it brings the row back.
-            <details class="hidden-fold">
-              <summary class="hidden-head">{hidden.length} hidden</summary>
-              <ol class="hidden-items">{hidden.map(row)}</ol>
-            </details>
-          )}
+          {/* What the reader has hidden. Each row's Hide switch is on;
+              pressing it brings the row back. */}
+          {hidden.length > 0 && <ol class="hidden-items">{hidden.map(row)}</ol>}
         </div>
       </details>
     </section>

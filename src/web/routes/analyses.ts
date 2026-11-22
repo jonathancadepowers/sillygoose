@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { and, count, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../db/client.js";
 import { analyses, analysisItems, entities, itemTags, sources, tags, transcripts, type FrontierLab, type ItemSection } from "../../db/schema.js";
 import { enqueueAnalysis, enqueueEnrichment } from "../../db/queue.js";
@@ -195,6 +196,9 @@ export type Moment = { id: string; section: ItemSection; name: string; seconds: 
 // `link` is the verified page of the tool or term it names, once the web check has found one.
 // `context` is where in the video it came up (null on older analyses).
 // `waiting`: the web check is still running and has not reached this tool or term.
+// The thing an entity is another name for, joined beside it.
+const shown = alias(entities, "shown");
+
 export type PageItem = Moment & {
   novice: string;
   context: string | null;
@@ -247,6 +251,8 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
           novice: analysisItems.novice,
           context: analysisItems.context,
           lab: analysisItems.lab,
+          // The name the thing is shown by, when it is known by more than one (see names.ts).
+          shownAs: sql<string | null>`coalesce(${shown.name}, ${entities.name})`,
           link: entities.link,
           thing: sql<string | null>`coalesce(${entities.sameAs}, ${entities.id})`,
           entityChecked: entities.enrichedAt,
@@ -254,6 +260,7 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
         })
         .from(analysisItems)
         .leftJoin(entities, eq(analysisItems.entityId, entities.id))
+        .leftJoin(shown, eq(shown.id, entities.sameAs))
         .where(eq(analysisItems.analysisId, analysis.id))
         .orderBy(analysisItems.timestampSeconds, analysisItems.section, analysisItems.position)
     : [];
@@ -332,8 +339,10 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
   // In a playback the tags come with the end of the second look, as they did.
   if (!played || played.at >= played.times.sweep) for (const t of tagRows) tagsOf.set(t.itemId, [...(tagsOf.get(t.itemId) ?? []), t.name]);
   const hiddenByViewer = !rows.length ? new Set<string>() : viewerId ? await hiddenThings(viewerId) : visitor ? await defaultThings() : new Set<string>();
-  const all: PageItem[] = rows.map(({ entityChecked, entityError, position, foundAt, thing, ...r }) => ({
+  const all: PageItem[] = rows.map(({ entityChecked, entityError, position, foundAt, thing, shownAs, ...r }) => ({
     ...r,
+    // A tool or term goes by its thing's name, whatever this video called it. A tip or take keeps its own words.
+    name: linkable(r.section) && shownAs ? shownAs : r.name,
     hidden: !!thing && hiddenByViewer.has(thing),
     tags: tagsOf.get(r.id) ?? [],
     // While the web check runs, a tool or term it has not reached yet is

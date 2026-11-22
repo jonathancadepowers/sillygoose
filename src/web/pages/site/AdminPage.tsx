@@ -4,6 +4,7 @@ import type { EntityKind } from "../../../db/schema.js";
 import type { Viewer } from "../../auth/session.js";
 import type { Defaults, FoundThing } from "../../admin.js";
 import type { LibraryRow } from "../../routes/analyses.js";
+import type { Thing } from "../../names.js";
 
 // The site's settings (/admin), for administrators. It is laid out like any
 // settings page: the sections listed down the left, in groups, and the one
@@ -18,6 +19,7 @@ import type { LibraryRow } from "../../routes/analyses.js";
 export const ADMIN_SECTIONS = [
   { id: "hidden", group: "Accounts", title: "Default hide list" },
   { id: "rerun", group: "Analyses", title: "Rerun an analysis" },
+  { id: "names", group: "Analyses", title: "Names and nicknames" },
 ] as const;
 export type AdminSectionId = (typeof ADMIN_SECTIONS)[number]["id"];
 
@@ -29,8 +31,10 @@ const KIND: Record<EntityKind, { word: string; color: string }> = {
 };
 
 type HiddenData = { defaults: Defaults; q: string; found: FoundThing[] };
+// `picked`: one thing was asked for (it may not exist); otherwise the list.
+type NamesData = { q: string; things: Thing[]; thing: Thing | null; picked: boolean };
 
-export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: string | null; hidden: HiddenData; videos: LibraryRow[] }> = ({ viewer, section, note, hidden, videos }) => {
+export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: string | null; hidden: HiddenData; videos: LibraryRow[]; names: NamesData | null }> = ({ viewer, section, note, hidden, videos, names }) => {
   const open = ADMIN_SECTIONS.find((s) => s.id === section)!;
   const groups = [...new Set(ADMIN_SECTIONS.map((s) => s.group))];
   return (
@@ -64,6 +68,7 @@ export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: stri
             )}
             {section === "hidden" && <HiddenSection {...hidden} />}
             {section === "rerun" && <RerunSection videos={videos} />}
+            {section === "names" && names && <NamesSection {...names} />}
           </div>
         </div>
       </article>
@@ -211,6 +216,111 @@ const RerunSection: FC<{ videos: LibraryRow[] }> = ({ videos }) => (
     )}
   </Setting>
 );
+
+// What each tool and term is called. The list, with a search; or, once one
+// is picked, that thing: the name every analysis shows it by, and the other
+// names that mean it.
+const NamesSection: FC<NamesData> = ({ q, things, thing, picked }) => {
+  if (picked && !thing) return <p class="adm-empty">No such thing.</p>;
+  if (thing) {
+    return (
+      <>
+        <p class="adm-back">
+          <a class="adm-link" href="/admin/names">
+            All names
+          </a>
+        </p>
+        <Setting title="Name shown">
+          <form method="post" action="/admin/names/rename" class="adm-find">
+            <input type="hidden" name="id" value={thing.id} />
+            <input type="text" name="name" value={thing.name} aria-label="Name shown" autocomplete="off" spellcheck={false} required maxlength={120} />
+            <button type="submit" class="adm-btn">
+              Save
+            </button>
+          </form>
+        </Setting>
+        <Setting title={`Nicknames (${thing.nicknames.length})`}>
+          <form method="post" action="/admin/names/nick-add" class="adm-find">
+            <input type="hidden" name="id" value={thing.id} />
+            <input type="text" name="name" placeholder="Add a nickname" aria-label="Add a nickname" autocomplete="off" spellcheck={false} required maxlength={120} />
+            <button type="submit" class="adm-btn">
+              Add
+            </button>
+          </form>
+          {thing.nicknames.length > 0 && (
+            <div class="nb-panel adm-panel adm-panel-under">
+              <table class="note-table adm-table">
+                <tbody>
+                  {thing.nicknames.map((n) => (
+                    <tr>
+                      <td class="note-name">{n.name}</td>
+                      <td class="adm-col-acts adm-col-wide">
+                        <Do section="names" action="nick-show" id={n.id} label="Show this name" />
+                        <Do section="names" action="nick-remove" id={n.id} label="Remove" quiet />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Setting>
+        <Setting title="Delete">
+          <Do section="names" action="delete" id={thing.id} label={`Delete ${thing.name}`} confirm={`Delete "${thing.name}" and its nicknames?`} />
+        </Setting>
+      </>
+    );
+  }
+  const exact = things.some((t) => t.name.toLowerCase() === q.toLowerCase() || t.nicknames.some((n) => n.name.toLowerCase() === q.toLowerCase()));
+  return (
+    <Setting title={q ? `Found (${things.length})` : "Most mentioned"}>
+      <form method="get" action="/admin/names" class="adm-find">
+        <input type="search" name="q" value={q} placeholder="Search" aria-label="Find a tool or term" autocomplete="off" spellcheck={false} />
+        <button type="submit" class="adm-btn">
+          Find
+        </button>
+      </form>
+      {(things.length > 0 || (q && !exact)) && (
+        <div class="nb-panel adm-panel adm-panel-under">
+          <table class="note-table adm-table">
+            <thead>
+              <tr>
+                <th scope="col">Name shown</th>
+                <th scope="col" class="note-col-kind">Kind</th>
+                <th scope="col" class="adm-col-n">Mentions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {things.map((t) => (
+                <tr>
+                  <td class="note-name">
+                    <a class="adm-link" href={`/admin/names?id=${t.id}`}>
+                      {t.name}
+                    </a>
+                    {t.nicknames.length > 0 && <span class="note-aka">Also: {t.nicknames.map((n) => n.name).join(" · ")}</span>}
+                  </td>
+                  <td class="note-col-kind">
+                    <span class={`chip chip-${KIND[t.kind].color}`}>{KIND[t.kind].word}</span>
+                  </td>
+                  <td class="adm-col-n">{t.mentions}</td>
+                </tr>
+              ))}
+              {q && !exact && (
+                <tr>
+                  <td class="note-name">{q}</td>
+                  <td class="adm-col-acts adm-col-wide" colspan={2}>
+                    <Do section="names" action="create" label="Add as tool" fields={{ name: q, kind: "tool" }} />
+                    <Do section="names" action="create" label="Add as term" fields={{ name: q, kind: "term" }} />
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Setting>
+  );
+};
 
 // A flat black gear beside the title.
 const GearIcon: FC = () => (
