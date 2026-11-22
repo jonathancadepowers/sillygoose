@@ -57,7 +57,7 @@ app.get("/models", async (c) => c.html(<ModelsPage viewer={await viewerFrom(c)} 
 app.get("/a/:id", async (c) => {
   // "?replay" plays a finished analysis back from the start (see replay.ts).
   const viewer = await viewerFrom(c);
-  const data = await loadPublicAnalysis(c.req.param("id"), parseReplay(c.req.query(), "page"), viewer?.id ?? null);
+  const data = await loadPublicAnalysis(c.req.param("id"), parseReplay(c.req.query(), "page"), viewer?.id ?? null, !viewer);
   if (!data) return c.html(<NotFoundPage viewer={viewer} />, 404);
   // Views and likes drift. Refresh them in the background when they are over
   // an hour old; this response does not wait for it.

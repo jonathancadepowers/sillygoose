@@ -58,6 +58,7 @@ export async function addDefault(entityId: string): Promise<boolean> {
   const entity = await db.query.entities.findFirst({ where: eq(entities.id, entityId), columns: { id: true, sameAs: true } });
   if (!entity) return false;
   await db.insert(defaultHidden).values({ entityId: entity.sameAs ?? entity.id }).onConflictDoNothing();
+  defaultThingsKept = null; // visitors see the change at once
   return true;
 }
 
@@ -73,6 +74,7 @@ export async function addDefaultByName(kind: EntityKind, name: string): Promise<
 // Off the list. Accounts that already have it hidden keep it hidden.
 export async function removeDefault(entityId: string): Promise<boolean> {
   if (!UUID.test(entityId)) return false;
+  defaultThingsKept = null;
   return (await db.delete(defaultHidden).where(eq(defaultHidden.entityId, entityId)).returning({ id: defaultHidden.entityId })).length > 0;
 }
 
@@ -88,6 +90,21 @@ export async function pushDefault(entityId: string): Promise<number | null> {
 }
 
 // A new account's start: every active entry, hidden.
+// The things on the default hide list, for someone who is not signed in:
+// they see every analysis as a new account would. Kept for half a minute, as
+// a page being analysed asks again and again.
+let defaultThingsKept: { at: number; ids: Set<string> } | null = null;
+export async function defaultThings(): Promise<Set<string>> {
+  if (defaultThingsKept && Date.now() - defaultThingsKept.at < 30_000) return defaultThingsKept.ids;
+  const rows = await db
+    .select({ id: sql<string>`coalesce(${entities.sameAs}, ${entities.id})` })
+    .from(defaultHidden)
+    .innerJoin(entities, eq(entities.id, defaultHidden.entityId))
+    .where(eq(defaultHidden.active, true));
+  defaultThingsKept = { at: Date.now(), ids: new Set(rows.map((r) => r.id)) };
+  return defaultThingsKept.ids;
+}
+
 export async function giveDefaults(userId: string): Promise<void> {
   const list = await db.select({ entityId: defaultHidden.entityId }).from(defaultHidden).where(eq(defaultHidden.active, true));
   if (list.length) await db.insert(hiddenEntities).values(list.map((l) => ({ userId, entityId: l.entityId }))).onConflictDoNothing();

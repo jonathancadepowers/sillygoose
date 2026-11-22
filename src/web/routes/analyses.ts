@@ -7,6 +7,7 @@ import { config, isProduction } from "../../config.js";
 import { refusalToStart, visitorKey } from "../limits.js";
 import { progressOf } from "../progress.js";
 import { hiddenThings } from "../notebook.js";
+import { defaultThings } from "../admin.js";
 import { parseReplay, replayClock, replayFailure, replayQuery, runTimes, type Replay } from "../replay.js";
 import { canonicalUrl, parseYouTubeId } from "../../analysis/youtube.js";
 import { estimateCostUsd } from "../../providers/llm/pricing.js";
@@ -218,8 +219,9 @@ export type PageItem = Moment & {
 //
 // With `viewerId`, insights about things that person has hidden are taken
 // out of `moments` (and so off the timeline and out of the counts) and given
-// separately as `hiddenItems`.
-export async function loadPublicAnalysis(publicId: string, replay: Replay | null = null, viewerId: string | null = null) {
+// separately as `hiddenItems`. With `visitor` (someone looking who is not
+// signed in), the same is done with the site's default hide list.
+export async function loadPublicAnalysis(publicId: string, replay: Replay | null = null, viewerId: string | null = null, visitor = false) {
   let source = await db.query.sources.findFirst({ where: eq(sources.publicId, publicId) });
   if (!source) return null;
   let analysis = (await db.query.analyses.findFirst({ where: eq(analyses.sourceId, source.id), orderBy: desc(analyses.createdAt) })) ?? null;
@@ -329,7 +331,7 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
   const tagsOf = new Map<string, string[]>();
   // In a playback the tags come with the end of the second look, as they did.
   if (!played || played.at >= played.times.sweep) for (const t of tagRows) tagsOf.set(t.itemId, [...(tagsOf.get(t.itemId) ?? []), t.name]);
-  const hiddenByViewer = viewerId && rows.length ? await hiddenThings(viewerId) : new Set<string>();
+  const hiddenByViewer = !rows.length ? new Set<string>() : viewerId ? await hiddenThings(viewerId) : visitor ? await defaultThings() : new Set<string>();
   const all: PageItem[] = rows.map(({ entityChecked, entityError, position, foundAt, thing, ...r }) => ({
     ...r,
     hidden: !!thing && hiddenByViewer.has(thing),
