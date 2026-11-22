@@ -7,9 +7,11 @@ import { NOVICE_ASKED } from "./limits.js";
 
 const baseItem = {
   name: z.string().describe("Short name of the item as the video refers to it."),
-  timestamp_seconds: z
-    .number()
-    .describe("Seconds into the video where this is first mentioned or best explained. Use the [h:mm:ss] markers."),
+  // The marker itself, not a number of seconds: a model asked to turn
+  // "1:17:36" into seconds gets the sum wrong often enough to matter.
+  timestamp: z
+    .string()
+    .describe("Where in the video this is first mentioned or best explained: the [h:mm:ss] marker of that line of the transcript, copied exactly, without the brackets. For example 0:07:42 or 1:17:36."),
   novice: z
     .string()
     .describe(

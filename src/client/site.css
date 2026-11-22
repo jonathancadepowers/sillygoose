@@ -664,7 +664,11 @@ html, body {
   vertical-align: 0.14em;
   background: var(--block-color);
 }
-.item-new { animation: item-in 0.5s ease both; }
+/* Filled backwards only: an animation that keeps hold of the row after it
+   ends would leave each new row a layer of its own, and the next row's
+   boxes would then cover a note opened from this one. */
+.item-new { animation: item-in 0.5s ease backwards; }
+.item:has(.tip-press[data-open]), .item:has(.tip:hover) { position: relative; z-index: 2; }
 @keyframes item-in { from { opacity: 0; transform: translateY(4px); } }
 .chip-wait { color: #8a857a; border-style: dashed; }
 @keyframes wait-beat { 50% { opacity: 0.35; } }

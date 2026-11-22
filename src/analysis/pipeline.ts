@@ -21,7 +21,7 @@ import {
   toolsPartJsonSchema,
   type ExtractedItem,
 } from "./schema.js";
-import { EXTRACTION_SYSTEM, extractionUserPrompt, formatTranscript, ONLY, SWEEP_SYSTEM, sweepUserPrompt } from "./prompts.js";
+import { EXTRACTION_SYSTEM, extractionUserPrompt, formatTranscript, ONLY, secondsOfMarker, SWEEP_SYSTEM, sweepUserPrompt } from "./prompts.js";
 import { ItemStream } from "./streamJson.js";
 import { entityKey } from "./names.js";
 import { tagAnalysis } from "./tags.js";
@@ -221,7 +221,8 @@ export async function runAnalysis(analysisId: string): Promise<void> {
             section,
             position: position[section]++,
             name,
-            timestampSeconds: Math.min(Math.max(0, item.data.timestamp_seconds), duration),
+            // A marker that cannot be read goes to the start, not the end.
+            timestampSeconds: secondsOfMarker(item.data.timestamp, duration) ?? 0,
             novice: item.data.novice,
             context: item.data.context,
             createdAt: new Date(),

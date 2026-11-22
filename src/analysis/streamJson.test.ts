@@ -5,11 +5,11 @@ import { ItemStream } from "./streamJson.js";
 const answer = JSON.stringify({
   summary: 'A talk about "tools", with a } and a [ in it.',
   tools: [
-    { name: "Bash", novice: "A shell: {curly} and \\ backslash", timestamp_seconds: 12 },
-    { name: "React", novice: 'Quotes "inside"', timestamp_seconds: 40.5, nested: { deep: [1, { x: 2 }] } },
+    { name: "Bash", novice: "A shell: {curly} and \\ backslash", timestamp: "0:00:12" },
+    { name: "React", novice: 'Quotes "inside"', timestamp: "0:00:40", nested: { deep: [1, { x: 2 }] } },
   ],
   terms: [],
-  tips: [{ name: "Use X", novice: "n", timestamp_seconds: 3 }],
+  tips: [{ name: "Use X", novice: "n", timestamp: "0:00:03" }],
 });
 
 function collect(pieces: string[]) {

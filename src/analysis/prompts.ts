@@ -6,7 +6,7 @@ Rules:
 - Work only from the transcript. Do not add facts, products, or opinions that are not in it.
 - Summary: write it for a reader from outside the field, who does not know the people, the companies, or the vocabulary. Zoom out before zooming in. Say who is speaking and, in a few words, who they are (as far as the transcript, title, or channel says); say what kind of video it is and what the broad subject is in everyday words; then give the main point and why it matters. Do not use a term from the video unless the same sentence explains it in plain words. Never leave a name, an idea, or a phrase the speaker coined unexplained. Short sentences. If someone finishes the summary and still cannot say what the video is about, it has failed.
 - Summary mentions: list every person, company, organization and product named in the summary, each written exactly as the summary writes it.
-- Timestamps: every item needs timestamp_seconds, taken from the [h:mm:ss] markers, for where the item is first mentioned or best explained.
+- Timestamps: every item needs a timestamp for where it is first mentioned or best explained: copy the [h:mm:ss] marker of that transcript line exactly, without the brackets. Do not convert it to seconds, and do not reuse one marker for items that come up at different moments.
 - Tools: every product, tool, platform, model, library, or company named. Include things mentioned only in passing.
 - Terms: jargon a complete newcomer would not know, defined as this video uses it. Product and company names go in tools, never in terms.
 - Arguments: claims, opinions, and predictions a reasonable person could disagree with. Leave out neutral facts and descriptions.
@@ -56,6 +56,15 @@ export function formatTranscript(segments: TranscriptSegment[], blockSeconds = 2
   }
   if (buf.length) lines.push(`[${hms(blockStart)}] ${buf.join(" ")}`);
   return lines.join("\n");
+}
+
+// Seconds from a marker as the model copied it: "1:17:36", "[0:07:42]",
+// "7:42". Null for anything else, or for a time past the video's end.
+export function secondsOfMarker(marker: string, duration: number): number | null {
+  const m = /^\[?\s*(?:(\d+):)?(\d{1,2}):(\d{2})\s*\]?$/.exec(marker.trim());
+  if (!m) return null;
+  const s = Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+  return s <= duration ? s : null;
 }
 
 export function hms(totalSeconds: number): string {
