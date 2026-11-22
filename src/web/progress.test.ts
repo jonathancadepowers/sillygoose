@@ -38,6 +38,13 @@ test("complete with the web check running: still live, and says how far it is", 
   assert.equal(p.pieces.tool, "done");
 });
 
+test("the link count is of the tools on the page, not of the lookups run", () => {
+  const p = progressOf({ ...base, status: "complete", parts: { sweep: "done" }, enrichmentStatus: "running", checkDone: 0, checkTotal: 1 }, { tool: 18, term: 5, argument: 3 }, true, NOW, { done: 17, total: 18 });
+  assert.equal(p.text, "Finding links · 17 of 18");
+  assert.equal(p.steps.at(-1)?.note, "17 of 18");
+});
+
+
 test("everything finished: done, not live", () => {
   const p = progressOf({ ...base, status: "complete", parts: { sweep: "done" }, enrichmentStatus: "complete" }, { tool: 1, term: 0, argument: 0 }, true, NOW);
   assert.equal(p.done, true);

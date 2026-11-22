@@ -64,7 +64,7 @@ const SECTION_LABEL: Record<ItemSection, string> = { tool: "Tools", term: "Terms
 const SECTIONS: ItemSection[] = ["tool", "term", "argument"];
 const stepOf = (piece: PieceState): StepState => (piece === "working" ? "now" : piece);
 
-export function progressOf(analysis: Analysis | null, counts: Record<ItemSection, number>, hasTitle: boolean, now = Date.now()): Progress {
+export function progressOf(analysis: Analysis | null, counts: Record<ItemSection, number>, hasTitle: boolean, now = Date.now(), links?: { done: number; total: number }): Progress {
   const none: Progress["pieces"] = { summary: "done", tool: "done", term: "done", argument: "done" };
   if (!analysis) return { live: false, checking: false, failed: null, done: true, text: "", steps: [], elapsed: 0, remaining: null, pieces: none };
 
@@ -90,11 +90,15 @@ export function progressOf(analysis: Analysis | null, counts: Record<ItemSection
   const live = failed ? age < RETRY_WATCH_MS : !done && recent;
   const found = SECTIONS.reduce((n, s) => n + counts[s], 0);
 
+  // "12 of 18": the tools on the page, and how many have their link settled. (Counting the
+  // lookups run instead said "1 of 1" for a video whose other seventeen tools were known already.)
+  const tally = links ?? { done: analysis.checkDone, total: analysis.checkTotal };
+  const linkNote = tally.total ? `${Math.min(tally.done, tally.total)} of ${tally.total}` : undefined;
   let text: string;
   if (failed) text = "Could not finish";
   else if (before) text = hasTitle ? "Reading the transcript" : "Finding the video";
   else if (!complete) text = found ? `Finding insights · ${found}` : "Finding insights";
-  else if (checking) text = analysis.checkTotal ? `Finding links · ${analysis.checkDone} of ${analysis.checkTotal}` : "Finding links";
+  else if (checking) text = linkNote ? `Finding links · ${linkNote}` : "Finding links";
   else if (sweeping) text = "Taking a second look";
   else text = "Done";
 
@@ -108,7 +112,7 @@ export function progressOf(analysis: Analysis | null, counts: Record<ItemSection
     {
       label: "Links",
       state: failed ? ("failed" as const) : checkOver ? ("done" as const) : analysis.enrichmentStatus === "running" ? ("now" as const) : ("wait" as const),
-      note: analysis.checkTotal ? `${analysis.checkDone} of ${analysis.checkTotal}` : undefined,
+      note: linkNote,
     },
   ];
 

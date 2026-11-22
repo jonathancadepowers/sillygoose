@@ -37,8 +37,10 @@ export const ToolItem = z.object({
     .describe("The lab that makes it, when this is an AI model made by OpenAI, Anthropic or Google (for example a GPT, Claude or Gemini model). Otherwise none."),
 });
 export const TermItem = z.object(baseItem);
+// A tip or a take has no search of its own: the page offers none for it.
+const { search: _search, ...claimItem } = baseItem;
 export const ArgumentItem = z.object({
-  ...baseItem,
+  ...claimItem,
   name: z.string().describe("The point, stated in one short sentence: a claim, opinion or prediction as the claim itself, a piece of advice as a short imperative."),
 });
 
@@ -71,7 +73,7 @@ export const Extraction = z.object({
 });
 
 export type Extraction = z.infer<typeof Extraction>;
-export type ExtractedItem = z.infer<typeof TermItem> & { lab?: z.infer<typeof ToolItem>["lab"] };
+export type ExtractedItem = Omit<z.infer<typeof TermItem>, "search"> & { search?: string; lab?: z.infer<typeof ToolItem>["lab"] };
 
 // JSON Schema handed to the model as the response format.
 const toJsonSchema = (schema: z.ZodType) => {

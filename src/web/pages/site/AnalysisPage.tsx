@@ -339,7 +339,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                         <span class="side-text">Ask My AI</span>
                       </button>
                     )}
-                    {site ? (
+                    {def.claims ? null : site ? (
                       <a class="side-box chip-site" href={t.link!} target="_blank" rel="noopener noreferrer" data-tip="Visit the site">
                         <LinkIcon />
                         <span class="side-text">{site}</span>
@@ -347,7 +347,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                     ) : t.waiting ? (
                       <span class="side-box chip-wait">Finding link</span>
                     ) : (
-                      // A term, a tip or a take, or a tool with no verified site: a web search for it.
+                      // A term, or a tool with no verified site: a web search for it. (A tip or a take has neither.)
                       <a class="side-box chip-search" href={searchUrl(t)} target="_blank" rel="noopener noreferrer" data-tip="Search the web for this">
                         <SearchIcon />
                         <span class="side-text">Search Google</span>

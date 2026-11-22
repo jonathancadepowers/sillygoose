@@ -29,6 +29,8 @@ test("a name is corrected only when the page bears the new one out and not the o
   assert.ok(!nameCorrected("Root access", "Superuser", page("https://en.wikipedia.org/wiki/Superuser", "Superuser")), "nor the article a term is filed under");
   assert.ok(!nameCorrected("speedrun", "Speedrun", page("https://en.wikipedia.org/wiki/Speedrun", "Speedrun")), "nor an encyclopedia's capital letter");
   assert.ok(nameCorrected("HighNomas", "Hy-Nomas", page("https://hy-nomas.ai", "Hy-Nomas")));
+  assert.ok(nameCorrected("Grokpot", "Grok Bot", page("https://x.ai/bot", "Grok Bot | xAI")), "the search's own title for the page is evidence");
+  assert.ok(nameCorrected("WhisperFlow", "Wispr Flow", page("https://wisprflow.ai", "Wispr Flow | Effortless Voice Dictation")));
   assert.ok(!nameCorrected("DeepSeek V4 Pro", "DeepSeek-V4-Pro", page("https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro", "DeepSeek-V4-Pro")), "a repository's spelling of a version is not a better name");
   assert.ok(!nameCorrected("Qwen 3.8", "Qwen3.8", page("https://github.com/QwenLM/Qwen3.8", "Qwen3.8")));
   assert.ok(nameCorrected("Integrity Bench", "IntegrityBench", page("https://integrity-bench.com/", "IntegrityBench")));

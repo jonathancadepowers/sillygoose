@@ -106,8 +106,10 @@ export async function chooseLink(names: string[], proposed: string | null, sourc
     // A site that sends a visitor without an account to its sign-in page is still that site: keep the address asked for.
     const final = landed && /\/(login|log-in|signin|sign-in|signup|sign-up|auth|sso|accounts?)(\/|\?|$)/i.test(landed) && host(landed) && related(host(proposed), host(landed)!) ? proposed : landed;
     if (final) {
-      if (searchReturned(final, sources)) return { link: final, why: "search returned it", pageNames: "" };
-      if (names.some((n) => addressSpeaksOf(final, n) || siteIsExactly(final, n))) return { link: final, why: "address names it", pageNames: addressText(final) };
+      // What the search called the pages of that site: the best word on what the thing is really named.
+      const titles = sources.filter((s) => s.title && related(host(s.url), host(final) ?? "")).map((s) => s.title).join(" ");
+      if (searchReturned(final, sources)) return { link: final, why: "search returned it", pageNames: titles };
+      if (names.some((n) => addressSpeaksOf(final, n) || siteIsExactly(final, n))) return { link: final, why: "address names it", pageNames: `${addressText(final)} ${titles}` };
       const page = await readPage(final);
       if (page && named(page)) return { link: final, why: "page names it", pageNames: page };
     }

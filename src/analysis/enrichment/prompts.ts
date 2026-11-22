@@ -69,7 +69,7 @@ Rules:
 - Link, when known: for a tool, product or company, its official site (its home page, or its page on its maker's site). For a general technical term, its English Wikipedia article. For a person, their own site or Wikipedia article.
 - Never make up or guess an address. If you are not certain of it, known is false and link is null.
 - The address must be the maker's own. Never a look-alike domain built from the product's name plus a number or a word.
-- Name: as people write it in ordinary prose (\"DeepSeek V4 Pro\"), not as a repository or file is named (\"DeepSeek-V4-Pro\").
+- Name: the given name is what the captions heard, and they mishear constantly. When you know the thing, give the name its maker uses: \"Wispr Flow\" for \"WhisperFlow\", \"Claude Cowork\" for \"Claude co-work\". Write it as people do in ordinary prose (\"DeepSeek V4 Pro\"), not as a repository or file is named (\"DeepSeek-V4-Pro\").
 - Return only JSON matching the schema.`;
 
 export function knownManyUserPrompt(opts: { items: { kind: EntityKind; name: string; context: string }[]; videoTitle: string | null; description?: string | null }): string {
@@ -94,10 +94,11 @@ Rules:
 - For a tool, product or company: pick its own official site first (its home page, or its page on its maker's site), then its official documentation or source repository, then its Wikipedia article.
 - For a technical term: pick its Wikipedia article first, then a standards page or the clearest explanation from an authoritative source (a university, a major lab's documentation, a well-known reference). The page must be about this term itself, not a wider subject that only mentions it. Good sources: a paper on arXiv, the documentation or explainer pages of an established company or lab (IBM, NVIDIA, Google, Microsoft, Hugging Face, Anthropic, OpenAI), a university, a well-known researcher's own site. Not good enough: a glossary or "AI wiki" site you do not recognise, a marketing blog, a wiki farm. With only those to choose from, pick null.
 - Never pick a video, a forum thread, a social media post, a news article, a review or a list of tools.
+- A site that resells, wraps or reviews a well-known model or product is not its own page (\"klingmotion.com\" for Kling, whose maker is Kuaishou). If the maker's own site is not among the results, pick null.
 - Beware look-alike sites: a domain made of a well-known product's name plus a number or a word (\"kling3.io\", \"sora-ai.app\") that is not its maker's own is someone else's site built to catch searches. Pick the maker's own domain, or null.
 - Be sure the result is about the thing the video means, not something with a similar name. If none of the results fits, pick null.
 - Something the video's maker built for themselves in the video (\"the custom agent created in this project\") has no page unless a result is plainly theirs: pick null rather than a stranger's project of the same name.
-- Name: what the thing is properly called, as people write it in ordinary prose (\"DeepSeek V4 Pro\"), not as a repository or file is named (\"DeepSeek-V4-Pro\"). For a term, return the given name unchanged unless it was plainly misheard. If you pick null, return the given name unchanged. Never swap in a different, better-known thing because its name is similar.
+- Name: read it off the result you pick. The given name is what the captions heard, and they mishear constantly: \"Grokpot\" for a page titled \"Grok Bot\", \"WhisperFlow\" for \"Wispr Flow\", \"Claude co-work\" for \"Claude Cowork\". When the page's own title spells the thing differently from the given name, the title is right. Write it as people do in ordinary prose (\"DeepSeek V4 Pro\"), not as a repository or file is named (\"DeepSeek-V4-Pro\"). For a term, return the given name unchanged unless it was plainly misheard. If you pick null, return the given name unchanged. Never swap in a different, better-known thing because its name is similar.
 - Return only JSON matching the schema.`;
 
 export function pickUserPrompt(opts: { kind: EntityKind; name: string; context: string; videoTitle: string | null; results: { url: string; title: string; description: string }[] }): string {

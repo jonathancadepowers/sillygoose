@@ -1,5 +1,5 @@
-// What to search the web for: for a term, a tip or a take always, and for a
-// tool when it has no verified link. Analyses now write the search
+// What to search the web for: for a term always, and for a tool when it has
+// no verified link. (A tip or a take is offered no search.) Analyses now write the search
 // themselves (analysis_items.search); what follows builds one for older rows.
 // Its name alone is often a common word ("Inspect"), so the search also says
 // what kind of thing it is, in the words of its own explanation: the phrase

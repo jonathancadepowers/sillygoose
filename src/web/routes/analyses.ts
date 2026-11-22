@@ -189,7 +189,7 @@ async function publicPathOf(analysisId: string): Promise<string> {
 
 // The sections whose items are things with a name, and so may get a link.
 const linkable = (section: ItemSection): boolean => section === "tool" || section === "term";
-// Only a tool has a site of its own that is looked up. A term, a tip or a take gets a web search instead.
+// Only a tool has a site of its own that is looked up. A term gets a web search instead; a tip or a take, neither.
 const lookedUp = (section: ItemSection): boolean => section === "tool";
 
 // One extracted item placed in time: what the timeline needs to plot it.
@@ -337,7 +337,11 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
   });
   const counts: Record<ItemSection, number> = { tool: 0, term: 0, argument: 0 };
   for (const r of rows) counts[r.section]++;
-  const progress = progressOf(analysis, counts, !!source.title, now);
+  // What the reader sees of the link finding: of the tools listed, how many have been settled (a site
+  // found, or looked for and not found). Not the lookups run, which leave out every tool already known.
+  const toolRows = rows.filter((r) => lookedUp(r.section) && !r.lab);
+  const links = played ? undefined : { done: toolRows.filter((r) => r.link || r.entityChecked || r.entityError).length, total: toolRows.length };
+  const progress = progressOf(analysis, counts, !!source.title, now, links);
   // A playback run faster than life has less real time left to go.
   if (replay && played && progress.remaining != null) progress.remaining = Math.ceil(progress.remaining / replay.speed);
   // Each item's tags, in the order they were given.
