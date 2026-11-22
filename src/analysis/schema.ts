@@ -30,17 +30,32 @@ const baseItem = {
     ),
 };
 
+// How much an item matters to the video. The page puts what is "key" first.
+const ROLE_WHAT =
+  "key: the video is about it, shows it in use, or spends real time on it. mention: named in passing, as a comparison or an example.";
+
 export const ToolItem = z.object({
   ...baseItem,
+  role: z
+    .enum(["key", "mention", "sponsor", "aside"])
+    .describe(
+      `${ROLE_WHAT} sponsor: it is there because it paid to be: the video's sponsor, an advert read, the maker's own course or newsletter being sold. aside: an everyday thing that only turns up in a story or an example and has nothing to do with the subject (a news outlet, a bank, a phone, a game).`,
+    ),
+  company: z.boolean().describe("True when this names a company, lab or organization itself (Anthropic, NVIDIA, a university). False for a product, tool, model, library or anything else a person uses."),
   lab: z
     .enum(["none", ...FRONTIER_LABS])
     .describe("The lab that makes it, when this is an AI model made by OpenAI, Anthropic or Google (for example a GPT, Claude or Gemini model). Otherwise none."),
 });
-export const TermItem = z.object(baseItem);
+export const TermItem = z.object({ ...baseItem, role: z.enum(["key", "mention"]).describe(ROLE_WHAT) });
 // A tip or a take has no search of its own: the page offers none for it.
 const { search: _search, ...claimItem } = baseItem;
 export const ArgumentItem = z.object({
   ...claimItem,
+  role: z
+    .enum(["key", "mention", "sponsor"])
+    .describe(
+      "key: one of the video's few main points, the ones a two-sentence summary of its argument would have to include: usually two to four of them, and never more than a third of the list. mention: every other point, however sound. sponsor: a recommendation of the video's sponsor or of something the maker is selling.",
+    ),
   name: z.string().describe("The point, stated in one short sentence: a claim, opinion or prediction as the claim itself, a piece of advice as a short imperative."),
 });
 
@@ -73,7 +88,7 @@ export const Extraction = z.object({
 });
 
 export type Extraction = z.infer<typeof Extraction>;
-export type ExtractedItem = Omit<z.infer<typeof TermItem>, "search"> & { search?: string; lab?: z.infer<typeof ToolItem>["lab"] };
+export type ExtractedItem = Omit<z.infer<typeof TermItem>, "search" | "role"> & { search?: string; role: "key" | "mention" | "sponsor" | "aside"; company?: boolean; lab?: z.infer<typeof ToolItem>["lab"] };
 
 // JSON Schema handed to the model as the response format.
 const toJsonSchema = (schema: z.ZodType) => {

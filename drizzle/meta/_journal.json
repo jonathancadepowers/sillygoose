@@ -176,6 +176,13 @@
       "when": 1795385935734,
       "tag": "0024_remove_hearts",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795390940202,
+      "tag": "0025_item_role",
+      "breakpoints": true
     }
   ]
 }

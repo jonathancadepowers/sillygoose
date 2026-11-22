@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { and, count, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../db/client.js";
-import { analyses, analysisItems, entities, itemTags, sources, tags, transcripts, type FrontierLab, type ItemSection } from "../../db/schema.js";
+import { analyses, analysisItems, entities, itemTags, sources, tags, transcripts, type FrontierLab, type ItemSection, type ItemRole } from "../../db/schema.js";
 import { enqueueAnalysis, enqueueEnrichment } from "../../db/queue.js";
 import { config, isProduction } from "../../config.js";
 import { refusalToStart, visitorKey } from "../limits.js";
@@ -208,6 +208,8 @@ export type PageItem = Moment & {
   link: string | null;
   // What to search the web for to read more (null on analyses made before it was written).
   search: string | null;
+  // How much it matters to the video (null on analyses made before it was asked).
+  role: ItemRole | null;
   // Its three tags, in order; none on an analysis made before tags, or until they are chosen.
   tags: string[];
   waiting: boolean;
@@ -256,6 +258,7 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
           novice: analysisItems.novice,
           context: analysisItems.context,
           search: analysisItems.search,
+          role: analysisItems.role,
           lab: analysisItems.lab,
           // The name the thing is shown by, when it is known by more than one (see names.ts).
           shownAs: sql<string | null>`coalesce(${shown.name}, ${entities.name})`,
@@ -372,6 +375,10 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
   }));
   // The frontier labs' models are named in video after video. They are kept
   // off the timeline and out of the counts, and listed in a fold of their own.
+  // What the video is about comes first, then what it names in passing, then what paid to be
+  // there; within each, in the order the video brings them up. (The timeline keeps its own order.)
+  const rank = (m: PageItem): number => (m.role === "key" ? 0 : m.role === "sponsor" ? 2 : 1);
+  all.sort((a, b) => rank(a) - rank(b));
   const moments = all.filter((m) => !m.hidden && !m.lab);
   const hiddenItems = all.filter((m) => m.hidden);
   const modelItems = all.filter((m) => !m.hidden && m.lab);

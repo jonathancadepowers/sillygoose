@@ -26,6 +26,13 @@ const schema = z.object({
   TRANSCRIPT_PROVIDER: z.enum(["supadata"]).default("supadata"),
   SUPADATA_API_KEY: z.string().default(""),
 
+  // The followed channels (src/ingest/channels.ts) are looked at this often,
+  // in hours, for new videos to analyse, by the worker itself. 0: never. Unset:
+  // every 3 hours in production, never elsewhere.
+  INGEST_EVERY_HOURS: z.coerce.number().nonnegative().optional(),
+  // How many of each channel's newest videos a look takes on, at most.
+  INGEST_EACH: z.coerce.number().int().positive().default(2),
+
   // A plain web search for finding a tool's own site (Brave Search API).
   // Empty: the model's own, much dearer, web search is used instead.
   BRAVE_SEARCH_API_KEY: z.string().default(""),

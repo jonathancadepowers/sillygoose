@@ -238,6 +238,8 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     const keep = (section: ItemSection, raw: unknown): boolean => {
       const item = ITEM_SCHEMA[section].safeParse(raw);
       if (!item.success) return false;
+      // An everyday thing from a story, and a tip that is the sponsor's pitch, are left out altogether.
+      if (item.data.role === "aside" || (section === "argument" && item.data.role === "sponsor")) return false;
       const lab = section === "tool" && item.data.lab && item.data.lab !== "none" ? item.data.lab : null;
       // A frontier lab's model goes by the name on the Frontier Models page, whatever the captions heard.
       const name = lab ? properModelName(lab, item.data.name.trim()) : item.data.name.trim();
@@ -260,6 +262,8 @@ export async function runAnalysis(analysisId: string): Promise<void> {
             context: item.data.context,
             search: (item.data.search ?? "").replace(/["\u201c\u201d]/g, "").replace(/\s+/g, " ").trim().slice(0, 120) || null,
             lab,
+            role: item.data.role,
+            company: section === "tool" ? (item.data.company ?? null) : null,
             createdAt: new Date(),
           })
           .catch((err) => console.warn(`[pipeline] could not save ${section} "${name}":`, err)),

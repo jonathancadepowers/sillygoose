@@ -1,7 +1,8 @@
 import { getQueue, QUEUES, type AnalyzeJob, type EnrichJob } from "../db/queue.js";
 import { runAnalysis, PermanentFailure } from "../analysis/pipeline.js";
 import { runEnrichment } from "../analysis/enrichment/run.js";
-import { config } from "../config.js";
+import { config, isProduction } from "../config.js";
+import { ingestNewest } from "../ingest/run.js";
 
 // The worker process. Each pipeline stage runs here, never in a web request.
 async function main() {
@@ -27,6 +28,28 @@ async function main() {
   }
 
   console.log("[worker] ready");
+
+  // The followed channels: a look for new videos soon after starting, and
+  // then at a steady pace. One look at a time; a failed one waits for the next.
+  const hours = config.INGEST_EVERY_HOURS ?? (isProduction ? 3 : 0);
+  if (hours > 0) {
+    let looking = false;
+    const look = async () => {
+      if (looking) return;
+      looking = true;
+      try {
+        const r = await ingestNewest({ each: config.INGEST_EACH, quiet: true });
+        console.log(`[ingest] looked at ${r.channels} channels: ${r.queued} new videos queued, ${r.failed} channels failed`);
+      } catch (err) {
+        console.warn(`[ingest] the look failed: ${err instanceof Error ? err.message : String(err)}`);
+      } finally {
+        looking = false;
+      }
+    };
+    setTimeout(() => void look(), 2 * 60_000);
+    setInterval(() => void look(), hours * 3600_000);
+    console.log(`[worker] following ${hours === 1 ? "every hour" : `every ${hours} hours`}`);
+  }
 }
 
 // Mark the job done on a permanent failure so pg-boss does not retry a

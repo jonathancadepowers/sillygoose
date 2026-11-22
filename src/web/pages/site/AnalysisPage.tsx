@@ -147,7 +147,7 @@ const stamp = (text: string): string => {
 const tagSlug = (tag: string): string => tag.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "tag";
 // What a row shows of the web check: still waiting, a link, or nothing found.
 // "a": the analysis is finished, so the row has its Ask My AI box.
-const rowStamp = (t: PageItem, askable: boolean): string => (t.waiting ? "w" : t.link ? "r" : "n") + (t.hidden ? "h" : "") + (askable ? "a" : "") + t.novice.length + t.tags.join(",");
+const rowStamp = (t: PageItem, askable: boolean): string => (t.waiting ? "w" : t.link ? "r" : "n") + (t.role ?? "") + (t.hidden ? "h" : "") + (askable ? "a" : "") + t.novice.length + t.tags.join(",");
 const hiddenOf = (d: PageData, section: ItemSection): PageItem[] => (d.hiddenItems ?? []).filter((m) => m.section === section);
 const rowsOf = (d: PageData, section: ItemSection): PageItem[] => d.moments.filter((m) => m.section === section);
 // The frontier labs' models a video names, lab by lab and then in the order they come up.
@@ -301,11 +301,12 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
               const site = t.link ? siteOf(t.link) : null;
               const contextId = `context-${t.id}`;
               return (
-                <li class={def.claims ? "item item-claim" : "item"} id={itemAnchor(t.id)} data-v={rowStamp(t, askable)} data-tags={t.tags.map(tagSlug).join(" ") || undefined}>
+                <li class={`item${def.claims ? " item-claim" : ""}${t.role === "key" ? " item-key" : t.role === "sponsor" ? " item-sponsor" : ""}`} id={itemAnchor(t.id)} data-v={rowStamp(t, askable)} data-tags={t.tags.map(tagSlug).join(" ") || undefined}>
                   <div class="item-main">
                     {/* The row's number is drawn before the name (see .item-name). */}
                     <h3 class="item-name">
                       <span class="item-title">{t.name}</span>
+                      {t.role === "sponsor" && <span class="item-flag">Sponsor</span>}
                     </h3>
                     <p class="item-novice">{t.novice}</p>
                     {t.tags.length > 0 && (
