@@ -17,6 +17,7 @@ import { ENTITY_SYSTEM, entityUserPrompt, KNOWN_MANY_SYSTEM, knownManyUserPrompt
 import { webSearch, webSearchReady } from "../../providers/search/brave.js";
 
 type Entity = typeof entities.$inferSelect;
+const NO_LINK_RETRY_MS = 6 * 3600 * 1000;
 
 // Pass 2. Tools and terms, and the names the summary mentions, each get a
 // link, looked up once per entity (shared across every video that mentions
@@ -107,7 +108,10 @@ export async function runEnrichment(analysisId: string, opts: { force?: boolean 
     const consider = (ent: Entity, context: string, query?: string | null) => {
       if (seenEntities.has(ent.id)) return;
       seenEntities.add(ent.id);
-      const stale = !ent.enrichedAt || Date.now() - ent.enrichedAt.getTime() > staleMs;
+      // A link is good for ENTITY_REFRESH_DAYS. A tool that came back with none is tried again
+      // after a few hours: the lookup has got better since, and a new product gets its site.
+      const age = ent.enrichedAt ? Date.now() - ent.enrichedAt.getTime() : Infinity;
+      const stale = age > staleMs || (!ent.link && age > NO_LINK_RETRY_MS);
       if (stale || opts.force) fresh.push({ entity: ent, context, query });
     };
 
