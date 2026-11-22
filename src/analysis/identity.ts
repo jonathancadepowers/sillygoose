@@ -180,7 +180,9 @@ export async function settleIdentities(analysisId: string | null, llm: LlmProvid
         continue;
       }
       const target = sameAs.has(q.entity.id) ? root(q.entity.id) : null;
-      await db.update(entities).set({ embedding: q.embedding, sameAs: target, matchedAt: now, updatedAt: now }).where(eq(entities.id, q.entity.id));
+      // Only if nothing settled it meanwhile: another video's lookup, running at the same time, may have
+      // just set its name right (names.ts), and that must not be undone by this older reading of it.
+      await db.update(entities).set({ embedding: q.embedding, sameAs: target, matchedAt: now, updatedAt: now }).where(and(eq(entities.id, q.entity.id), isNull(entities.matchedAt)));
       result.compared++;
       if (target) result.merged++;
     }
