@@ -22,12 +22,12 @@ type Progress = {
   remaining: number | null;
   pieces: Record<string, "wait" | "working" | "done" | "failed">;
 };
-type Part = "chips" | "summary" | "timeline" | "tools" | "terms" | "takes" | "tips";
+type Part = "chips" | "summary" | "timeline" | "tools" | "terms" | "takes";
 type Update = { progress: Progress; html: Partial<Record<Part, string>> };
 
-const PARTS: Part[] = ["chips", "summary", "timeline", "tools", "terms", "takes", "tips"];
-const SECTIONS: Part[] = ["tools", "terms", "takes", "tips"];
-const ID: Record<Part, string> = { chips: "live-chips", summary: "live-summary", timeline: "live-timeline", tools: "tools", terms: "terms", takes: "takes", tips: "tips" };
+const PARTS: Part[] = ["chips", "summary", "timeline", "tools", "terms", "takes"];
+const SECTIONS: Part[] = ["tools", "terms", "takes"];
+const ID: Record<Part, string> = { chips: "live-chips", summary: "live-summary", timeline: "live-timeline", tools: "tools", terms: "terms", takes: "takes" };
 const FAST_MS = 1000; // while insights are still being found
 const SLOW_MS = 2500; // while only the web check is left
 

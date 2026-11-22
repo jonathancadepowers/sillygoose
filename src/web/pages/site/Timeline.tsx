@@ -17,7 +17,7 @@ import {
 // Only what the timeline reads from a source, so it can be drawn for anything that has these.
 type Source = Pick<typeof sources.$inferSelect, "kind" | "externalId" | "url" | "durationSeconds">;
 
-const KIND_LABEL: Record<string, string> = { tool: "Tool", term: "Term", argument: "Argument", tip: "Tip" };
+const KIND_LABEL: Record<string, string> = { tool: "Tool", term: "Term", argument: "Tip or take" };
 
 // The id of an item's entry on the page: what a ring jumps to. The page gives
 // the same id to the entry's row.

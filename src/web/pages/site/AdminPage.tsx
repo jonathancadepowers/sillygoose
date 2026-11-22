@@ -20,8 +20,7 @@ export type AdminSectionId = (typeof ADMIN_SECTIONS)[number]["id"];
 const KIND: Record<EntityKind, { word: string; color: string }> = {
   tool: { word: "Tool", color: "blue" },
   term: { word: "Term", color: "orange" },
-  argument: { word: "Take", color: "green" },
-  tip: { word: "Tip", color: "grey" },
+  argument: { word: "Tip & Take", color: "green" },
   person: { word: "Person", color: "grey" },
 };
 

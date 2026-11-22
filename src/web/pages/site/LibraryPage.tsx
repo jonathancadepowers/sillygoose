@@ -15,8 +15,7 @@ import type { Viewer } from "../../auth/session.js";
 const COUNTS: { section: ItemSection; one: string; many: string; color: string }[] = [
   { section: "tool", one: "tool", many: "tools", color: "blue" },
   { section: "term", one: "term", many: "terms", color: "orange" },
-  { section: "argument", one: "take", many: "takes", color: "green" },
-  { section: "tip", one: "tip", many: "tips", color: "grey" },
+  { section: "argument", one: "tip & take", many: "tips & takes", color: "green" },
 ];
 
 // "27:14" or "1:02:05".

@@ -109,8 +109,8 @@ export type PartState = "working" | "done" | "failed";
 // title: the video's title was known. extracting: the transcript was read and
 // the page could be shown. summary, tool, term, argument, tip: that piece was
 // finished. sweep: the second look was finished.
-export type AnalysisMarks = Partial<Record<"title" | "extracting" | "summary" | "tool" | "term" | "argument" | "tip" | "sweep", number>>;
-export type AnalysisParts = Partial<Record<"summary" | "tool" | "term" | "argument" | "tip" | "sweep", PartState>>;
+export type AnalysisMarks = Partial<Record<"title" | "extracting" | "summary" | "tool" | "term" | "argument" | "sweep", number>>;
+export type AnalysisParts = Partial<Record<"summary" | "tool" | "term" | "argument" | "sweep", PartState>>;
 
 export type SummaryMention = { text: string; kind: "person" | "organization" | "product"; entityId?: string | null };
 
@@ -131,7 +131,7 @@ export const entities = pgTable(
   "entities",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    kind: text("kind").$type<EntityKind>().notNull(), // "tool" | "term" | "person" | "argument" | "tip"
+    kind: text("kind").$type<EntityKind>().notNull(), // "tool" | "term" | "person" | "argument"
     key: text("key").notNull(), // normalized name, for matching
     name: text("name").notNull(), // display name, from the first mention
     link: text("link"), // verified reachable before it is stored
@@ -155,10 +155,13 @@ export const entities = pgTable(
   (t) => [uniqueIndex("entities_kind_key").on(t.kind, t.key), index("entities_same_as").on(t.sameAs)],
 );
 
-export const ENTITY_KINDS = ["tool", "term", "person", "argument", "tip"] as const;
+export const ENTITY_KINDS = ["tool", "term", "person", "argument"] as const;
 export type EntityKind = (typeof ENTITY_KINDS)[number];
 
-export const ITEM_SECTIONS = ["tool", "term", "argument", "tip"] as const;
+// "argument" is the page's Tips & Takes: what the video says (opinions,
+// predictions, advice), as against what it names. Tips were once a section
+// of their own ("tip"); they were too like takes to keep apart.
+export const ITEM_SECTIONS = ["tool", "term", "argument"] as const;
 export type ItemSection = (typeof ITEM_SECTIONS)[number];
 
 // One row per extracted item, across all analyses. This is the table that

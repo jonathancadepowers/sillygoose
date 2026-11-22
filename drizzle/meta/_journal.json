@@ -127,6 +127,13 @@
       "when": 1795288598469,
       "tag": "0017_admin_and_default_hidden",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795320090438,
+      "tag": "0018_merge_tips_into_takes",
+      "breakpoints": true
     }
   ]
 }

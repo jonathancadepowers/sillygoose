@@ -60,12 +60,12 @@ export function secondsLeft(at: { elapsed: number; finding: boolean; checking: b
   return Math.max(3, Math.round(Math.max(findingLeft, checkLeft)));
 }
 
-const SECTION_LABEL: Record<ItemSection, string> = { tool: "Tools", term: "Terms", argument: "Takes", tip: "Tips" };
-const SECTIONS: ItemSection[] = ["tool", "term", "argument", "tip"];
+const SECTION_LABEL: Record<ItemSection, string> = { tool: "Tools", term: "Terms", argument: "Tips & Takes" };
+const SECTIONS: ItemSection[] = ["tool", "term", "argument"];
 const stepOf = (piece: PieceState): StepState => (piece === "working" ? "now" : piece);
 
 export function progressOf(analysis: Analysis | null, counts: Record<ItemSection, number>, hasTitle: boolean, now = Date.now()): Progress {
-  const none: Progress["pieces"] = { summary: "done", tool: "done", term: "done", argument: "done", tip: "done" };
+  const none: Progress["pieces"] = { summary: "done", tool: "done", term: "done", argument: "done" };
   if (!analysis) return { live: false, checking: false, failed: null, done: true, text: "", steps: [], elapsed: 0, remaining: null, pieces: none };
 
   const age = now - analysis.createdAt.getTime();
@@ -80,7 +80,7 @@ export function progressOf(analysis: Analysis | null, counts: Record<ItemSection
     if (before) return "wait";
     return parts[name] ?? (analysis.status === "complete" ? "done" : "working");
   };
-  const pieces: Progress["pieces"] = { summary: piece("summary"), tool: piece("tool"), term: piece("term"), argument: piece("argument"), tip: piece("tip") };
+  const pieces: Progress["pieces"] = { summary: piece("summary"), tool: piece("tool"), term: piece("term"), argument: piece("argument") };
 
   const complete = analysis.status === "complete";
   const sweeping = complete && parts.sweep === "working" && recent;

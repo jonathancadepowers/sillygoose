@@ -9,7 +9,7 @@ import { findOrCreateEntity } from "../analysis/identity.js";
 // when an account is made or when an entry is pushed to the existing ones.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const HIDEABLE: EntityKind[] = ["tool", "term", "argument", "tip"];
+const HIDEABLE: EntityKind[] = ["tool", "term", "argument"];
 
 export type DefaultRow = { entityId: string; kind: EntityKind; name: string; names: string[]; active: boolean; pushedAt: Date | null; createdAt: Date; hiddenFor: number };
 export type Defaults = { rows: DefaultRow[]; accounts: number };

@@ -23,7 +23,7 @@ export type LiveUpdate = {
   html: Partial<Record<PartName, string>>;
 };
 
-const PARTS: PartName[] = ["chips", "summary", "timeline", "tools", "terms", "takes", "tips"];
+const PARTS: PartName[] = ["chips", "summary", "timeline", "tools", "terms", "takes"];
 
 // `viewerId`: the person signed in on the page, so that fresh rows carry
 // their love and pin buttons as that person left them.

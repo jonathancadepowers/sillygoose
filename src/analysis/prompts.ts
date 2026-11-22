@@ -9,8 +9,7 @@ Rules:
 - Timestamps: every item needs a timestamp for where it is first mentioned or best explained: copy the [h:mm:ss] marker of that transcript line exactly, without the brackets. Do not convert it to seconds, and do not reuse one marker for items that come up at different moments.
 - Tools: every product, tool, platform, model, library, or company named. Include things mentioned only in passing.
 - Terms: jargon a complete newcomer would not know, defined as this video uses it. Product and company names go in tools, never in terms.
-- Arguments: claims, opinions, and predictions a reasonable person could disagree with. Leave out neutral facts and descriptions.
-- Tips: practical suggestions, tips, tricks, workflows, settings, and guidance the video gives, things a viewer could act on. Phrase the name as a short imperative ("Use X to do Y"). Advice is a tip; a debatable claim is an argument; when something is both, put it where it fits best and do not duplicate it.
+- Tips and takes (the "arguments" list): everything the video says that a viewer might act on or argue with. That is claims, opinions and predictions a reasonable person could disagree with, and practical advice: suggestions, tricks, workflows, settings, guidance. Leave out neutral facts and descriptions. Name each in one short sentence: advice as a short imperative ("Use X to do Y"), a claim as the claim itself. One entry per point: when the video makes the same point as an opinion and as advice, or makes it more than once, write it once, in the form most useful to the viewer. Two entries must never say the same thing in different words.
 - Novice is an explanation in plain language for a complete beginner, with a simple comparison where it helps.
 - Context says where the item sat in the video, not what it is: what the speaker was talking about at that moment, and why this item came up (as an example, a comparison, a recommendation, a warning, a step in an argument). When there are several speakers, say who brought it up.
 - Be precise and neutral. No marketing language. Do not agree or disagree with the speakers.
@@ -23,7 +22,7 @@ export const ONLY = {
   summary: "For this request return only the summary and its mentions.",
   tools: "For this request return only the tools. Be thorough: every one that is named, including those mentioned in passing.",
   terms: "For this request return only the terms. Product and company names are handled separately: leave them out.",
-  claims: "For this request return only the arguments and the tips.",
+  claims: "For this request return only the tips and takes (the arguments list).",
 } as const;
 
 // The second, slower pass: find what the first pass missed.
@@ -36,7 +35,7 @@ export function sweepUserPrompt(opts: { user: string; found: { section: string; 
     const names = opts.found.filter((f) => f.section === section).map((f) => `- ${f.name}`);
     return `${label} already found:\n${names.length ? names.join("\n") : "- (none)"}`;
   };
-  return `${opts.user}\n\n${list("tool", "Tools")}\n\n${list("term", "Terms")}\n\n${list("argument", "Arguments")}\n\n${list("tip", "Tips")}\n\nReturn only what is missing.`;
+  return `${opts.user}\n\n${list("tool", "Tools")}\n\n${list("term", "Terms")}\n\n${list("argument", "Tips and takes")}\n\nReturn only what is missing.`;
 }
 
 // Caption segments are a few seconds each. Merging them into ~25 second

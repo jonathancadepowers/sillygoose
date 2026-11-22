@@ -25,8 +25,7 @@ import type { Notebook, NoteHidden, NoteItem, NoteVideo } from "../../notebook.j
 const KIND: Record<ItemSection, { word: string; color: string }> = {
   tool: { word: "Tool", color: "blue" },
   term: { word: "Term", color: "orange" },
-  argument: { word: "Take", color: "green" },
-  tip: { word: "Tip", color: "grey" },
+  argument: { word: "Tip & Take", color: "green" },
 };
 
 const formatDay = (d: Date): string => d.toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });

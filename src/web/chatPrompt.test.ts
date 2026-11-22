@@ -18,6 +18,6 @@ test("an insight in focus leads the prompt, in the way its kind calls for, and t
   assert.ok(tool.includes("Why it came up: The speaker was showing their setup."));
   assert.ok(tool.includes("VIDEO\nTitle: A talk") && tool.includes("TRANSCRIPT"));
   const take = chatPrompt({ ...video, focus: { section: "argument", ...at, context: null } });
-  assert.ok(take.includes("THE TAKE") && take.includes("strongest case against") && !take.includes("Why it came up"));
-  assert.notEqual(chatPrompt({ ...video, focus: { section: "term", ...at } }), chatPrompt({ ...video, focus: { section: "tip", ...at } }));
+  assert.ok(take.includes("THE POINT") && take.includes("strongest case against") && !take.includes("Why it came up"));
+  assert.notEqual(chatPrompt({ ...video, focus: { section: "term", ...at } }), chatPrompt({ ...video, focus: { section: "argument", ...at } }));
 });

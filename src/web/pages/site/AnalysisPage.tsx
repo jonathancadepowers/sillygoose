@@ -29,11 +29,10 @@ type Props = {
 };
 
 // One chip per kind of extracted item, in page order.
-const COUNT_CHIPS: { section: ItemSection; one: string; many: string; color: string; tip: string }[] = [
-  { section: "tool", one: "tool", many: "tools", color: "blue", tip: "Software, services and AI models the video mentions. Jumps to the list." },
-  { section: "term", one: "term", many: "terms", color: "orange", tip: "Jargon the video uses, explained in plain words. Jumps to the list." },
-  { section: "argument", one: "take", many: "takes", color: "green", tip: "Arguments and opinions made in the video. Jumps to the list." },
-  { section: "tip", one: "tip", many: "tips", color: "grey", tip: "Practical advice the video gives. Jumps to the list." },
+const COUNT_CHIPS: { section: ItemSection; id: string; one: string; many: string; color: string; tip: string }[] = [
+  { section: "tool", id: "tools", one: "tool", many: "tools", color: "blue", tip: "Software, services and AI models the video mentions. Jumps to the list." },
+  { section: "term", id: "terms", one: "term", many: "terms", color: "orange", tip: "Jargon the video uses, explained in plain words. Jumps to the list." },
+  { section: "argument", id: "takes", one: "tip & take", many: "tips & takes", color: "green", tip: "Advice the video gives and opinions it argues. Jumps to the list." },
 ];
 
 // "27:14" or "1:02:05". Unlike a timestamp, a length has no leading "0:".
@@ -57,7 +56,7 @@ function siteOf(link: string): string | null {
 
 // The four sections of the page, in order. Tools and terms are things with a
 // name: a row has the name, its explanation, and a chip to its page.
-// Arguments and tips are sentences ("claims"): a row has the sentence and
+// Tips and takes are sentences ("claims"): a row has the sentence and
 // its explanation, and no link. Every row ends with the item's three tags,
 // once they have been chosen (src/analysis/tags.ts).
 export type SectionDef = {
@@ -134,7 +133,7 @@ const formatCount = (n: number): string => new Intl.NumberFormat("en", { notatio
 // far the work has got.
 
 export type PageData = Props;
-export type PartName = "chips" | "summary" | "timeline" | "tools" | "terms" | "takes" | "tips";
+export type PartName = "chips" | "summary" | "timeline" | "tools" | "terms" | "takes";
 
 // A short stamp of some content: different content, different stamp.
 const stamp = (text: string): string => {
@@ -166,13 +165,12 @@ export function partVersions(d: PageData): Record<PartName, string> {
         )
       : "gone";
   return {
-    chips: stamp([d.source.channelName, d.source.durationSeconds, viewsOf(d.source.metadata), complete, d.counts.tool, d.counts.term, d.counts.argument, d.counts.tip, d.costUsd?.toFixed(2)].join("|")),
+    chips: stamp([d.source.channelName, d.source.durationSeconds, viewsOf(d.source.metadata), complete, d.counts.tool, d.counts.term, d.counts.argument, d.costUsd?.toFixed(2)].join("|")),
     summary: stamp(`${d.progress.pieces.summary}|${d.analysis?.summary ?? ""}|${d.mentions.map((m) => m.link ?? "").join("|")}`),
     timeline: d.moments.length > 0 || d.progress.live ? stamp(`${d.source.durationSeconds}|${d.moments.map((m) => m.id).join("")}`) : "gone",
     tools: section("tool"),
     terms: section("term"),
     takes: section("argument"),
-    tips: section("tip"),
   };
 }
 
@@ -223,7 +221,7 @@ export const Chips: FC<PageData & { v: string }> = ({ source, analysis, counts, 
       {COUNT_CHIPS.filter((c) => complete || counts[c.section] > 0).map((c) => (
         <li class={`chip chip-${c.color}`} data-kind={c.section} style={`view-transition-name:chip-${c.section}`} data-tip={c.tip}>
           {/* Each count jumps to its section of the page. */}
-          <a class="chip-link" href={`#${c.many}`}>
+          <a class="chip-link" href={`#${c.id}`}>
             {counts[c.section]} {counts[c.section] === 1 ? c.one : c.many}
           </a>
         </li>
@@ -429,7 +427,7 @@ export const Pill: FC<{ progress: Progress }> = ({ progress }) => (
           </button>
         </div>
         <p class="pill-more" id="pill-more" hidden>
-          Silly Goose reads the video's transcript and pulls out its tools, terms, takes and tips. Each one appears on this page as soon as it is found, so you can start reading right away. Then links are added to the tools and terms. It all takes a minute or two, and there is no need to refresh.
+          Silly Goose reads the video's transcript and pulls out its tools, terms, and tips and takes. Each one appears on this page as soon as it is found, so you can start reading right away. Then links are added to the tools and terms. It all takes a minute or two, and there is no need to refresh.
         </p>
       </div>
     )}
@@ -690,16 +688,6 @@ const ArgumentsIcon: FC = () => (
   </svg>
 );
 
-// Tips: a light bulb.
-const TipsIcon: FC = () => (
-  <svg class="block-icon" viewBox="0 0 32 32" aria-hidden="true">
-    <g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M12 20.500a8.5 8.5 0 1 1 8 0v3h-8z" />
-      <line x1="13" y1="28.3" x2="19" y2="28.3" />
-    </g>
-  </svg>
-);
-
 // The small triangle on a Mention box: it plays the video from that moment.
 const PlayIcon: FC = () => (
   <svg class="side-play" viewBox="0 0 10 10" aria-hidden="true">
@@ -727,8 +715,7 @@ const DotsIcon: FC = () => (
 export const SECTIONS: SectionDef[] = [
   { section: "tool", id: "tools", color: "blue", title: "Tools", what: (n) => `The software, services and AI models mentioned in the ${n}.`, one: "tool", many: "tools", claims: false, Icon: ToolsIcon },
   { section: "term", id: "terms", color: "orange", title: "Terms", what: (n) => `The jargon used in the ${n}, explained in plain words.`, one: "term", many: "terms", claims: false, Icon: TermsIcon },
-  { section: "argument", id: "takes", color: "green", title: "Takes", what: (n) => `The arguments and opinions made in the ${n}.`, one: "take", many: "takes", claims: true, Icon: ArgumentsIcon },
-  { section: "tip", id: "tips", color: "grey", title: "Tips", what: (n) => `The practical advice given in the ${n}.`, one: "tip", many: "tips", claims: true, Icon: TipsIcon },
+  { section: "argument", id: "takes", color: "green", title: "Tips & Takes", what: (n) => `The advice given and the opinions argued in the ${n}.`, one: "tip & take", many: "tips & takes", claims: true, Icon: ArgumentsIcon },
 ];
 
 // Row icons follow the section icons: black line drawings, one stroke weight.

@@ -28,11 +28,7 @@ export const ToolItem = z.object(baseItem);
 export const TermItem = z.object(baseItem);
 export const ArgumentItem = z.object({
   ...baseItem,
-  name: z.string().describe("The claim, opinion, or prediction, stated in one short sentence."),
-});
-export const TipItem = z.object({
-  ...baseItem,
-  name: z.string().describe("The tip, trick, or piece of guidance, stated as a short imperative sentence."),
+  name: z.string().describe("The point, stated in one short sentence: a claim, opinion or prediction as the claim itself, a piece of advice as a short imperative."),
 });
 
 // A person, organization or product named in the summary, so the page can
@@ -60,10 +56,7 @@ export const Extraction = z.object({
     .describe("Technical jargon a novice would not know, defined as used in this video. Product names belong in tools, not here."),
   arguments: z
     .array(ArgumentItem)
-    .describe("Claims, opinions, and predictions someone could disagree with. Not neutral facts."),
-  tips: z
-    .array(TipItem)
-    .describe("Practical suggestions, tips, tricks, workflows, and guidance the video gives: things a viewer could go and do."),
+    .describe("The video's tips and takes, in one list: claims, opinions and predictions someone could disagree with, and practical advice a viewer could go and do. Not neutral facts. Each point once."),
 });
 
 export type Extraction = z.infer<typeof Extraction>;
@@ -83,6 +76,6 @@ export const SummaryPart = Extraction.pick({ summary: true, summary_mentions: tr
 export const summaryPartJsonSchema = toJsonSchema(SummaryPart);
 export const toolsPartJsonSchema = toJsonSchema(Extraction.pick({ tools: true }));
 export const termsPartJsonSchema = toJsonSchema(Extraction.pick({ terms: true }));
-export const claimsPartJsonSchema = toJsonSchema(Extraction.pick({ arguments: true, tips: true }));
-// The sweep for anything missed returns items of all four kinds.
-export const sweepPartJsonSchema = toJsonSchema(Extraction.pick({ tools: true, terms: true, arguments: true, tips: true }));
+export const claimsPartJsonSchema = toJsonSchema(Extraction.pick({ arguments: true }));
+// The sweep for anything missed returns items of all three kinds.
+export const sweepPartJsonSchema = toJsonSchema(Extraction.pick({ tools: true, terms: true, arguments: true }));

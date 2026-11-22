@@ -65,7 +65,7 @@ export type RunTimes = {
 export type RunRow = { id: string; section: ItemSection; position: number; foundAt: number | null; checkedAt: number | null };
 type Run = { marks: AnalysisMarks | null; completeAt: number | null; endAt: number | null; rows: RunRow[]; mentionAt: (number | null)[] };
 
-const SECTIONS: ItemSection[] = ["tool", "term", "argument", "tip"];
+const SECTIONS: ItemSection[] = ["tool", "term", "argument"];
 const clamp = (n: number, low: number, high: number): number => Math.min(Math.max(n, low), high);
 
 export function runTimes(run: Run): RunTimes {
@@ -110,7 +110,6 @@ function typicalTimes(run: Run): RunTimes {
     tool: { from: 6000, over: 14000 },
     term: { from: 7000, over: 12000 },
     argument: { from: 9000, over: 11000 },
-    tip: { from: 9500, over: 11000 },
   };
   const done = {} as Record<ItemSection, number>;
   for (const s of SECTIONS) {

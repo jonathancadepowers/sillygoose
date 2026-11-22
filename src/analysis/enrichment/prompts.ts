@@ -17,7 +17,6 @@ const KIND_LABEL: Record<EntityKind, string> = {
   term: "technical term",
   person: "person",
   argument: "opinion",
-  tip: "tip",
 };
 
 export function entityUserPrompt(opts: {

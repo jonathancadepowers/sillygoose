@@ -79,7 +79,7 @@ Rules:
 type Row = { id: string; section: string; name: string; novice: string };
 
 function taggingUserPrompt(opts: { videoTitle: string | null; vocabulary: { name: string; uses: number }[]; rows: Row[] }): string {
-  const kind: Record<string, string> = { tool: "tool", term: "term", argument: "opinion", tip: "tip" };
+  const kind: Record<string, string> = { tool: "tool", term: "term", argument: "tip or opinion" };
   return [
     opts.videoTitle ? `Video: ${opts.videoTitle}` : null,
     "",

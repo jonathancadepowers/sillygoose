@@ -16,7 +16,6 @@ import {
   sweepPartJsonSchema,
   termsPartJsonSchema,
   TermItem,
-  TipItem,
   ToolItem,
   toolsPartJsonSchema,
   type ExtractedItem,
@@ -35,8 +34,8 @@ export class PermanentFailure extends Error {}
 const TRANSCRIPT_LANG = "en";
 
 // Which section an item belongs to, by the key of the array the model put it in.
-const SECTION_OF: Record<string, ItemSection> = { tools: "tool", terms: "term", arguments: "argument", tips: "tip" };
-const ITEM_SCHEMA: Record<ItemSection, ZodType<ExtractedItem>> = { tool: ToolItem, term: TermItem, argument: ArgumentItem, tip: TipItem };
+const SECTION_OF: Record<string, ItemSection> = { tools: "tool", terms: "term", arguments: "argument" };
+const ITEM_SCHEMA: Record<ItemSection, ZodType<ExtractedItem>> = { tool: ToolItem, term: TermItem, argument: ArgumentItem };
 const NO_USAGE: LlmUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0, searchQueries: 0 };
 
 async function setStatus(analysisId: string, status: AnalysisStatus, extra: Partial<typeof analyses.$inferInsert> = {}) {
@@ -179,7 +178,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     }
 
     // Stage 2: extraction, in four calls at once.
-    const parts: AnalysisParts = { summary: "working", tool: "working", term: "working", argument: "working", tip: "working" };
+    const parts: AnalysisParts = { summary: "working", tool: "working", term: "working", argument: "working" };
     // Progress is written by this job alone, one write after another, so a
     // slow write can never overwrite a newer one.
     let writing: Promise<unknown> = Promise.resolve();
@@ -200,7 +199,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     const user = extractionUserPrompt({ title: source.title, channel: source.channelName, transcript: formatTranscript(transcript.segments) });
     let usage: LlmUsage = NO_USAGE;
     const duration = source.durationSeconds ?? Infinity;
-    const position: Record<ItemSection, number> = { tool: 0, term: 0, argument: 0, tip: 0 };
+    const position: Record<ItemSection, number> = { tool: 0, term: 0, argument: 0 };
     const known = new Set<string>(); // "section|name", so nothing is saved twice
     const saves: Promise<unknown>[] = [];
     // Save one item the moment the model has finished writing it.
@@ -306,7 +305,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
       summarize(),
       extract("tools", ["tool"], toolsPartJsonSchema, ONLY.tools),
       extract("terms", ["term"], termsPartJsonSchema, ONLY.terms),
-      extract("takes and tips", ["argument", "tip"], claimsPartJsonSchema, ONLY.claims),
+      extract("tips and takes", ["argument"], claimsPartJsonSchema, ONLY.claims),
     ]);
     await Promise.all(saves);
     if (!gotTools && !gotTerms && !gotClaims) throw new Error("The analysis model did not answer. Retrying.");

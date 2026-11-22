@@ -28,8 +28,7 @@ export type PromptFocus = { section: ItemSection; name: string; seconds: number;
 // What someone wants from a conversation depends on the kind of insight:
 //   a tool  -> "is this worth my time, and how would I use it?"
 //   a term  -> "help me actually understand this"
-//   a take  -> "is this right? help me think it through"
-//   a tip   -> "help me do this in my own situation"
+//   a tip or take -> "is this right, and how would I use it?"
 // So each kind has its own opening line, its own rules for the assistant,
 // and its own first move. Every first move gives something useful at once,
 // then asks the one question that lets the assistant fit the rest to the
@@ -67,37 +66,23 @@ const FOCUS: Record<ItemSection, { noun: string; open: (name: string) => string;
       "4. Offer three ways to go on: a worked example, a deeper explanation of how it works, or a few quick questions to test whether I have understood it.",
     ],
   },
+  // A tip or a take: weigh it first, then put it to use.
   argument: {
-    noun: "take",
-    open: (name) => `I want to think through one opinion argued in a YouTube video: "${name}" Help me decide what I make of it.`,
+    noun: "point",
+    open: (name) => `I want to think through one point made in a YouTube video: "${name}" Help me decide what I make of it and, where it is advice, how to use it.`,
     rules: [
-      "First get the claim right: quote or closely paraphrase what the speaker actually says, and say who says it. Do not argue with a stronger or weaker version than they made.",
-      "Say whether it is a fact, a prediction or a judgement, and what reasons or evidence the video gives for it. If it gives none, say so.",
-      "Give the strongest case for it and the strongest case against it, each as its best defender would put it.",
+      "First get the point right: quote or closely paraphrase what the speaker actually says, and say who says it. Do not argue with a stronger or weaker version than they made.",
+      "Say what kind of point it is (a fact, a prediction, a judgement, or a piece of advice) and what reasons or evidence the video gives for it. If it gives none, say so.",
+      "Give the strongest case for it and the strongest case against it, each as its best defender would put it. For advice, that means why it works and when it does not apply or could backfire.",
       "Do not simply agree with the speaker, or with me. Tell me where you land, how sure you are, and what evidence would change your mind.",
-      "If the claim depends on recent events, say that your knowledge may be out of date.",
+      "Where it is advice, stay practical: say what it needs before it works (tools, access, skills, cost). Where the video skips a step, fill the gap from your own knowledge and mark it as yours.",
+      "If the point depends on recent events, say that your knowledge may be out of date.",
     ],
     start: [
-      "1. State the claim exactly as the video makes it, with its timestamp, and the reasons the speaker gives.",
+      "1. State the point exactly as the video makes it, with its timestamp, and the reasons the speaker gives.",
       "2. Give the strongest case for and the strongest case against, in a few sentences each.",
       "3. Say where you land and how confident you are.",
-      "4. Ask me what I think, or which side I want pushed harder.",
-    ],
-  },
-  tip: {
-    noun: "tip",
-    open: (name) => `I want to put one piece of advice from a YouTube video to use: "${name}" Help me apply it to my own situation.`,
-    rules: [
-      "Stay practical. I want to be able to act on this today.",
-      "Start from what the video actually says to do. Where it skips a step, fill the gap from your own knowledge and mark it as yours.",
-      "Say what the tip needs before it works (tools, access, skills, cost) and when it does not apply or could backfire.",
-      "Fit it to my situation. If you do not know my situation yet, ask before giving detailed steps.",
-    ],
-    start: [
-      "1. Restate the tip as short, concrete steps, as the video gives them, with timestamps.",
-      "2. Say in a sentence or two why it works, and when it does not apply.",
-      "3. Ask me what I am working on and what tools I use, so you can fit it to me.",
-      "4. Offer to turn it into a checklist for my case, starting with the one thing I can do first.",
+      "4. Ask me what I think, or, if it is advice, what I am working on so you can fit it to my case.",
     ],
   },
 };
@@ -118,7 +103,7 @@ export function chatPrompt(v: {
   const names = (label: string, rows: PromptItem[]) => (rows.length ? `${label} (${rows.length}): ${rows.map((r) => r.name).join(", ")}` : null);
   const lines = (label: string, rows: PromptItem[]) => (rows.length ? `${label} (${rows.length}):\n${rows.map((r) => `- [${hms(r.seconds)}] ${r.name}`).join("\n")}` : null);
   const published = v.published && !Number.isNaN(Date.parse(v.published)) ? new Date(v.published).toLocaleDateString("en", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }) : null;
-  const covers = [names("Tools", of("tool")), names("Terms", of("term")), lines("Takes", of("argument")), lines("Tips", of("tip"))].filter((part) => part !== null);
+  const covers = [names("Tools", of("tool")), names("Terms", of("term")), lines("Tips and takes", of("argument"))].filter((part) => part !== null);
 
   const focus = v.focus ? FOCUS[v.focus.section] : null;
   const head = v.focus && focus
@@ -187,7 +172,7 @@ export function chatPrompt(v: {
     // The whole video: every insight with its line of explanation, if they
     // fit, and their names alone if not.
     const told = (label: string, rows: PromptItem[]) => (rows.length ? `${label} (${rows.length}):\n${rows.map((r) => `- [${hms(r.seconds)}] ${r.name}${r.novice ? `: ${r.novice}` : ""}`).join("\n")}` : null);
-    const full = [told("Tools", of("tool")), told("Terms", of("term")), told("Takes", of("argument")), told("Tips", of("tip"))].filter((part) => part !== null);
+    const full = [told("Tools", of("tool")), told("Terms", of("term")), told("Tips and takes", of("argument"))].filter((part) => part !== null);
     const rich = join([...top, full.length ? `WHAT IT COVERS\n${full.join("\n")}` : null]);
     return rich.length <= SHORT_MOST ? rich : join([...top, what]).slice(0, SHORT_MOST);
   }

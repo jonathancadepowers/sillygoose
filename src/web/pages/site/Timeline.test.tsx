@@ -16,7 +16,7 @@ const moments: Moment[] = [
   { id: "m-tool-b", section: "tool", name: "Midjourney", seconds: 54 },
   { id: "m-term", section: "term", name: "Softmax", seconds: 1332 },
   { id: "m-arg", section: "argument", name: "Sampling one token at a time should not be enough for coherent long-form writing.", seconds: 112 },
-  { id: "m-tip", section: "tip", name: 'Pin <script>alert("x")</script> & co', seconds: 365 },
+  { id: "m-tip", section: "argument", name: 'Pin <script>alert("x")</script> & co', seconds: 365 },
 ];
 
 const render = async (props: Parameters<typeof Timeline>[0]) => String(await (<Timeline {...props} />).toString());
@@ -26,7 +26,7 @@ test("one link per item, in time order, carrying what the browser reads back", a
   const html = await render({ source, moments });
   const times = all(html, /<li class="rp-item[^"]*" data-kind="[a-z]+" data-t="([0-9.]+)"/g).map(Number);
   assert.deepEqual(times, [54, 54, 112, 365, 1332]);
-  assert.deepEqual(all(html, /<li class="rp-item[^"]*" data-kind="([a-z]+)"/g), ["tool", "tool", "argument", "tip", "term"]);
+  assert.deepEqual(all(html, /<li class="rp-item[^"]*" data-kind="([a-z]+)"/g), ["tool", "tool", "argument", "argument", "term"]);
   assert.equal(all(html, /(<a class="rp-ring")/g).length, moments.length);
 
   // The browser rebuilds the layout from data-duration and each data-t.
@@ -47,7 +47,7 @@ test("each ring jumps to its own entry on the page and names itself usefully", a
   assert.ok(!html.includes('target="_blank"'), "a ring stays on the page");
   const labels = all(html, /<a class="rp-ring" href="[^"]+" aria-label="([^"]+)" aria-describedby=/g);
   assert.equal(labels[0], "Tool at 0:54: DALL-E");
-  assert.equal(labels[2], "Argument at 1:52: Sampling one token at a time should not be enough for coherent long-form writing.");
+  assert.equal(labels[2], "Tip or take at 1:52: Sampling one token at a time should not be enough for coherent long-form writing.");
   assert.ok(labels.every((l) => !/\. at \d/.test(l)), "no sentence's full stop is left stranded before the time");
 
   // What a ring does is said once, through a shared hidden description.

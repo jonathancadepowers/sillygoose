@@ -25,8 +25,8 @@ import { entityKey } from "./names.js";
 type Entity = typeof entities.$inferSelect;
 
 // A tool in one video is a term in the next, so the two are compared
-// together. Takes are compared only with takes, tips only with tips.
-const GROUPS: EntityKind[][] = [["tool", "term"], ["argument"], ["tip"]];
+// together. Tips and takes are compared only with each other.
+const GROUPS: EntityKind[][] = [["tool", "term"], ["argument"]];
 // Closeness runs from 0 to 1, and with this embedding model unrelated names
 // already score about 0.8. Measured on the first 190 tools and terms, 0.9
 // let through under 1 pair in 100, and every true pair seen was above 0.93.
@@ -89,13 +89,11 @@ For a tool or term, "the same" means one product, company, model, technique or c
 - Same: different spelling, an abbreviation and its long form, the name with and without its maker ("ChatGPT" and "OpenAI's ChatGPT"), singular and plural.
 - Not the same: a company and one of its products ("Google" and "Gemini"), two versions or tiers of a product ("GPT-4" and "GPT-5"), a general idea and one kind of it ("neural network" and "transformer"), things that are merely related or compete.
 
-For an opinion, "the same" means the same claim: someone who agrees with one must agree with the other. The same subject with a different point, or a broader or narrower claim, is not the same.
-
-For a tip, "the same" means the same advice: following one is following the other. Two tips about the same tool that advise different things are not the same.
+A point is an opinion, a prediction or a piece of advice. For a point, "the same" means the same claim or the same advice: someone who agrees with one must agree with the other, and following one is following the other. An opinion and a piece of advice that come to the same thing ("X is the best way to do Y" and "Use X to do Y") are the same. The same subject with a different point, a broader or narrower claim, or different advice about the same tool, is not the same.
 
 Return only JSON matching the schema, with one entry for every numbered new item.`;
 
-const LABEL: Record<EntityKind, string> = { tool: "tool", term: "term", person: "person", argument: "opinion", tip: "tip" };
+const LABEL: Record<EntityKind, string> = { tool: "tool", term: "term", person: "person", argument: "point" };
 const line = (e: { kind: EntityKind; name: string; about: string | null }): string => `[${LABEL[e.kind]}] ${e.name}${e.about ? `: ${e.about}` : ""}`;
 
 export type IdentityResult = { usage: LlmUsage; attached: number; compared: number; asked: number; merged: number };

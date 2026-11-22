@@ -90,7 +90,7 @@ analysesApi.get("/api/analyses/:id", async (c) => {
     : undefined;
   let counts: Record<ItemSection, number> | null = null;
   if (row.status === "complete") {
-    counts = { tool: 0, term: 0, argument: 0, tip: 0 };
+    counts = { tool: 0, term: 0, argument: 0 };
     const tallies = await db
       .select({ section: analysisItems.section, n: count() })
       .from(analysisItems)
@@ -285,7 +285,7 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
         error: failed ? failure!.error : null,
         summary: summarised ? analysis.summary : null,
         summaryMentions: summarised ? analysis.summaryMentions : [],
-        parts: extracting ? { summary: part("summary"), tool: part("tool"), term: part("term"), argument: part("argument"), tip: part("tip"), ...(complete ? { sweep: at >= times.sweep ? ("done" as const) : ("working" as const) } : {}) } : {},
+        parts: extracting ? { summary: part("summary"), tool: part("tool"), term: part("term"), argument: part("argument"), ...(complete ? { sweep: at >= times.sweep ? ("done" as const) : ("working" as const) } : {}) } : {},
         enrichmentStatus: extracting ? "running" : "pending",
         enrichmentUsage: {},
         checkDone: lookups.filter((t) => t <= at).length,
@@ -295,7 +295,7 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
     }
   }
 
-  const counts: Record<ItemSection, number> = { tool: 0, term: 0, argument: 0, tip: 0 };
+  const counts: Record<ItemSection, number> = { tool: 0, term: 0, argument: 0 };
   for (const r of rows) counts[r.section]++;
   const progress = progressOf(analysis, counts, !!source.title, now);
   // A playback run faster than life has less real time left to go.
@@ -391,7 +391,7 @@ export async function loadLibrary(limit = 300): Promise<LibraryRow[]> {
     .groupBy(analysisItems.analysisId, analysisItems.section);
   const countsOf = new Map<string, Record<ItemSection, number>>();
   for (const t of tallies) {
-    const c = countsOf.get(t.analysisId) ?? { tool: 0, term: 0, argument: 0, tip: 0 };
+    const c = countsOf.get(t.analysisId) ?? { tool: 0, term: 0, argument: 0 };
     c[t.section] = Number(t.n);
     countsOf.set(t.analysisId, c);
   }
@@ -402,6 +402,6 @@ export async function loadLibrary(limit = 300): Promise<LibraryRow[]> {
     durationSeconds: r.durationSeconds,
     analysedAt: r.analysedAt,
     complete: r.status === "complete",
-    counts: countsOf.get(r.analysisId) ?? { tool: 0, term: 0, argument: 0, tip: 0 },
+    counts: countsOf.get(r.analysisId) ?? { tool: 0, term: 0, argument: 0 },
   }));
 }
