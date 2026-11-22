@@ -10,7 +10,13 @@ import { loadPublicAnalysis } from "./routes/analyses.js";
 // reader sees, and can edit, when the prompt opens on the page; the
 // transcript, by far the longest part, comes last.
 
-type PromptItem = { section: ItemSection; name: string; seconds: number };
+type PromptItem = { section: ItemSection; name: string; seconds: number; novice?: string };
+
+// A link that opens an assistant with the prompt filled in carries only so
+// much (Claude's cut at about 14,000 characters, counted after encoding), and
+// a whole transcript is far longer. The short form fits: it leaves the
+// transcript out, or for one insight keeps the stretch around its moment.
+export const SHORT_MOST = 7000;
 
 // One insight to talk about, in place of the video as a whole ("Ask My AI"
 // on its row). The prompt then opens on that insight: what it is, where it
@@ -106,6 +112,7 @@ export function chatPrompt(v: {
   items: PromptItem[];
   segments: TranscriptSegment[];
   focus?: PromptFocus | null;
+  short?: boolean;
 }): string {
   const of = (section: ItemSection) => v.items.filter((i) => i.section === section);
   const names = (label: string, rows: PromptItem[]) => (rows.length ? `${label} (${rows.length}): ${rows.map((r) => r.name).join(", ")}` : null);
@@ -125,11 +132,15 @@ export function chatPrompt(v: {
         v.focus.context ? `Why it came up: ${v.focus.context}` : null,
         "(The two lines above are a summary written from the video, not the speaker's words.)",
         "",
-        "Below that are the video's details, a short summary, the main things it covers, and its full transcript with timestamps. Read the transcript around the moment above first, then look for other places this comes up.",
+        v.short
+          ? "Below that are the video's details, a short summary, the main things it covers, and the part of its transcript around that moment, with timestamps."
+          : "Below that are the video's details, a short summary, the main things it covers, and its full transcript with timestamps. Read the transcript around the moment above first, then look for other places this comes up.",
         "",
         "How to help:",
         ...focus.rules.map((rule) => `- ${rule}`),
-        "- Treat the transcript as the source of truth for what the video says. The summaries are only a guide to it.",
+        v.short
+          ? "- You have only part of the transcript. Treat it as the source of truth for what it covers. If a question needs the rest, say so: I can paste the full transcript."
+          : "- Treat the transcript as the source of truth for what the video says. The summaries are only a guide to it.",
         "- When you refer to something in the video, give its timestamp, like [0:12:34].",
         `- Stay on this ${focus.noun} and use the rest of the video as its setting, unless I take us elsewhere.`,
         "- Keep answers short. I will ask for more where I want it.",
@@ -139,10 +150,14 @@ export function chatPrompt(v: {
         "",
       ]
     : [
-        "I want to discuss a YouTube video with you. Below are its details, a short summary, the main things it covers, and its full transcript with timestamps.",
+        v.short
+          ? "I want to discuss a YouTube video with you. Below are its details, a short summary, and the main things it covers, with timestamps."
+          : "I want to discuss a YouTube video with you. Below are its details, a short summary, the main things it covers, and its full transcript with timestamps.",
         "",
         "How to help:",
-        "- Treat the transcript as the source of truth for what the video says. The summary and the lists are only a guide to it.",
+        v.short
+          ? "- You do not have the transcript, only notes written from it. Do not invent what a speaker said. If a question needs the exact words, say so: I can paste the full transcript."
+          : "- Treat the transcript as the source of truth for what the video says. The summary and the lists are only a guide to it.",
         "- When you refer to something in the video, give its timestamp, like [0:12:34].",
         "- If I ask about something the video does not cover, say so, then answer from your own knowledge and make clear which is which.",
         "- Explain jargon in plain words unless I ask for more depth.",
@@ -152,7 +167,7 @@ export function chatPrompt(v: {
         "",
       ];
 
-  return [
+  const top = [
     ...head,
     "VIDEO",
     v.title ? `Title: ${v.title}` : null,
@@ -162,21 +177,40 @@ export function chatPrompt(v: {
     `Link: ${v.url}`,
     "",
     v.summary ? `SUMMARY\n${v.summary}\n` : null,
-    covers.length ? `WHAT IT COVERS\n${covers.join("\n")}\n` : null,
-    "TRANSCRIPT",
-    "Each line starts with the time it begins, as [h:mm:ss]. The words come from automatic captions, so names may be misspelled.",
-    "",
-    formatTranscript(v.segments),
-  ]
-    .filter((line) => line !== null)
-    .join("\n");
+  ].filter((line) => line !== null);
+  const what = covers.length ? `WHAT IT COVERS\n${covers.join("\n")}\n` : null;
+  const captions = "Each line starts with the time it begins, as [h:mm:ss]. The words come from automatic captions, so names may be misspelled.";
+  if (!v.short) return [...top, what, "TRANSCRIPT", captions, "", formatTranscript(v.segments)].filter((line) => line !== null).join("\n");
+
+  const join = (parts: (string | null)[]) => parts.filter((line) => line !== null).join("\n");
+  if (!v.focus) {
+    // The whole video: every insight with its line of explanation, if they
+    // fit, and their names alone if not.
+    const told = (label: string, rows: PromptItem[]) => (rows.length ? `${label} (${rows.length}):\n${rows.map((r) => `- [${hms(r.seconds)}] ${r.name}${r.novice ? `: ${r.novice}` : ""}`).join("\n")}` : null);
+    const full = [told("Tools", of("tool")), told("Terms", of("term")), told("Takes", of("argument")), told("Tips", of("tip"))].filter((part) => part !== null);
+    const rich = join([...top, full.length ? `WHAT IT COVERS\n${full.join("\n")}` : null]);
+    return rich.length <= SHORT_MOST ? rich : join([...top, what]).slice(0, SHORT_MOST);
+  }
+  // One insight: the transcript from a little before its moment, for as far
+  // as the room left allows.
+  const base = join([...top, what, "TRANSCRIPT (PART)", captions, ""]);
+  const from = v.focus.seconds - 40;
+  const near = v.segments.filter((s) => s.start >= from);
+  const room = SHORT_MOST - base.length - 1;
+  let part = "";
+  for (let n = 1; n <= near.length; n += 4) {
+    const next = formatTranscript(near.slice(0, n));
+    if (next.length > room) break;
+    part = next;
+  }
+  return part ? `${base}\n${part}` : join([...top, what]).slice(0, SHORT_MOST);
 }
 
 // The prompt for the analysis shown at /a/:publicId. Null when there is no
 // finished analysis there, or no transcript to give.
 // With `itemId`, the prompt is about that one insight (null if it is not on
 // this page).
-export async function loadChatPrompt(publicId: string, itemId: string | null = null): Promise<string | null> {
+export async function loadChatPrompt(publicId: string, itemId: string | null = null, short = false): Promise<string | null> {
   const data = await loadPublicAnalysis(publicId);
   if (!data || data.analysis?.status !== "complete") return null;
   const transcript = await db.query.transcripts.findFirst({ where: eq(transcripts.sourceId, data.source.id) });
@@ -194,5 +228,6 @@ export async function loadChatPrompt(publicId: string, itemId: string | null = n
     items: data.moments,
     segments: transcript.segments,
     focus,
+    short,
   });
 }

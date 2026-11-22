@@ -35,7 +35,7 @@ const claudeWhere = (): ClaudeWhere | "" => {
   const v = readSetting("claude-open");
   return v === "app" || v === "browser" ? v : "";
 };
-const CLAUDE_FILLS = 13_000; // characters a Claude link carries whole
+const CLAUDE_FILLS = 13_000; // characters a Claude link carries whole, once encoded
 const onPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 
 
@@ -528,6 +528,7 @@ if (promptBox && promptText && promptCopy) {
   const title = promptBox.querySelector<HTMLElement>(".prompt-title");
   const wholeTitle = title?.textContent ?? "";
   const kept = new Map<string, string>();
+  const shorts = new Map<string, string>(); // each prompt's link-sized form
   let showing = "";
   const show = async (src: string, heading: string) => {
     if (showing) kept.set(showing, promptText.value);
@@ -549,6 +550,14 @@ if (promptBox && promptText && promptCopy) {
       if (!res.ok) throw new Error(String(res.status));
       const text = await res.text();
       kept.set(src, text);
+      // Too long for a link: the short form is fetched now, so that "Open in
+      // Claude" has it the moment it is pressed.
+      if (encodeURIComponent(text).length > CLAUDE_FILLS) {
+        void fetch(`${src}${src.includes("?") ? "&" : "?"}fit=link`)
+          .then((r) => (r.ok ? r.text() : ""))
+          .then((short) => short && shorts.set(src, short))
+          .catch(() => {});
+      }
       if (showing !== src) return; // another prompt was opened meanwhile
       promptText.value = text;
       promptText.scrollTop = 0;
@@ -614,8 +623,12 @@ if (promptBox && promptText && promptCopy) {
         promptText.select();
         copied = document.execCommand("copy");
       }
-      const q = encodeURIComponent(text);
-      const fits = text.length <= CLAUDE_FILLS;
+      // The link carries the prompt whole if it fits, and its short form if
+      // not; the whole prompt is on the clipboard either way.
+      const whole = encodeURIComponent(text);
+      const short = encodeURIComponent(shorts.get(showing) ?? "");
+      const q = whole.length <= CLAUDE_FILLS ? whole : short.length <= CLAUDE_FILLS ? short : "";
+      const fits = q !== "";
       const base = where === "app" ? "claude://claude.ai/new" : "https://claude.ai/new";
       const url = fits ? `${base}?q=${q}` : base;
       if (where === "app") location.href = url;
