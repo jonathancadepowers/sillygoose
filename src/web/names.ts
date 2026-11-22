@@ -130,13 +130,6 @@ export async function removeNickname(nickId: string): Promise<string | null> {
   return nick.sameAs;
 }
 
-// The nickname becomes the name shown; the name shown becomes a nickname.
-export async function showNickname(nickId: string): Promise<string | null> {
-  if (!UUID.test(nickId)) return null;
-  const nick = await db.query.entities.findFirst({ where: eq(entities.id, nickId), columns: { id: true, name: true, sameAs: true } });
-  return nick?.sameAs ? renameThing(nick.sameAs, nick.name) : null;
-}
-
 // A thing the site has not met yet, so its names can be set before a video mentions it.
 export async function createThing(kind: EntityKind, name: string): Promise<string | null> {
   const clean = tidy(name);

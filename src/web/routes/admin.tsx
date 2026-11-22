@@ -5,7 +5,7 @@ import { ADMIN_SECTIONS, AdminPage } from "../pages/site/AdminPage.js";
 import { NotFoundPage } from "../pages/site/AnalysisPage.js";
 import { viewerFrom } from "./auth.js";
 import { loadLibrary, rerunAnalysis } from "./analyses.js";
-import { addNickname, createThing, deleteThing, listThings, loadThing, removeNickname, renameThing, showNickname } from "../names.js";
+import { addNickname, createThing, deleteThing, listThings, removeNickname, renameThing } from "../names.js";
 
 // The site's settings, for administrators only. To anyone else, signed in or
 // not, these addresses do not exist.
@@ -42,7 +42,7 @@ adminRoutes.get("/admin/:section", async (c) => {
   if (!viewer || !section) return missing(c);
   c.header("Cache-Control", "private, no-store");
   const q = (c.req.query("q") ?? "").trim();
-  return c.html(<AdminPage viewer={viewer} section={section.id} note={c.req.query("note") ?? null} hidden={{ defaults: await loadDefaults(), q, found: q ? await findThings(q) : [] }} videos={section.id === "rerun" ? await loadLibrary() : []} names={section.id === "names" ? { q, things: c.req.query("id") ? [] : await listThings(q), thing: c.req.query("id") ? await loadThing(c.req.query("id")!) : null, picked: !!c.req.query("id") } : null} />);
+  return c.html(<AdminPage viewer={viewer} section={section.id} note={c.req.query("note") ?? null} hidden={{ defaults: await loadDefaults(), q, found: q ? await findThings(q) : [] }} videos={section.id === "rerun" ? await loadLibrary() : []} names={section.id === "names" ? { q, things: await listThings(q) } : null} />);
 });
 
 adminRoutes.post("/admin/hidden/:action", async (c) => {
@@ -86,21 +86,25 @@ adminRoutes.post("/admin/names/:action", async (c) => {
   const form = await c.req.parseBody();
   const id = String(form.id ?? "");
   const name = String(form.name ?? "");
-  // Back to the thing that was changed, under whatever id it has now.
-  const thing = (to: string | null, done: string, failed = "That could not be done.") => c.redirect(to ? `/admin/names?id=${to}&note=${encodeURIComponent(done)}` : `/admin/names?note=${encodeURIComponent(failed)}`, 303);
+  const q = String(form.q ?? "").trim();
+  const list = `/admin/names${q ? `?q=${encodeURIComponent(q)}` : ""}`;
+  // Back to the row that was changed (under whatever id it has now). The change itself is the answer.
+  const row = (to: string | null) => c.redirect(to ? `${list}#t-${to}` : `${list}${q ? "&" : "?"}note=${encodeURIComponent("That could not be done.")}`, 303);
   switch (c.req.param("action")) {
     case "rename":
-      return thing(await renameThing(id, name), "Name changed. Every analysis shows it now.");
+      return row(await renameThing(id, name));
     case "nick-add":
-      return thing((await addNickname(id, name)) ? id : null, "Nickname added.");
+      return row((await addNickname(id, name)) ? id : null);
     case "nick-remove":
-      return thing(await removeNickname(id), "Nickname removed. It is a thing of its own again.");
-    case "nick-show":
-      return thing(await showNickname(id), "Name changed. Every analysis shows it now.");
-    case "create":
-      return thing(await createThing(form.kind === "term" ? "term" : "tool", name), "Added.");
+      return row(await removeNickname(id));
+    case "create": {
+      // Shown by searching for it, as it will have no mentions yet.
+      const made = await createThing(form.kind === "term" ? "term" : "tool", name);
+      return c.redirect(made ? `/admin/names?q=${encodeURIComponent(name.trim())}#t-${made}` : list, 303);
+    }
     case "delete":
-      return backTo(c, "names", (await deleteThing(id)) ? "Deleted." : "No such thing.");
+      await deleteThing(id);
+      return c.redirect(list, 303);
     default:
       return missing(c);
   }

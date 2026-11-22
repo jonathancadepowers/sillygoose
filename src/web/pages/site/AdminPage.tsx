@@ -31,8 +31,7 @@ const KIND: Record<EntityKind, { word: string; color: string }> = {
 };
 
 type HiddenData = { defaults: Defaults; q: string; found: FoundThing[] };
-// `picked`: one thing was asked for (it may not exist); otherwise the list.
-type NamesData = { q: string; things: Thing[]; thing: Thing | null; picked: boolean };
+type NamesData = { q: string; things: Thing[] };
 
 export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: string | null; hidden: HiddenData; videos: LibraryRow[]; names: NamesData | null }> = ({ viewer, section, note, hidden, videos, names }) => {
   const open = ADMIN_SECTIONS.find((s) => s.id === section)!;
@@ -217,108 +216,69 @@ const RerunSection: FC<{ videos: LibraryRow[] }> = ({ videos }) => (
   </Setting>
 );
 
-// What each tool and term is called. The list, with a search; or, once one
-// is picked, that thing: the name every analysis shows it by, and the other
-// names that mean it.
-const NamesSection: FC<NamesData> = ({ q, things, thing, picked }) => {
-  if (picked && !thing) return <p class="adm-empty">No such thing.</p>;
-  if (thing) {
-    return (
-      <>
-        <p class="adm-back">
-          <a class="adm-link" href="/admin/names">
-            All names
-          </a>
-        </p>
-        <Setting title="Name shown">
-          <form method="post" action="/admin/names/rename" class="adm-find">
-            <input type="hidden" name="id" value={thing.id} />
-            <input type="text" name="name" value={thing.name} aria-label="Name shown" autocomplete="off" spellcheck={false} required maxlength={120} />
-            <button type="submit" class="adm-btn">
-              Save
-            </button>
-          </form>
-        </Setting>
-        <Setting title={`Nicknames (${thing.nicknames.length})`}>
-          <form method="post" action="/admin/names/nick-add" class="adm-find">
-            <input type="hidden" name="id" value={thing.id} />
-            <input type="text" name="name" placeholder="Add a nickname" aria-label="Add a nickname" autocomplete="off" spellcheck={false} required maxlength={120} />
-            <button type="submit" class="adm-btn">
-              Add
-            </button>
-          </form>
-          {thing.nicknames.length > 0 && (
-            <div class="nb-panel adm-panel adm-panel-under">
-              <table class="note-table adm-table">
-                <tbody>
-                  {thing.nicknames.map((n) => (
-                    <tr>
-                      <td class="note-name">{n.name}</td>
-                      <td class="adm-col-acts adm-col-wide">
-                        <Do section="names" action="nick-show" id={n.id} label="Show this name" />
-                        <Do section="names" action="nick-remove" id={n.id} label="Remove" quiet />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Setting>
-        <Setting title="Delete">
-          <Do section="names" action="delete" id={thing.id} label={`Delete ${thing.name}`} confirm={`Delete "${thing.name}" and its nicknames?`} />
-        </Setting>
-      </>
-    );
-  }
+// What each tool and term is called: one list, edited in place. A row is a
+// thing. Its name is a box (type the right name, press Enter: the old one
+// becomes a nickname); beside it are its nicknames, each with an x that takes
+// it off, and a box that adds one. Every control is a small form that comes
+// back to the same row.
+const NamesSection: FC<NamesData> = ({ q, things }) => {
   const exact = things.some((t) => t.name.toLowerCase() === q.toLowerCase() || t.nicknames.some((n) => n.name.toLowerCase() === q.toLowerCase()));
   return (
-    <Setting title={q ? `Found (${things.length})` : "Most mentioned"}>
+    <section class="adm-set">
       <form method="get" action="/admin/names" class="adm-find">
         <input type="search" name="q" value={q} placeholder="Search" aria-label="Find a tool or term" autocomplete="off" spellcheck={false} />
         <button type="submit" class="adm-btn">
           Find
         </button>
       </form>
-      {(things.length > 0 || (q && !exact)) && (
-        <div class="nb-panel adm-panel adm-panel-under">
-          <table class="note-table adm-table">
-            <thead>
-              <tr>
-                <th scope="col">Name shown</th>
-                <th scope="col" class="note-col-kind">Kind</th>
-                <th scope="col" class="adm-col-n">Mentions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {things.map((t) => (
-                <tr>
-                  <td class="note-name">
-                    <a class="adm-link" href={`/admin/names?id=${t.id}`}>
-                      {t.name}
-                    </a>
-                    {t.nicknames.length > 0 && <span class="note-aka">Also: {t.nicknames.map((n) => n.name).join(" · ")}</span>}
-                  </td>
-                  <td class="note-col-kind">
-                    <span class={`chip chip-${KIND[t.kind].color}`}>{KIND[t.kind].word}</span>
-                  </td>
-                  <td class="adm-col-n">{t.mentions}</td>
-                </tr>
-              ))}
-              {q && !exact && (
-                <tr>
-                  <td class="note-name">{q}</td>
-                  <td class="adm-col-acts adm-col-wide" colspan={2}>
-                    <Do section="names" action="create" label="Add as tool" fields={{ name: q, kind: "tool" }} />
-                    <Do section="names" action="create" label="Add as term" fields={{ name: q, kind: "term" }} />
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+      {q && !exact && (
+        <p class="nm-new">
+          <span class="nm-new-name">{q}</span>
+          <Do section="names" action="create" label="Add as tool" fields={{ name: q, kind: "tool", q }} />
+          <Do section="names" action="create" label="Add as term" fields={{ name: q, kind: "term", q }} />
+        </p>
+      )}
+      {things.length > 0 && (
+        <div class="nb-panel adm-panel adm-panel-under nm">
+          <div class="nm-head">
+            <span>Name shown</span>
+            <span>Also called</span>
+            <span class="nm-n">Mentions</span>
+            <span></span>
+          </div>
+          {things.map((t) => (
+            <div class="nm-row" id={`t-${t.id}`}>
+              <form method="post" action="/admin/names/rename" class="nm-name">
+                <input type="hidden" name="id" value={t.id} />
+                <input type="hidden" name="q" value={q} />
+                <input type="text" name="name" value={t.name} aria-label={`Name shown for ${t.name}`} autocomplete="off" spellcheck={false} required maxlength={120} />
+              </form>
+              <div class="nm-also">
+                {t.nicknames.map((n) => (
+                  <form method="post" action="/admin/names/nick-remove" class="nm-nick">
+                    <input type="hidden" name="id" value={n.id} />
+                    <input type="hidden" name="q" value={q} />
+                    <span>{n.name}</span>
+                    <button type="submit" aria-label={`Remove the nickname ${n.name}`}>
+                      <svg viewBox="0 0 10 10" aria-hidden="true">
+                        <path d="M2 2l6 6M8 2l-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                      </svg>
+                    </button>
+                  </form>
+                ))}
+                <form method="post" action="/admin/names/nick-add" class="nm-add">
+                  <input type="hidden" name="id" value={t.id} />
+                  <input type="hidden" name="q" value={q} />
+                  <input type="text" name="name" placeholder="Add" aria-label={`Add a nickname for ${t.name}`} autocomplete="off" spellcheck={false} required maxlength={120} />
+                </form>
+              </div>
+              <span class="nm-n">{t.mentions}</span>
+              <Do section="names" action="delete" id={t.id} label="Delete" quiet fields={{ q }} confirm={`Delete "${t.name}" and its nicknames?`} />
+            </div>
+          ))}
         </div>
       )}
-    </Setting>
+    </section>
   );
 };
 
