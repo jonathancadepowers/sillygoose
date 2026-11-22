@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto";
-import { and, count, eq, gt } from "drizzle-orm";
+import { and, count, eq, gt, isNotNull } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { analyses } from "../db/schema.js";
 import { config } from "../config.js";
@@ -53,7 +53,9 @@ export function refusalFor(started: { byVisitor: number; bySite: number }, limit
 // Checks both limits against what has been started in the last day.
 export async function refusalToStart(requester: string | null): Promise<string | null> {
   const since = new Date(Date.now() - DAY_MS);
-  const [site] = await db.select({ n: count() }).from(analyses).where(gt(analyses.createdAt, since));
+  // The site-wide count is of what visitors started. What the site starts itself (a rerun, a
+  // followed channel's new video) carries no requester and is not theirs to be refused for.
+  const [site] = await db.select({ n: count() }).from(analyses).where(and(gt(analyses.createdAt, since), isNotNull(analyses.requester)));
   const [mine] = requester
     ? await db
         .select({ n: count() })

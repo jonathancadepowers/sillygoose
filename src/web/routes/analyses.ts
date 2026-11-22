@@ -133,7 +133,8 @@ analysesApi.post("/analyses/:id/enrich", async (c) => {
 // refused request.
 export async function findOrCreateAnalysis(
   videoId: string,
-  opts: { force?: boolean; requester?: string | null } = {},
+  // `ours`: started by the site itself (a followed channel's new video), not by a visitor: no daily limit applies.
+  opts: { force?: boolean; requester?: string | null; ours?: boolean } = {},
 ): Promise<{ id: string } | { refused: string }> {
   let source = await db.query.sources.findFirst({
     where: and(eq(sources.kind, "youtube"), eq(sources.externalId, videoId)),
@@ -146,7 +147,7 @@ export async function findOrCreateAnalysis(
     if (existing && existing.status !== "failed") return { id: existing.id };
   }
   // From here on it is new work.
-  if (!opts.force) {
+  if (!opts.force && !opts.ours) {
     const refused = await refusalToStart(opts.requester ?? null);
     if (refused) return { refused };
   }
