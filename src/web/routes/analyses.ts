@@ -401,6 +401,15 @@ export function analysisCostUsd(a: Pick<typeof analyses.$inferSelect, "model" | 
   return first + (estimateCostUsd(config.ENRICHMENT_MODEL || a.model, a.enrichmentUsage) ?? 0);
 }
 
+// An insight (a row of analysis_items) is not about a thing on the site's hide list. For every
+// query that counts or ranks insights across videos.
+export const NOT_HIDDEN_FOR_ALL = sql`not exists (
+  select 1 from entities e
+  where e.id = ${analysisItems.entityId}
+    and coalesce(e.same_as, e.id) in (
+      select coalesce(h.same_as, h.id) from default_hidden d join entities h on h.id = d.entity_id where d.active)
+)`;
+
 // One video in the library: what its row shows.
 export type LibraryRow = {
   publicId: string;
@@ -448,6 +457,9 @@ export async function loadLibrary(limit = 300): Promise<LibraryRow[]> {
         ),
         // A frontier lab's model is not counted among the tools (see loadPublicAnalysis).
         isNull(analysisItems.lab),
+        // Nor is anything on the site's hide list, under any of its names. That list holds for
+        // every page that adds things up (this one, and the trends to come), not only for a video's own page.
+        NOT_HIDDEN_FOR_ALL,
       ),
     )
     .groupBy(analysisItems.analysisId, analysisItems.section);
