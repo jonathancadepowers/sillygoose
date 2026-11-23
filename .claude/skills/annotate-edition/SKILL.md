@@ -43,7 +43,7 @@ Notes live in `content/editions/<slug>.notes.json`, beside the edition and separ
 - `id`: a short slug, lower case letters, digits and hyphens, unique in the file.
 - `where`: the paragraph. One of `lede`, `thread:<id>:standfirst`, `thread:<id>:body:<n>`, `thread:<id>:voice:<n>` (a line under "What was said"), `tool:<n>`, `tip:<n>`, `opinion:<n>`, `radar:<n>`, `method:<n>`. `n` counts from 0. The pasted line gives it.
 - `quote`: the phrase exactly as it reads on the page (curly apostrophes and all), appearing once in that paragraph. Shorten a long selection to the words actually at issue, with the editor's agreement.
-- `turns`: the exchange in order. The editor's words are recorded as he wrote them. Fix only an obvious typo, and never change his meaning. Your turns are recorded as you said them in the chat.
+- `turns`: the exchange in order. The editor's words are recorded as he wrote them, with obvious typos fixed and nothing else: never his meaning, his word choice or his punctuation style. Every time you fix one, list each fix in your reply ("makes we want" became "makes me want"), so he can see exactly what changed. He asked for this on 2026-11-23. Your turns are recorded as you said them in the chat.
 
 After each exchange, append or update the note in the file straight away, so nothing is lost if the session ends. Then run the check:
 
