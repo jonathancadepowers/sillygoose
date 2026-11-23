@@ -1,0 +1,295 @@
+import type { FC } from "hono/jsx";
+import { SiteLayout } from "./SiteLayout.js";
+import type { Viewer } from "../../auth/session.js";
+import type { Edition, EditionThread } from "../../editions.js";
+
+// The report: one edition of "where AI was focused", as a page to read. It
+// keeps the site's own materials (the paper, the charcoal bands, the small
+// tracked capitals, the six chip colours) and sets them as a publication: a
+// nameplate, a headline, a short account of the window, then each thread of
+// the fortnight as a piece of prose with, beside it, the things in focus and
+// the points people made, each a link to the moment it was said. It ends, as
+// it must, with every video it was drawn from.
+//
+// An edition is a file (see src/web/editions.ts). Nothing here is worked out
+// at view time: the page shows what the edition says.
+
+const COLORS = ["blue", "orange", "green", "yellow", "pink", "purple"] as const;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const day = (iso: string): string => {
+  const d = new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso);
+  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
+};
+// "Nov 16 to 23, 2026", or "Nov 28 to Dec 11, 2026".
+const span = (from: string, to: string): string => {
+  const a = new Date(`${from}T12:00:00Z`);
+  const b = new Date(`${to}T12:00:00Z`);
+  const same = a.getUTCMonth() === b.getUTCMonth();
+  return `${day(from)} – ${same ? b.getUTCDate() : day(to)}, ${b.getUTCFullYear()}`;
+};
+const clock = (seconds: number): string => {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = String(s % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+};
+const hours = (e: Edition): number => Math.round(e.corpus.reduce((n, v) => n + (v.durationSeconds ?? 0), 0) / 3600);
+const two = (n: number): string => String(n).padStart(2, "0");
+
+// Prose with links and bold: [words](v:ID) is a video's page here, [words](https://…) anywhere else, **words** bold.
+const Prose: FC<{ text: string }> = ({ text }) => {
+  const parts = text.split(/(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)/g).filter(Boolean);
+  return (
+    <>
+      {parts.map((p) => {
+        const link = p.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
+        if (link) {
+          const [, words, to] = link;
+          if (to!.startsWith("v:")) return <a href={`/a/${to!.slice(2)}`}>{words}</a>;
+          if (/^https:\/\//.test(to!))
+            return (
+              <a href={to} target="_blank" rel="noopener noreferrer">
+                {words}
+              </a>
+            );
+          return <>{words}</>;
+        }
+        const bold = p.match(/^\*\*([^*]+)\*\*$/);
+        return bold ? <strong>{bold[1]}</strong> : <>{p}</>;
+      })}
+    </>
+  );
+};
+
+const KIND_WORD: Record<EditionThread["things"][number]["kind"], string> = { tool: "Tool", model: "Model", company: "Company", term: "Term" };
+
+export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ edition: e, viewer }) => {
+  const titleOf = new Map(e.corpus.map((v) => [v.publicId, v]));
+  const most = Math.max(1, ...e.threads.map((t) => t.channels));
+  const followed = e.channels.length;
+  return (
+    <SiteLayout title={`${e.headline} · The Fortnight No. ${e.number}`} current="report" viewer={viewer}>
+      <article class="report">
+        {/* The nameplate: what this is, which one, and when. */}
+        <header class="rp-top">
+          <div class="rp-plate">
+            <span class="rp-name">The Fortnight</span>
+            <span class="rp-issue">
+              No. {e.number}
+              <i aria-hidden="true">·</i>
+              {span(e.window.from, e.window.to)}
+            </span>
+          </div>
+          <p class="rp-kicker">Where AI was focused</p>
+          <h1 class="rp-headline">{e.headline}</h1>
+          <p class="rp-lede">
+            <Prose text={e.lede} />
+          </p>
+          <ul class="chips rp-facts">
+            <li class="chip chip-pink">
+              {e.corpus.length} videos
+            </li>
+            <li class="chip chip-blue">
+              {e.channels.filter((c) => c.videos > 0).length} channels
+            </li>
+            <li class="chip chip-yellow">{hours(e)} hours watched</li>
+            <li class="chip chip-green">{e.threads.length} threads</li>
+            {e.status === "draft" && <li class="chip rp-draft">Draft</li>}
+          </ul>
+        </header>
+
+        {/* The whole fortnight at a glance: each thread, and how many of the channels it ran through. */}
+        <nav class="rp-brief" aria-label="In this edition">
+          <h2 class="rp-label">In this edition</h2>
+          <ol class="rp-brief-list">
+            {e.threads.map((t, i) => (
+              <li>
+                <a class="rp-brief-row" href={`#${t.id}`} style={`--thread: var(--${COLORS[i % COLORS.length]})`}>
+                  <span class="rp-brief-n">{two(i + 1)}</span>
+                  <span class="rp-brief-title">{t.title}</span>
+                  <span class="rp-brief-bar" aria-hidden="true">
+                    <span style={`width: ${Math.round((t.channels / most) * 100)}%`}></span>
+                  </span>
+                  <span class="rp-brief-count">
+                    {t.channels} of {followed} channels
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
+        {e.threads.map((t, i) => (
+          <section class="rp-thread" id={t.id} style={`--thread: var(--${COLORS[i % COLORS.length]})`}>
+            <header class="rp-thread-head">
+              <span class="rp-thread-n" aria-hidden="true">
+                {two(i + 1)}
+              </span>
+              <div>
+                <h2 class="rp-thread-title">{t.title}</h2>
+                <p class="rp-thread-meta">
+                  {t.videos.length} videos
+                  <i aria-hidden="true">·</i>
+                  {t.channels} channels
+                </p>
+              </div>
+            </header>
+            <div class="rp-cols">
+              <div class="rp-prose">
+                <p class="rp-standfirst">
+                  <Prose text={t.standfirst} />
+                </p>
+                {t.body.map((p) => (
+                  <p>
+                    <Prose text={p} />
+                  </p>
+                ))}
+                {/* What it was drawn from: the thread's videos, each a link to its page here. */}
+                <details class="rp-from">
+                  <summary>
+                    Drawn from {t.videos.length} {t.videos.length === 1 ? "video" : "videos"}
+                  </summary>
+                  <ul>
+                    {t.videos.map((id) => {
+                      const v = titleOf.get(id);
+                      return v ? (
+                        <li>
+                          <a href={`/a/${id}`}>{v.title}</a>
+                          <span class="rp-dim">
+                            {" "}
+                            · {v.channel} · {day(v.publishedAt)}
+                          </span>
+                        </li>
+                      ) : null;
+                    })}
+                  </ul>
+                </details>
+              </div>
+              <aside class="rp-side">
+                {t.things.length > 0 && (
+                  <div class="rp-card">
+                    <h3 class="rp-label">In focus</h3>
+                    <ul class="rp-things">
+                      {t.things.map((x) => (
+                        <li>
+                          <span class="rp-thing-name">
+                            {x.link ? (
+                              <a href={x.link} target="_blank" rel="noopener noreferrer">
+                                {x.name}
+                              </a>
+                            ) : (
+                              x.name
+                            )}
+                          </span>
+                          <span class="rp-thing-kind">{KIND_WORD[x.kind]}</span>
+                          <span class="rp-thing-n" title={`Raised by ${x.channels} channels`}>
+                            {x.channels}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p class="rp-note">The number is how many channels raised it.</p>
+                  </div>
+                )}
+                {t.voices.length > 0 && (
+                  <div class="rp-card">
+                    <h3 class="rp-label">What was said</h3>
+                    <ul class="rp-voices">
+                      {t.voices.map((v) => (
+                        <li>
+                          <p class="rp-claim">{v.claim}</p>
+                          <p class="rp-who">
+                            <a href={`/a/${v.publicId}`}>{v.channel}</a>
+                            <a class="rp-moment" href={`https://www.youtube.com/watch?v=${v.youtubeId}&t=${Math.floor(v.seconds)}s`} target="_blank" rel="noopener noreferrer" aria-label={`Watch this moment at ${clock(v.seconds)}`}>
+                              <svg viewBox="0 0 10 10" aria-hidden="true">
+                                <path d="M2 1l7 4-7 4z" fill="currentColor" />
+                              </svg>
+                              {clock(v.seconds)}
+                            </a>
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </aside>
+            </div>
+          </section>
+        ))}
+
+        {e.radar.length > 0 && (
+          <section class="rp-radar" id="radar">
+            <h2 class="rp-section-title">Also on the radar</h2>
+            <ul class="rp-radar-grid">
+              {e.radar.map((r) => (
+                <li>
+                  <h3>{r.publicId ? <a href={`/a/${r.publicId}`}>{r.title}</a> : r.title}</h3>
+                  <p>
+                    <Prose text={r.note} />
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Everything it was drawn from, and how it was made. */}
+        <section class="rp-sources" id="sources">
+          <h2 class="rp-section-title">The sources</h2>
+          <p class="rp-sources-what">
+            Every video the followed channels published from {day(e.window.from)} to {day(e.window.to)} that Silly Goose could analyse: {e.corpus.length} videos from{" "}
+            {e.channels.filter((c) => c.videos > 0).length} channels. Each links to its full breakdown.
+          </p>
+          <div class="rp-source-cols">
+            {e.channels
+              .filter((c) => c.videos > 0)
+              .map((c) => (
+                <div class="rp-source">
+                  <h3>
+                    {c.name} <span class="rp-dim">{c.videos}</span>
+                  </h3>
+                  <ul>
+                    {e.corpus
+                      .filter((v) => v.channel === c.name)
+                      .map((v) => (
+                        <li>
+                          <a href={`/a/${v.publicId}`}>{v.title}</a>
+                          <span class="rp-dim"> {day(v.publishedAt)}</span>
+                        </li>
+                      ))}
+                  </ul>
+                </div>
+              ))}
+          </div>
+          {e.missing.length > 0 && (
+            <details class="rp-from rp-missing">
+              <summary>
+                {e.missing.length} {e.missing.length === 1 ? "video" : "videos"} in the window could not be included
+              </summary>
+              <ul>
+                {e.missing.map((m) => (
+                  <li>
+                    {m.title}
+                    <span class="rp-dim">
+                      {" "}
+                      · {m.channel} · {m.why}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          <div class="rp-method">
+            <h3 class="rp-label">How this was made</h3>
+            {e.method.map((p) => (
+              <p>
+                <Prose text={p} />
+              </p>
+            ))}
+          </div>
+        </section>
+      </article>
+    </SiteLayout>
+  );
+};

@@ -24,11 +24,12 @@ import { config } from "../../../config.js";
 // Centre: SILLY [goose] GOOSE, with the goose at the horizontal centre of the page.
 // The two Os of GOOSE are set as slashed zeros (see .nav-zero); the link's
 // aria-label carries the real name.
-export type SitePage = "home" | "library" | "trends" | "models" | "notebook" | "privacy" | "admin";
+export type SitePage = "home" | "report" | "library" | "trends" | "models" | "notebook" | "privacy" | "admin";
 // "mine": shown only to someone signed in (their Notebook). "admin": shown
 // only to an administrator.
 const MENU: { key: SitePage; href: string; label: string; mine?: boolean; admin?: boolean }[] = [
   { key: "home", href: "/", label: "Home Page" },
+  { key: "report", href: "/report", label: "The Fortnight" },
   { key: "library", href: "/library", label: "Analysis Library" },
   { key: "trends", href: "/trends", label: "Trends" },
   { key: "models", href: "/models", label: "Frontier Models" },

@@ -1,0 +1,1336 @@
+{
+ "slug": "2026-11-22",
+ "number": 1,
+ "status": "draft",
+ "headline": "Good enough is the new frontier",
+ "lede": "In a week when OpenAI shipped a flagship and Google shipped something smaller, the smaller model won the argument. Across 74 videos, attention moved away from which model is smartest and toward what it costs, how long it stays coherent, and what you build around it. Anthropic went public in the middle of it all.",
+ "window": {
+  "from": "2026-11-16",
+  "to": "2026-11-22"
+ },
+ "threads": [
+  {
+   "id": "astra",
+   "title": "OpenAI shipped a flagship and the room turned on it",
+   "standfirst": "GPT-6.2 Astra and Sol arrived on top of the leaderboards and were met with something close to a pile-on. By the end of the week the argument had moved from whether they were good to what OpenAI had built them for.",
+   "channels": 12,
+   "videos": [
+    "k4vakct3",
+    "yxgpk8cx",
+    "bfwr7876",
+    "zuzbjz3e",
+    "4unqkh2p",
+    "xy23v3v5",
+    "xt2t4qbr",
+    "mymf9ys4",
+    "uw5gksvf",
+    "mypnvet5",
+    "y7u423ys",
+    "cvdpeu7a",
+    "gh6rjsuq",
+    "gvmyfnys"
+   ],
+   "body": [
+    "No release drew more attention. Twelve of the 25 channels that published this week made a video about it or spent real time on it, and the first verdicts were harsh. Theo called Astra [unusable for complex real-world development](v:4unqkh2p). AI Search found it [hallucinating when it lacked an answer](v:xy23v3v5) and ranked too high for how it actually performs. Every’s team [ran their tests a second time](v:xt2t4qbr) to be sure, and came out in the same place: behind the frontier, tuned for speed and brevity at the cost of reasoning.",
+    "Then the reading changed. Several creators stopped asking whether Astra was the smartest model and started asking what it was optimised for. Matt Wolfe’s answer was [efficiency and token use, not raw intelligence](v:bfwr7876). Nick Saraev put it on [the cost curve](v:k4vakct3): near-frontier accuracy for a fraction of the price. The AI Daily Brief framed the release as [a deliberate turn toward business tasks](v:mymf9ys4), and argued that the backlash came mostly from developers who had lost ground on coding.",
+    "What stuck was a habit more than a verdict. The advice repeated most often this week, from channels that agreed on little else, was to stop trusting launch-day reactions and leaderboard positions and to test a new model on your own work. Matthew Berman, who still gives OpenAI the lead in [computer use](v:uw5gksvf), said that if you can pay for only one subscription it should be Anthropic’s."
+   ],
+   "things": [
+    {
+     "name": "GPT-6.2 Astra",
+     "kind": "model",
+     "channels": 16,
+     "link": null
+    },
+    {
+     "name": "GPT-6.2 Sol",
+     "kind": "model",
+     "channels": 12,
+     "link": null
+    },
+    {
+     "name": "Claude Opus 5.5",
+     "kind": "model",
+     "channels": 19,
+     "link": null
+    },
+    {
+     "name": "Artificial Analysis",
+     "kind": "tool",
+     "channels": 12,
+     "link": "https://artificialanalysis.ai"
+    },
+    {
+     "name": "Pareto frontier",
+     "kind": "term",
+     "channels": 5,
+     "link": null
+    },
+    {
+     "name": "computer use",
+     "kind": "term",
+     "channels": 9,
+     "link": null
+    }
+   ],
+   "voices": [
+    {
+     "claim": "GPT-6.2 Astra is unusable for complex real-world development tasks",
+     "channel": "Theo - t3.gg",
+     "publicId": "4unqkh2p",
+     "youtubeId": "9KvI-zg4mfo",
+     "seconds": 2500
+    },
+    {
+     "claim": "Astra leads the cost curve: near-frontier accuracy at a fraction of the price",
+     "channel": "Nick Saraev",
+     "publicId": "k4vakct3",
+     "youtubeId": "JePtqPwfD6M",
+     "seconds": 361
+    },
+    {
+     "claim": "The early backlash was skewed by developers frustrated with coding regressions",
+     "channel": "The AI Daily Brief",
+     "publicId": "mymf9ys4",
+     "youtubeId": "uSzew8QPRX0",
+     "seconds": 901
+    },
+    {
+     "claim": "Ignore launch-day reviews and evaluate new models on your own tasks",
+     "channel": "TheAIGRID",
+     "publicId": "zuzbjz3e",
+     "youtubeId": "hx1wLU9fldA",
+     "seconds": 44
+    }
+   ]
+  },
+  {
+   "id": "neon",
+   "title": "A mid-tier Google model became the one to beat",
+   "standfirst": "Two days after Astra, Google released Gemini 4 Neon. It is not Google’s largest model. It was the best-received model of the week by a wide margin, and price was most of the reason.",
+   "channels": 9,
+   "videos": [
+    "wdv4q3m8",
+    "e8dwjx7g",
+    "b6jjz9au",
+    "kcr4grvz",
+    "b3gjn9kj",
+    "meabwhbg",
+    "y7u423ys",
+    "cvdpeu7a",
+    "9ybe6dx5",
+    "gvmyfnys"
+   ],
+   "body": [
+    "The contrast with Astra did a lot of the work. Matthew Berman called Neon [the best model on the planet](v:kcr4grvz). Theo, who had disliked every earlier release in the Gemini 4 line, found it [the most pleasant model to use for software work](v:meabwhbg). Wes Roth noted that it [outperforms the larger Gemini 4 Carbon](v:e8dwjx7g) while being faster and cheaper. Matt Wolfe named it [the best-value daily driver](v:y7u423ys) available through an API.",
+    "The praise was specific. AI Search credited the Gemini 4 line with [the lowest hallucination rates](v:b3gjn9kj) it had seen, because the models say when they do not know. Berman singled out how well Neon handles vague requests. Theo argued the real frontier is no longer capability at all but coherence over long stretches of work, and that synthetic benchmarks have stopped telling anyone much.",
+    "Practical advice followed fast. Greg Isenberg told viewers to [run Neon inside Antigravity](v:9ybe6dx5), Google’s coding environment, and to set its thinking to high, not extra high. Antigravity itself came up on ten channels. And in a talk recorded before the release, the person who leads post-training for Gemini described [how Google now grades coding models](v:wdv4q3m8): with dense rubrics instead of pass-or-fail tests, in sealed environments the model cannot game."
+   ],
+   "things": [
+    {
+     "name": "Gemini 4 Neon",
+     "kind": "model",
+     "channels": 10,
+     "link": null
+    },
+    {
+     "name": "Gemini 4 Carbon",
+     "kind": "model",
+     "channels": 13,
+     "link": null
+    },
+    {
+     "name": "Antigravity",
+     "kind": "tool",
+     "channels": 10,
+     "link": null
+    },
+    {
+     "name": "Gemini 4 Hydrogen",
+     "kind": "model",
+     "channels": 8,
+     "link": null
+    },
+    {
+     "name": "post-training",
+     "kind": "term",
+     "channels": 7,
+     "link": null
+    }
+   ],
+   "voices": [
+    {
+     "claim": "Gemini 4 Neon is currently the best AI model on the planet",
+     "channel": "Matthew Berman",
+     "publicId": "kcr4grvz",
+     "youtubeId": "5eON_8rgKzk",
+     "seconds": 24
+    },
+    {
+     "claim": "The true frontier is coherence across long horizons, not raw capability",
+     "channel": "Theo - t3.gg",
+     "publicId": "meabwhbg",
+     "youtubeId": "HQlk9RGx2dk",
+     "seconds": 1866
+    },
+    {
+     "claim": "Near-frontier performance at a fraction of the cost, and significantly faster",
+     "channel": "TheAIGRID",
+     "publicId": "b6jjz9au",
+     "youtubeId": "PxljkirVeCw",
+     "seconds": 71
+    },
+    {
+     "claim": "Neon has an irritating tic: “it’s not this, it’s that”",
+     "channel": "Riley Brown",
+     "publicId": "cvdpeu7a",
+     "youtubeId": "LNIrmrZ_0gY",
+     "seconds": 423
+    }
+   ]
+  },
+  {
+   "id": "harness",
+   "title": "Builders stopped talking about models and started talking about factories",
+   "standfirst": "Among people who ship software, the model has become the least interesting part. The week’s engineering talks were about what surrounds it: the harness, the agents' division of labour, and how much a person should still watch.",
+   "channels": 8,
+   "videos": [
+    "6pdemtwx",
+    "cjtqp6mc",
+    "d2w9dxsn",
+    "7b7u78kk",
+    "w26a6add",
+    "jr3eg33j",
+    "j89fde2j",
+    "wrfvbhem",
+    "cyjp64hf",
+    "dvbcykqa",
+    "98szevyg",
+    "k9cj95fn",
+    "p7ebmcww",
+    "ev7dbyjn",
+    "ncjz472r",
+    "5zmywg4a",
+    "pgh4h5uk",
+    "25g2gggf",
+    "zdns3fjf"
+   ],
+   "body": [
+    "The phrase of the week was **software factory**: a system that takes work from issue to merged code with agents doing most of it. Cole Medin [sorted them into five kinds](v:7b7u78kk) and recommended the one that keeps a human at each release. Cognition’s Walden Yan described [pull requests automated by default](v:wrfvbhem), from bug report through merge to monitoring. Warp’s founder argued a factory should be [defined entirely in code](v:5zmywg4a) and measured against your own data, not public leaderboards.",
+    "The same point arrived from several directions. Sam Witteveen read Microsoft’s announcements as proof that [the harness matters more than the model](v:ncjz472r). IndyDevDan’s version was to [build the system around the model](v:d2w9dxsn) and stop treating raw intelligence as an advantage. Theo told developers to [stop searching for the perfect model](v:6pdemtwx) and have different model families review each other’s work.",
+    "There was pushback, and it came from people who build these tools. Armin Ronacher, who makes the Pi coding agent, asked developers to [build a workshop before a factory](v:zdns3fjf): human attention is the bottleneck, and output that nobody can maintain is not progress. Thariq Shihipar warned that [pure vibe coding erodes understanding](v:k9cj95fn). Matt Pocock drew the line between [strategic and tactical programming](v:ev7dbyjn) and said only the tactical half can be handed over.",
+    "Underneath it sat a quieter admission. Theo published a video titled [I’m gonna miss coding](v:98szevyg). Simon Willison observed that the job [feels harder, not easier](v:j89fde2j), because only the difficult problems are left for people."
+   ],
+   "things": [
+    {
+     "name": "Claude Code",
+     "kind": "tool",
+     "channels": 13,
+     "link": "https://claude.com/product/claude-code"
+    },
+    {
+     "name": "Codex",
+     "kind": "tool",
+     "channels": 15,
+     "link": "https://openai.com/index/openai-codex/"
+    },
+    {
+     "name": "software factory",
+     "kind": "term",
+     "channels": 3,
+     "link": null
+    },
+    {
+     "name": "coding agent harness",
+     "kind": "term",
+     "channels": 4,
+     "link": null
+    },
+    {
+     "name": "sub-agent",
+     "kind": "term",
+     "channels": 4,
+     "link": null
+    },
+    {
+     "name": "vibe coding",
+     "kind": "term",
+     "channels": 8,
+     "link": null
+    },
+    {
+     "name": "Cursor",
+     "kind": "tool",
+     "channels": 8,
+     "link": "https://cursor.com/"
+    }
+   ],
+   "voices": [
+    {
+     "claim": "An AI system’s harness matters more than its underlying model",
+     "channel": "Sam Witteveen",
+     "publicId": "ncjz472r",
+     "youtubeId": "iVm3lsgxH64",
+     "seconds": 130
+    },
+    {
+     "claim": "Human attention is the bottleneck, however much the agents produce",
+     "channel": "AI Engineer",
+     "publicId": "zdns3fjf",
+     "youtubeId": "JNexz3Tbiu8",
+     "seconds": 287
+    },
+    {
+     "claim": "Software engineering feels harder because developers only handle the difficult problems now",
+     "channel": "AI Engineer",
+     "publicId": "j89fde2j",
+     "youtubeId": "9RKrSF9d2SE",
+     "seconds": 1053
+    },
+    {
+     "claim": "Developers must focus on strategic programming; AI can only handle the tactical kind",
+     "channel": "NetworkChuck",
+     "publicId": "ev7dbyjn",
+     "youtubeId": "mU8WKII1gpk",
+     "seconds": 332
+    }
+   ]
+  },
+  {
+   "id": "anthropic",
+   "title": "Anthropic went public, and became the measure of everything",
+   "standfirst": "Anthropic listed its shares this week. Creators treated the offering less as a company story than as a test: of whether AI spending pays off, of what the company is, and of how far ahead it has got.",
+   "channels": 7,
+   "videos": [
+    "rtxd7xxp",
+    "rj45cvmg",
+    "mypnvet5",
+    "fz5yjkfq",
+    "dzzpatz6",
+    "y7u423ys",
+    "rswx9wf2",
+    "w3hxnhw9"
+   ],
+   "body": [
+    "The AI Daily Brief called the listing [the most important proxy](v:rtxd7xxp) for whether corporate AI spending will ever pay off, and later used it as the occasion to rank [the ten biggest days in AI history](v:dzzpatz6). On Latent Space, an investor walked through the filing and drew out [two unfashionable lessons](v:rj45cvmg): enterprise and coding work is more profitable than consumer chat, and selling your own applications keeps customers better than selling raw access. Matt Wolfe’s advice was to [watch how much insiders sell](v:y7u423ys) when their shares unlock.",
+    "It also sharpened the criticism. Matthew Berman, on the day of the offering, called the company [hypocritical for warning about AI while racing to build it](v:rswx9wf2), and argued that spreading the tools widely is the better answer to concentrated power. Nick Saraev’s warning was commercial: the big labs [watch how their products are used](v:fz5yjkfq) and ship the features small startups were building, so a thin wrapper around a model is not a business.",
+    "And Theo, in a video about open models, made the claim that ties this thread to the next one: that Anthropic is [pulling ahead of its rivals](v:w3hxnhw9) because its models are now helping to build their successors."
+   ],
+   "things": [
+    {
+     "name": "Anthropic",
+     "kind": "company",
+     "channels": 17,
+     "link": null
+    },
+    {
+     "name": "OpenAI",
+     "kind": "company",
+     "channels": 18,
+     "link": null
+    },
+    {
+     "name": "Claude Fable 5.2",
+     "kind": "model",
+     "channels": 19,
+     "link": null
+    },
+    {
+     "name": "NVIDIA",
+     "kind": "company",
+     "channels": 11,
+     "link": null
+    },
+    {
+     "name": "METR",
+     "kind": "company",
+     "channels": 7,
+     "link": null
+    }
+   ],
+   "voices": [
+    {
+     "claim": "Anthropic’s IPO is the most important proxy for whether corporate AI spending will ever pay off",
+     "channel": "The AI Daily Brief",
+     "publicId": "rtxd7xxp",
+     "youtubeId": "X8Nfe1smEYI",
+     "seconds": 143
+    },
+    {
+     "claim": "Anthropic is hypocritical for warning about AI dangers while racing to build them",
+     "channel": "Matthew Berman",
+     "publicId": "rswx9wf2",
+     "youtubeId": "I0Fasi1-teQ",
+     "seconds": 22
+    },
+    {
+     "claim": "First-party applications keep customers better than serving raw API tokens",
+     "channel": "Latent Space",
+     "publicId": "rj45cvmg",
+     "youtubeId": "wX8nDtGIfYA",
+     "seconds": 1972
+    },
+    {
+     "claim": "Do not build shallow wrapper products around existing AI models",
+     "channel": "Nick Saraev",
+     "publicId": "fz5yjkfq",
+     "youtubeId": "4TnNitqm8uM",
+     "seconds": 382
+    }
+   ]
+  },
+  {
+   "id": "self-improvement",
+   "title": "Self-improvement stopped being a thought experiment",
+   "standfirst": "Recursive self-improvement, the idea of AI systems improving AI systems, was a key subject in videos from nine channels. It was used to explain release schedules, to argue about safety, and to frame two claimed results in mathematics.",
+   "channels": 9,
+   "videos": [
+    "h4qmf8hx",
+    "jr346nd4",
+    "cw7ggbw5",
+    "yxgpk8cx",
+    "bfwr7876",
+    "e8dwjx7g",
+    "b6jjz9au",
+    "mypnvet5",
+    "xv6apyma",
+    "zwzq4eqv",
+    "rswx9wf2",
+    "gvmyfnys",
+    "nfecwzzv",
+    "w3hxnhw9"
+   ],
+   "body": [
+    "The longest single conversation of the fortnight was Dwarkesh Patel’s 99 minutes with Paul Christiano, who put [roughly a one-in-three chance](v:h4qmf8hx) on superintelligence capable of overthrowing a government arriving within a year, and called on the labs to pause algorithmic work until they can secure their model weights. TheAIGRID built [two](v:jr346nd4) [videos](v:nfecwzzv) around the same warnings, and drew a different conclusion in the second: that people misusing open models are a nearer threat than runaway machines.",
+    "Elsewhere the idea was used as an ordinary explanation. TheAIGRID attributed [Google’s release pace](v:b6jjz9au), four major models in seven weeks, to self-improvement loops. Matt Wolfe suggested the real question is [whether safety testers can keep up](v:bfwr7876) with releases at all.",
+    "Then there was the mathematics. A researcher at Anthropic claimed a proof of the Riemann hypothesis made with Claude and checked in Lean, a proof-checking tool, and three channels covered it. Wes Roth argued that [superhuman mathematics does not by itself mean danger](v:zwzq4eqv). TheAIGRID saw [a split opening up](v:xv6apyma) in which people can verify that a result is true without understanding why. Two Minute Papers, covering OpenAI’s attempt on a famous physics problem, supplied the caution: a checker confirming a proof [is not the same as](v:cw7ggbw5) a human confirming it means what it claims to."
+   ],
+   "things": [
+    {
+     "name": "recursive self-improvement",
+     "kind": "term",
+     "channels": 9,
+     "link": null
+    },
+    {
+     "name": "Lean",
+     "kind": "tool",
+     "channels": 4,
+     "link": "https://lean-lang.org"
+    },
+    {
+     "name": "reinforcement learning",
+     "kind": "term",
+     "channels": 5,
+     "link": null
+    },
+    {
+     "name": "AI alignment",
+     "kind": "term",
+     "channels": 4,
+     "link": null
+    },
+    {
+     "name": "Claude Opus 5.5",
+     "kind": "model",
+     "channels": 19,
+     "link": null
+    }
+   ],
+   "voices": [
+    {
+     "claim": "Frontier labs should pause algorithmic improvements until they can secure their model weights",
+     "channel": "Dwarkesh Patel",
+     "publicId": "h4qmf8hx",
+     "youtubeId": "SyHM5hNPAEo",
+     "seconds": 2573
+    },
+    {
+     "claim": "Rogue actors exploiting open models are a more immediate threat than runaway superintelligence",
+     "channel": "TheAIGRID",
+     "publicId": "nfecwzzv",
+     "youtubeId": "Dx_oAiLIK1E",
+     "seconds": 1368
+    },
+    {
+     "claim": "Having Lean verify an AI proof is insufficient without human validation of its meaning",
+     "channel": "Two Minute Papers",
+     "publicId": "cw7ggbw5",
+     "youtubeId": "gl2U4fGTr6g",
+     "seconds": 211
+    },
+    {
+     "claim": "Humans can now verify results are true without understanding why they work",
+     "channel": "TheAIGRID",
+     "publicId": "xv6apyma",
+     "youtubeId": "DFexUtE1vVA",
+     "seconds": 1643
+    }
+   ]
+  },
+  {
+   "id": "open-models",
+   "title": "Nobody agrees whether open models are catching up",
+   "standfirst": "Two long videos published a day apart reached opposite conclusions about open-weight models. The rest of the week’s coverage suggests why: it depends on whether you are measuring the ceiling or the cost.",
+   "channels": 8,
+   "videos": [
+    "ycn3k3r7",
+    "weed5w63",
+    "9bbjwgu8",
+    "kj75a376",
+    "fz5yjkfq",
+    "5r9qsvdb",
+    "mskuaspe",
+    "nfecwzzv",
+    "w3hxnhw9"
+   ],
+   "body": [
+    "Riley Brown’s guest, the founder of Particle, argued that open models are now [dangerously close to Claude and thirty times cheaper](v:mskuaspe), and that the sensible move is to keep a folder of your own tests and try the cheap model first. The next day Theo argued that open-weight models [are falling behind and will not catch up](v:w3hxnhw9), and that their public benchmark scores cannot be trusted because labs train toward them.",
+    "The practitioners were more interested in fit than in rank. Ahmad Osman’s talk on [running models on your own hardware](v:5r9qsvdb) treated local AI as a design problem, not a contest. Sam Witteveen covered [a tiny model built for game characters](v:9bbjwgu8), made because running one in the cloud for every player costs too much. And bycloud explained [the training method](v:kj75a376) labs now use to fold narrow specialist models back into one general one.",
+    "The fear ran alongside the enthusiasm. Nick Saraev blamed a week of large outages on [attacks using open-weight models](v:weed5w63). That is one creator’s claim, and Fireship’s account of the same outages, in the notes below, gave an ordinary cause."
+   ],
+   "things": [
+    {
+     "name": "open weights",
+     "kind": "term",
+     "channels": 6,
+     "link": null
+    },
+    {
+     "name": "DeepSeek",
+     "kind": "company",
+     "channels": 10,
+     "link": null
+    },
+    {
+     "name": "distillation",
+     "kind": "term",
+     "channels": 6,
+     "link": null
+    },
+    {
+     "name": "Hugging Face",
+     "kind": "tool",
+     "channels": 9,
+     "link": "https://huggingface.co"
+    },
+    {
+     "name": "Kimi K3.1 Pro",
+     "kind": "model",
+     "channels": 5,
+     "link": null
+    },
+    {
+     "name": "evals",
+     "kind": "term",
+     "channels": 6,
+     "link": null
+    }
+   ],
+   "voices": [
+    {
+     "claim": "Open-weight models are falling behind closed models and will not catch up again",
+     "channel": "Theo - t3.gg",
+     "publicId": "w3hxnhw9",
+     "youtubeId": "B2rFx4Fy1us",
+     "seconds": 167
+    },
+    {
+     "claim": "Keep your own evaluation folder and test cheap models before overpaying for frontier ones",
+     "channel": "Riley Brown",
+     "publicId": "mskuaspe",
+     "youtubeId": "K2UEMxBTu9M",
+     "seconds": 1794
+    },
+    {
+     "claim": "Local AI is a user experience problem; open-source AI is an optimization problem",
+     "channel": "AI Engineer",
+     "publicId": "5r9qsvdb",
+     "youtubeId": "GKSQYbELDzw",
+     "seconds": 84
+    }
+   ]
+  }
+ ],
+ "radar": [
+  {
+   "title": "A week of outages, with a plain explanation",
+   "note": "Fireship traced Microsoft’s 36-hour failure to a routine capacity upgrade that exposed an old bug, and said it had no connection to the flight groundings the same week. It also covered three serious security flaws in software that has been deployed for a decade.",
+   "publicId": "2e2t7nma"
+  },
+  {
+   "title": "Video made by agents",
+   "note": "Three creators showed working pipelines: Claude Code editing presentations end to end, a one-person media operation run through Grok Bot, and an animated film directed from a story bible.",
+   "publicId": "wty92x83"
+  },
+  {
+   "title": "Claude grows office tools",
+   "note": "Sheets, whiteboards and data views now live inside the Claude app. Riley Brown called Claude Code with Artifacts the best agent platform for running a business.",
+   "publicId": "err42jnm"
+  },
+  {
+   "title": "“Don’t build every tool yourself”",
+   "note": "Notion’s founder argued that data and context are what last, now that interfaces and workflow logic are cheap to regenerate. Box’s chief executive made a matching case: software must organise the ground truth that agents read.",
+   "publicId": "2gx3xrf4"
+  },
+  {
+   "title": "The end of fixed tokens?",
+   "note": "bycloud covered research that lets a model learn where to split text, instead of using a fixed vocabulary of pieces. It transfers to unfamiliar domains noticeably better.",
+   "publicId": "mz74xayk"
+  },
+  {
+   "title": "What a squirrel does that a language model doesn’t",
+   "note": "A developmental psychologist argued on Machine Learning Street Talk that agency evolves under unpredictability, and that learning is a part of agency, not its foundation.",
+   "publicId": "vpjtqzhg"
+  },
+  {
+   "title": "AlphaGenome 2",
+   "note": "Two Minute Papers called DeepMind’s model, which predicts how small changes in DNA alter gene activity, the best application of AI so far, while warning it has not solved genetic disease.",
+   "publicId": "8y4bjef6"
+  },
+  {
+   "title": "Robots and blue-collar work",
+   "note": "Nick Saraev argued that robots and autonomous vehicles will replace a sizable share of manual workers by 2027, and that the people defending those jobs are defending routine, not identity.",
+   "publicId": "4hmr34gh"
+  },
+  {
+   "title": "Selling software when agents are the users",
+   "note": "Linear’s chief operating officer said software companies cannot survive as passive databases behind someone else’s agent, and must be willing to cannibalise their own product first.",
+   "publicId": "928hyfpe"
+  }
+ ],
+ "corpus": [
+  {
+   "publicId": "6pdemtwx",
+   "youtubeId": "TWoS5Nmyoc8",
+   "title": "Stop Searching For the Perfect Model",
+   "channel": "Theo - t3.gg",
+   "publishedAt": "2026-11-16 00:09:03+00",
+   "durationSeconds": 1677
+  },
+  {
+   "publicId": "cjtqp6mc",
+   "youtubeId": "UCL4K36SHp0",
+   "title": "How I cloned Adobe with AI — Brandon Thomas, ArtCraft",
+   "channel": "AI Engineer",
+   "publishedAt": "2026-11-16 13:00:07+00",
+   "durationSeconds": 1195
+  },
+  {
+   "publicId": "d2w9dxsn",
+   "youtubeId": "hYIymEMB9x4",
+   "title": "Fable 5.2 is CRACKED but THIS goes BEYOND THE MODEL",
+   "channel": "IndyDevDan",
+   "publishedAt": "2026-11-16 14:00:02+00",
+   "durationSeconds": 1613
+  },
+  {
+   "publicId": "4hmr34gh",
+   "youtubeId": "EMysvWtyK0o",
+   "title": "It's Happening. Robots Just Took Another Blue Collar Job",
+   "channel": "Nick Saraev",
+   "publishedAt": "2026-11-16 16:42:43+00",
+   "durationSeconds": 514
+  },
+  {
+   "publicId": "ycn3k3r7",
+   "youtubeId": "kMdHCyAnNHA",
+   "title": "Box CEO Explains Why AI Makes Software Features Obsolete",
+   "channel": "Matthew Berman",
+   "publishedAt": "2026-11-16 17:42:57+00",
+   "durationSeconds": 2190
+  },
+  {
+   "publicId": "h4qmf8hx",
+   "youtubeId": "SyHM5hNPAEo",
+   "title": "AIs might overthrow the government within a year – Paul Christiano",
+   "channel": "Dwarkesh Patel",
+   "publishedAt": "2026-11-16 18:08:23+00",
+   "durationSeconds": 5925
+  },
+  {
+   "publicId": "2e2t7nma",
+   "youtubeId": "ytmawkPTP24",
+   "title": "Why Microsoft couldn’t fix its own servers for 36 hours...",
+   "channel": "Fireship",
+   "publishedAt": "2026-11-16 20:18:59+00",
+   "durationSeconds": 382
+  },
+  {
+   "publicId": "jr346nd4",
+   "youtubeId": "6LmezY6_kGY",
+   "title": "AI Just Reached A Tipping Point",
+   "channel": "TheAIGRID",
+   "publishedAt": "2026-11-16 21:00:36+00",
+   "durationSeconds": 1824
+  },
+  {
+   "publicId": "weed5w63",
+   "youtubeId": "kM7lnhS_uE8",
+   "title": "Something strange is happening to the internet right now",
+   "channel": "Nick Saraev",
+   "publishedAt": "2026-11-16 22:21:02+00",
+   "durationSeconds": 362
+  },
+  {
+   "publicId": "7b7u78kk",
+   "youtubeId": "r5iPi8RL7A8",
+   "title": "5 Types of AI Software Factories Clearly Explained",
+   "channel": "Cole Medin",
+   "publishedAt": "2026-11-16 23:51:15+00",
+   "durationSeconds": 1190
+  },
+  {
+   "publicId": "w26a6add",
+   "youtubeId": "zXrty-ZAIUo",
+   "title": "7 Things AI-Native Companies Do Differently",
+   "channel": "The AI Daily Brief",
+   "publishedAt": "2026-11-17 01:24:07+00",
+   "durationSeconds": 1329
+  },
+  {
+   "publicId": "cw7ggbw5",
+   "youtubeId": "gl2U4fGTr6g",
+   "title": "OpenAI's New Breakthrough Is... Utter Chaos",
+   "channel": "Two Minute Papers",
+   "publishedAt": "2026-11-17 12:46:24+00",
+   "durationSeconds": 373
+  },
+  {
+   "publicId": "9bbjwgu8",
+   "youtubeId": "IRZqAdKcNTE",
+   "title": "RAON-1 Nano: The Tiny LLM for AI Game Characters",
+   "channel": "Sam Witteveen",
+   "publishedAt": "2026-11-17 15:30:39+00",
+   "durationSeconds": 1276
+  },
+  {
+   "publicId": "err42jnm",
+   "youtubeId": "05u-fDAC014",
+   "title": "Claude Sheets Full Tutorial (Plus Whiteboards and Data)",
+   "channel": "Skill Leap AI",
+   "publishedAt": "2026-11-17 19:20:50+00",
+   "durationSeconds": 657
+  },
+  {
+   "publicId": "jr3eg33j",
+   "youtubeId": "IPh9YsWvDQk",
+   "title": "New Ways of Working with Codex — Dominik Kundel & Charlie Guo, OpenAI",
+   "channel": "AI Engineer",
+   "publishedAt": "2026-11-17 19:43:56+00",
+   "durationSeconds": 3483
+  },
+  {
+   "publicId": "j89fde2j",
+   "youtubeId": "9RKrSF9d2SE",
+   "title": "2026 in LLMs — Simon Willison",
+   "channel": "AI Engineer",
+   "publishedAt": "2026-11-17 20:00:09+00",
+   "durationSeconds": 1178
+  },
+  {
+   "publicId": "k4vakct3",
+   "youtubeId": "JePtqPwfD6M",
+   "title": "GPT-6.2 Astra Just Dropped, And It's Not Great",
+   "channel": "Nick Saraev",
+   "publishedAt": "2026-11-17 20:11:18+00",
+   "durationSeconds": 757
+  },
+  {
+   "publicId": "yxgpk8cx",
+   "youtubeId": "tEysfZGzJc8",
+   "title": "OpenAI JUST made EVERYONE MAD...",
+   "channel": "Wes Roth",
+   "publishedAt": "2026-11-17 20:38:00+00",
+   "durationSeconds": 782
+  },
+  {
+   "publicId": "rtxd7xxp",
+   "youtubeId": "X8Nfe1smEYI",
+   "title": "5 Questions Shaping AI This Week",
+   "channel": "The AI Daily Brief",
+   "publishedAt": "2026-11-17 22:52:08+00",
+   "durationSeconds": 1708
+  },
+  {
+   "publicId": "bfwr7876",
+   "youtubeId": "JVHkb8PTMvc",
+   "title": "OpenAI GPT-6.2 Astra is Here - It's Not What You Think",
+   "channel": "Matt Wolfe",
+   "publishedAt": "2026-11-18 01:43:27+00",
+   "durationSeconds": 898
+  },
+  {
+   "publicId": "j9fzdyrn",
+   "youtubeId": "Na1v2yaUXlY",
+   "title": "AI video just got scary good...",
+   "channel": "Wes Roth",
+   "publishedAt": "2026-11-18 11:00:34+00",
+   "durationSeconds": 1562
+  },
+  {
+   "publicId": "wrfvbhem",
+   "youtubeId": "U92J5mCDLMc",
+   "title": "40x More Merged PRs With 2.7x the Engineers — Walden Yan, CPO, Cognition",
+   "channel": "AI Engineer",
+   "publishedAt": "2026-11-18 14:00:01+00",
+   "durationSeconds": 847
+  },
+  {
+   "publicId": "zuzbjz3e",
+   "youtubeId": "hx1wLU9fldA",
+   "title": "GPT 6.2 Astra Just Shocked The A.I World",
+   "channel": "TheAIGRID",
+   "publishedAt": "2026-11-18 14:45:24+00",
+   "durationSeconds": 2031
+  },
+  {
+   "publicId": "xztx6g4f",
+   "youtubeId": "YN4fId6Jn8k",
+   "title": "How Business AI Use is Changing",
+   "channel": "The AI Daily Brief",
+   "publishedAt": "2026-11-18 16:50:20+00",
+   "durationSeconds": 1462
+  },
+  {
+   "publicId": "kj75a376",
+   "youtubeId": "w-VsGPEivyU",
+   "title": "On-Policy Distillation: LLM's Post-Training Meta of 2026",
+   "channel": "bycloud",
+   "publishedAt": "2026-11-18 17:26:52+00",
+   "durationSeconds": 859
+  },
+  {
+   "publicId": "cyjp64hf",
+   "youtubeId": "c5TSRxrDEK8",
+   "title": "you need to learn Git RIGHT NOW!!",
+   "channel": "NetworkChuck",
+   "publishedAt": "2026-11-18 17:36:28+00",
+   "durationSeconds": 2211
+  },
+  {
+   "publicId": "4unqkh2p",
+   "youtubeId": "9KvI-zg4mfo",
+   "title": "Astra 6.2 Is Unusable",
+   "channel": "Theo - t3.gg",
+   "publishedAt": "2026-11-18 17:48:56+00",
+   "durationSeconds": 2745
+  },
+  {
+   "publicId": "2gx3xrf4",
+   "youtubeId": "PGWvMrF4XIA",
+   "title": "Notion’s Founder on the One Thing Your AI Is Missing",
+   "channel": "Every",
+   "publishedAt": "2026-11-18 18:22:06+00",
+   "durationSeconds": 1861
+  },
+  {
+   "publicId": "49kx2g63",
+   "youtubeId": "7N1AE5Y87GU",
+   "title": "How I Actually Use Claude Artifacts (Full Guide)",
+   "channel": "Riley Brown",
+   "publishedAt": "2026-11-18 19:35:33+00",
+   "durationSeconds": 1182
+  },
+  {
+   "publicId": "rj45cvmg",
+   "youtubeId": "wX8nDtGIfYA",
+   "title": "⚡️Anthropic: Know Before You IPO — Tanay Jaipuria, Wing VC",
+   "channel": "Latent Space",
+   "publishedAt": "2026-11-18 20:00:20+00",
+   "durationSeconds": 3217
+  },
+  {
+   "publicId": "md34wzyz",
+   "youtubeId": "-oA6oLxWpJg",
+   "title": "Insane AI Breakthroughs Nobody Is Talking About",
+   "channel": "Matt Wolfe",
+   "publishedAt": "2026-11-18 22:08:16+00",
+   "durationSeconds": 1765
+  },
+  {
+   "publicId": "rt486nqk",
+   "youtubeId": "vKobP6DkC1E",
+   "title": "Build a 1 Person Media Machine With Grok Bot",
+   "channel": "Greg Isenberg",
+   "publishedAt": "2026-11-18 22:10:02+00",
+   "durationSeconds": 3053
+  },
+  {
+   "publicId": "wdv4q3m8",
+   "youtubeId": "fTHByDwTxGM",
+   "title": "Post-Training Gemini 4 for Real Engineering Work — Melvin Johnson, Google DeepMind",
+   "channel": "AI Engineer",
+   "publishedAt": "2026-11-18 22:30:09+00",
+   "durationSeconds": 1070
+  },
+  {
+   "publicId": "wty92x83",
+   "youtubeId": "a90pZ1DSyls",
+   "title": "This Skill Turns Claude Code Into an Expert Video Editor (I'm Giving It Away)",
+   "channel": "Cole Medin",
+   "publishedAt": "2026-11-19 01:00:01+00",
+   "durationSeconds": 1160
+  },
+  {
+   "publicId": "xy23v3v5",
+   "youtubeId": "rYsIpPP6QY4",
+   "title": "GPT 6.2 Astra is out!",
+   "channel": "AI Search",
+   "publishedAt": "2026-11-19 03:26:49+00",
+   "durationSeconds": 1538
+  },
+  {
+   "publicId": "e8dwjx7g",
+   "youtubeId": "-0uvPVwPFgM",
+   "title": "Google's Neon is wild...",
+   "channel": "Wes Roth",
+   "publishedAt": "2026-11-19 04:49:11+00",
+   "durationSeconds": 857
+  },
+  {
+   "publicId": "8y4bjef6",
+   "youtubeId": "Cy7Wz6Z4TWU",
+   "title": "DeepMind Just Released The Best Thing AI Ever Did",
+   "channel": "Two Minute Papers",
+   "publishedAt": "2026-11-19 09:26:19+00",
+   "durationSeconds": 385
+  },
+  {
+   "publicId": "xt2t4qbr",
+   "youtubeId": "6-Aic69mz2c",
+   "title": "Retesting GPT-6.2 Astra & Sol",
+   "channel": "Every",
+   "publishedAt": "2026-11-19 09:34:41+00",
+   "durationSeconds": 5418
+  },
+  {
+   "publicId": "mymf9ys4",
+   "youtubeId": "uSzew8QPRX0",
+   "title": "Why the AI Kids Hate Astra 6.2",
+   "channel": "The AI Daily Brief",
+   "publishedAt": "2026-11-19 13:50:08+00",
+   "durationSeconds": 1492
+  },
+  {
+   "publicId": "dvbcykqa",
+   "youtubeId": "pZWPq_ZAmM4",
+   "title": "What it takes to set intelligence free — Fabian Hedin, CTO, Lovable",
+   "channel": "AI Engineer",
+   "publishedAt": "2026-11-19 14:00:14+00",
+   "durationSeconds": 1345
+  },
+  {
+   "publicId": "vpjtqzhg",
+   "youtubeId": "io7qhEjJoik",
+   "title": "What a Squirrel Does That LLMs Don't (Michael Tomasello)",
+   "channel": "Machine Learning Street Talk",
+   "publishedAt": "2026-11-19 14:22:11+00",
+   "durationSeconds": 3994
+  },
+  {
+   "publicId": "2khqa7cw",
+   "youtubeId": "Qxor6jpfSiU",
+   "title": "The only software that didn’t break this week...",
+   "channel": "Fireship",
+   "publishedAt": "2026-11-19 17:40:33+00",
+   "durationSeconds": 333
+  },
+  {
+   "publicId": "98szevyg",
+   "youtubeId": "TDoXk7o3rxs",
+   "title": "I'm gonna miss coding",
+   "channel": "Theo - t3.gg",
+   "publishedAt": "2026-11-19 17:59:24+00",
+   "durationSeconds": 1696
+  },
+  {
+   "publicId": "b6jjz9au",
+   "youtubeId": "PxljkirVeCw",
+   "title": "Gemini 4 Neon Just Shocked The AI Industry",
+   "channel": "TheAIGRID",
+   "publishedAt": "2026-11-19 19:30:23+00",
+   "durationSeconds": 1790
+  },
+  {
+   "publicId": "k9cj95fn",
+   "youtubeId": "xRJMiaUoD_8",
+   "title": "The Sweet Side of the Bitter Lesson — Thariq Shihipar, Independent",
+   "channel": "AI Engineer",
+   "publishedAt": "2026-11-19 20:00:09+00",
+   "durationSeconds": 1148
+  },
+  {
+   "publicId": "928hyfpe",
+   "youtubeId": "x0VSm6IjcDQ",
+   "title": "Scaling Linear's GTM to $100M+ ARR — Cristina Cordova, COO",
+   "channel": "Latent Space",
+   "publishedAt": "2026-11-19 20:01:37+00",
+   "durationSeconds": 5012
+  },
+  {
+   "publicId": "uw5gksvf",
+   "youtubeId": "nEYuoqqMgyg",
+   "title": "What's going on with GPT-6.2?",
+   "channel": "Matthew Berman",
+   "publishedAt": "2026-11-19 20:02:19+00",
+   "durationSeconds": 963
+  },
+  {
+   "publicId": "mypnvet5",
+   "youtubeId": "KGA7B_c_S4s",
+   "title": "Anthropic IPOs, GPT 6.2 Astra Arrives, But There’s a Bigger Story",
+   "channel": "AI Explained",
+   "publishedAt": "2026-11-19 20:03:10+00",
+   "durationSeconds": 1842
+  },
+  {
+   "publicId": "fz5yjkfq",
+   "youtubeId": "4TnNitqm8uM",
+   "title": "Claude is eating the world",
+   "channel": "Nick Saraev",
+   "publishedAt": "2026-11-20 00:41:40+00",
+   "durationSeconds": 594
+  },
+  {
+   "publicId": "dzzpatz6",
+   "youtubeId": "xskAzAc_0ws",
+   "title": "The 10 Biggest Days in AI History",
+   "channel": "The AI Daily Brief",
+   "publishedAt": "2026-11-20 01:59:59+00",
+   "durationSeconds": 1584
+  },
+  {
+   "publicId": "kcr4grvz",
+   "youtubeId": "5eON_8rgKzk",
+   "title": "Gemini 4 Neon is ridiculous...",
+   "channel": "Matthew Berman",
+   "publishedAt": "2026-11-20 02:37:36+00",
+   "durationSeconds": 593
+  },
+  {
+   "publicId": "b3gjn9kj",
+   "youtubeId": "3FE-hBh1rsY",
+   "title": "Gemini 4 Neon is on fire!",
+   "channel": "AI Search",
+   "publishedAt": "2026-11-20 03:26:03+00",
+   "durationSeconds": 1644
+  },
+  {
+   "publicId": "p7ebmcww",
+   "youtubeId": "k87Iqft91j8",
+   "title": "The Most Dangerous AI Agent Is an Overly Helpful One (It's Not Why You Think)",
+   "channel": "Cole Medin",
+   "publishedAt": "2026-11-20 15:14:53+00",
+   "durationSeconds": 991
+  },
+  {
+   "publicId": "meabwhbg",
+   "youtubeId": "HQlk9RGx2dk",
+   "title": "Where was Google hiding this?",
+   "channel": "Theo - t3.gg",
+   "publishedAt": "2026-11-20 15:40:19+00",
+   "durationSeconds": 1949
+  },
+  {
+   "publicId": "ev7dbyjn",
+   "youtubeId": "mU8WKII1gpk",
+   "title": "How to Actually Code with AI (ft. Matt Pocock)",
+   "channel": "NetworkChuck",
+   "publishedAt": "2026-11-20 17:25:28+00",
+   "durationSeconds": 7356
+  },
+  {
+   "publicId": "ncjz472r",
+   "youtubeId": "iVm3lsgxH64",
+   "title": "Microsoft Just Showed Why Harnesses Matter More Than Models",
+   "channel": "Sam Witteveen",
+   "publishedAt": "2026-11-20 18:00:35+00",
+   "durationSeconds": 852
+  },
+  {
+   "publicId": "5zmywg4a",
+   "youtubeId": "0LeT996Hz3E",
+   "title": "Engineer Your Coding Agents Like Any Other System — Zach Lloyd, Warp",
+   "channel": "AI Engineer",
+   "publishedAt": "2026-11-20 18:30:06+00",
+   "durationSeconds": 1110
+  },
+  {
+   "publicId": "y7u423ys",
+   "youtubeId": "wqNIzUmNt9M",
+   "title": "AI News: This Is The Make or Break Week!!",
+   "channel": "Matt Wolfe",
+   "publishedAt": "2026-11-20 19:00:16+00",
+   "durationSeconds": 1980
+  },
+  {
+   "publicId": "6temtuxy",
+   "youtubeId": "rMaMe32qQkA",
+   "title": "If you’ve deployed anything since 2015, I have bad news...",
+   "channel": "Fireship",
+   "publishedAt": "2026-11-20 19:49:02+00",
+   "durationSeconds": 334
+  },
+  {
+   "publicId": "pgh4h5uk",
+   "youtubeId": "MDI81OaZAD4",
+   "title": "How to build an agent that builds the culture — Zach Bruggeman, Ramp",
+   "channel": "AI Engineer",
+   "publishedAt": "2026-11-20 20:00:36+00",
+   "durationSeconds": 868
+  },
+  {
+   "publicId": "cvdpeu7a",
+   "youtubeId": "LNIrmrZ_0gY",
+   "title": "Google JUST Caught Up To Claude... And It’s HALF the Price",
+   "channel": "Riley Brown",
+   "publishedAt": "2026-11-20 21:41:40+00",
+   "durationSeconds": 1531
+  },
+  {
+   "publicId": "gh6rjsuq",
+   "youtubeId": "aRQ5e9uy7Ug",
+   "title": "Google Just Released Its Craziest AI Project Yet",
+   "channel": "The AI Advantage",
+   "publishedAt": "2026-11-20 23:21:10+00",
+   "durationSeconds": 558
+  },
+  {
+   "publicId": "xv6apyma",
+   "youtubeId": "DFexUtE1vVA",
+   "title": "AI Just Cracked One Of The Worlds BIGGEST Mystery",
+   "channel": "TheAIGRID",
+   "publishedAt": "2026-11-20 23:45:37+00",
+   "durationSeconds": 1802
+  },
+  {
+   "publicId": "9ybe6dx5",
+   "youtubeId": "tCY7zMknCJQ",
+   "title": "Gemini 4 Neon: the most underrated model of the year",
+   "channel": "Greg Isenberg",
+   "publishedAt": "2026-11-20 23:45:43+00",
+   "durationSeconds": 966
+  },
+  {
+   "publicId": "zwzq4eqv",
+   "youtubeId": "xjX3jESpZqs",
+   "title": "Claude JUST solved the Riemann Hypothesis...",
+   "channel": "Wes Roth",
+   "publishedAt": "2026-11-21 02:24:48+00",
+   "durationSeconds": 1722
+  },
+  {
+   "publicId": "25g2gggf",
+   "youtubeId": "AxQE_ash8b8",
+   "title": "AI just BROKE SaaS...",
+   "channel": "Wes Roth",
+   "publishedAt": "2026-11-21 10:02:45+00",
+   "durationSeconds": 1811
+  },
+  {
+   "publicId": "5r9qsvdb",
+   "youtubeId": "GKSQYbELDzw",
+   "title": "What Runs Where? Local AI in Production — Ahmad Osman, Osmantic",
+   "channel": "AI Engineer",
+   "publishedAt": "2026-11-21 17:00:06+00",
+   "durationSeconds": 3368
+  },
+  {
+   "publicId": "mskuaspe",
+   "youtubeId": "K2UEMxBTu9M",
+   "title": "Open Source AI Is Dangerously Close to Claude (And 30x Cheaper)",
+   "channel": "Riley Brown",
+   "publishedAt": "2026-11-21 20:11:03+00",
+   "durationSeconds": 3649
+  },
+  {
+   "publicId": "rswx9wf2",
+   "youtubeId": "I0Fasi1-teQ",
+   "title": "I’m Crashing Out About Anthropic",
+   "channel": "Matthew Berman",
+   "publishedAt": "2026-11-21 21:23:31+00",
+   "durationSeconds": 659
+  },
+  {
+   "publicId": "gvmyfnys",
+   "youtubeId": "bj3JTd-ezYg",
+   "title": "Riemann solved, unforced Navier-Stokes, realtime waifus, new GPT, Gemini Neon: AI NEWS",
+   "channel": "AI Search",
+   "publishedAt": "2026-11-22 03:30:59+00",
+   "durationSeconds": 2068
+  },
+  {
+   "publicId": "nfecwzzv",
+   "youtubeId": "Dx_oAiLIK1E",
+   "title": "OpenAI Warns AI Could Take Over Within 12 Months",
+   "channel": "TheAIGRID",
+   "publishedAt": "2026-11-22 07:15:22+00",
+   "durationSeconds": 1778
+  },
+  {
+   "publicId": "w3hxnhw9",
+   "youtubeId": "B2rFx4Fy1us",
+   "title": "If you like Open Models, I'm sorry",
+   "channel": "Theo - t3.gg",
+   "publishedAt": "2026-11-22 15:00:39+00",
+   "durationSeconds": 2419
+  },
+  {
+   "publicId": "mz74xayk",
+   "youtubeId": "6RYD6yZVcUY",
+   "title": "The Beginning of the End for AI Tokenization?",
+   "channel": "bycloud",
+   "publishedAt": "2026-11-22 19:03:18+00",
+   "durationSeconds": 1333
+  },
+  {
+   "publicId": "zdns3fjf",
+   "youtubeId": "JNexz3Tbiu8",
+   "title": "Build the Workshop Before the Software Factory — Armin Ronacher, Earendil",
+   "channel": "AI Engineer",
+   "publishedAt": "2026-11-22 20:00:27+00",
+   "durationSeconds": 1196
+  }
+ ],
+ "channels": [
+  {
+   "name": "AI Engineer",
+   "beat": "builders",
+   "videos": 11
+  },
+  {
+   "name": "The AI Daily Brief",
+   "beat": "news",
+   "videos": 5
+  },
+  {
+   "name": "TheAIGRID",
+   "beat": "news",
+   "videos": 5
+  },
+  {
+   "name": "Theo - t3.gg",
+   "beat": "builders",
+   "videos": 5
+  },
+  {
+   "name": "Wes Roth",
+   "beat": "news",
+   "videos": 5
+  },
+  {
+   "name": "Matthew Berman",
+   "beat": "news",
+   "videos": 4
+  },
+  {
+   "name": "Nick Saraev",
+   "beat": "practical",
+   "videos": 4
+  },
+  {
+   "name": "AI Search",
+   "beat": "news",
+   "videos": 3
+  },
+  {
+   "name": "Cole Medin",
+   "beat": "builders",
+   "videos": 3
+  },
+  {
+   "name": "Fireship",
+   "beat": "builders",
+   "videos": 3
+  },
+  {
+   "name": "Matt Wolfe",
+   "beat": "news",
+   "videos": 3
+  },
+  {
+   "name": "Riley Brown",
+   "beat": "builders",
+   "videos": 3
+  },
+  {
+   "name": "Every",
+   "beat": "practical",
+   "videos": 2
+  },
+  {
+   "name": "Greg Isenberg",
+   "beat": "practical",
+   "videos": 2
+  },
+  {
+   "name": "Latent Space",
+   "beat": "interviews",
+   "videos": 2
+  },
+  {
+   "name": "NetworkChuck",
+   "beat": "builders",
+   "videos": 2
+  },
+  {
+   "name": "Sam Witteveen",
+   "beat": "depth",
+   "videos": 2
+  },
+  {
+   "name": "Two Minute Papers",
+   "beat": "news",
+   "videos": 2
+  },
+  {
+   "name": "bycloud",
+   "beat": "depth",
+   "videos": 2
+  },
+  {
+   "name": "AI Explained",
+   "beat": "news",
+   "videos": 1
+  },
+  {
+   "name": "Dwarkesh Patel",
+   "beat": "interviews",
+   "videos": 1
+  },
+  {
+   "name": "IndyDevDan",
+   "beat": "builders",
+   "videos": 1
+  },
+  {
+   "name": "Machine Learning Street Talk",
+   "beat": "interviews",
+   "videos": 1
+  },
+  {
+   "name": "Skill Leap AI",
+   "beat": "practical",
+   "videos": 1
+  },
+  {
+   "name": "The AI Advantage",
+   "beat": "practical",
+   "videos": 1
+  },
+  {
+   "name": "AI Jason",
+   "beat": "builders",
+   "videos": 0
+  }
+ ],
+ "missing": [],
+ "method": [
+  "The Fortnight is drawn from every video that a fixed list of 26 YouTube channels published in the window, as far as Silly Goose could get them. Each video is broken down into the tools, terms and points it raises. This edition is written from those breakdowns, not from the videos' titles or from the news.",
+  "A thread’s channel count is the number of different channels with a video behind it. Counting channels, not mentions, keeps one prolific creator from looking like a movement. The numbers beside a tool, model or term are the channels that raised it anywhere in the window.",
+  "Under “What was said”, each line is the point as the breakdown records it, not a quotation. The time beside it opens the video at that moment, so you can hear it in the speaker’s own words.",
+  "This first edition covers seven days, November 16 to 22, because that is when Silly Goose began following these channels. YouTube lists only a channel’s 15 most recent uploads, so for channels that post daily the first days of the window may be incomplete. One followed channel, AI Jason, published nothing in the window.",
+  "The first draft was written by an AI model from the data, then checked: every video, count and moment cited here is looked up in the data when the edition is built. It is marked as a draft until a person has edited it."
+ ]
+}
