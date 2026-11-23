@@ -61,4 +61,13 @@ A line under "What was said" is someone else's point as the analysis recorded it
 
 ## Publishing
 
-Notes go live when the site is deployed. The editor works through a whole edition first; deploy when he says he is done, not after every note. To see them before that, run the site locally (`npm run dev`) and open `/report/<slug>`.
+Publish after every note. The editor asked for this on 2026-11-23: he wants to see each note on the live page as soon as the exchange is recorded, not when the whole edition is done.
+
+After recording a note (or a new turn on one) and running the check:
+
+    git add content/editions/<slug>.notes.json
+    git commit -m "The Fortnight <slug>: note on ..."
+    git push heroku main
+    git push origin main
+
+Then load `https://sillygoose.tv/report/<slug>` and confirm the note's marker is on the page. Say in your reply that it is live.
