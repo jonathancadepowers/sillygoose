@@ -204,6 +204,13 @@
       "when": 1795402366370,
       "tag": "0028_corpus_facts",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1795410132508,
+      "tag": "0029_edition_notes",
+      "breakpoints": true
     }
   ]
 }

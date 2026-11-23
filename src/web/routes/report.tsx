@@ -1,0 +1,93 @@
+import { Hono, type Context } from "hono";
+import { config, isProduction } from "../../config.js";
+import { editionBySlug, editions } from "../editions.js";
+import { addNote, addTurn, notesOf, removeNote, waiting } from "../editionNotes.js";
+import { ReportPage } from "../pages/site/ReportPage.js";
+import { viewerFrom } from "./auth.js";
+
+// The report: where AI was focused over a window (editions.ts), and the
+// editor's notes on it (editionNotes.ts).
+//
+//   GET  /report                          the newest edition
+//   GET  /report/<slug>                   one edition
+//   GET  /report/<slug>/notes.json        its notes as they stand now, for the page to keep up with
+//   POST /report/<slug>/notes             a new note: {"where", "quote", "text"}
+//   POST /report/<slug>/notes/<id>/turns  the editor says more: {"text"}
+//   POST /report/<slug>/notes/<id>/remove takes a note off
+//
+// Only an administrator (the editor) may write. The model's answers do not
+// come through here: they are written from a Claude Code session
+// (src/worker/note-reply.ts).
+
+export const reportRoutes = new Hono();
+
+reportRoutes.get("/report", (c) => {
+  const latest = editions()[0];
+  return latest ? c.redirect(`/report/${latest.slug}`) : c.notFound();
+});
+
+reportRoutes.get("/report/:slug", async (c) => {
+  const edition = editionBySlug(c.req.param("slug"));
+  if (!edition) return c.notFound();
+  // The notes can change from one minute to the next, so the page is not kept by anything in between.
+  c.header("Cache-Control", "private, no-store");
+  return c.html(<ReportPage edition={{ ...edition, notes: await notesOf(edition) }} viewer={await viewerFrom(c)} />);
+});
+
+reportRoutes.get("/report/:slug/notes.json", async (c) => {
+  const edition = editionBySlug(c.req.param("slug"));
+  if (!edition) return c.json({ error: "Not found." }, 404);
+  const editor = (await viewerFrom(c))?.admin === true;
+  c.header("Cache-Control", "private, no-store");
+  const notes = await notesOf(edition);
+  return c.json({
+    notes: notes.map((n) => ({
+      id: n.id,
+      where: n.where,
+      quote: n.quote,
+      waiting: waiting(n),
+      // What was put right in the editor's typing is the editor's to see, not the reader's.
+      turns: n.turns.map((t) => ({ who: t.who, text: t.text, ...(editor && t.fixes?.length ? { fixes: t.fixes } : {}) })),
+    })),
+  });
+});
+
+// Sent only by the site's own script: JSON, from this site, by the editor.
+const editor = async (c: Context) => {
+  if (!(c.req.header("content-type") ?? "").includes("application/json")) return { refusal: c.json({ error: "Not understood." }, 400) };
+  const home = isProduction ? config.PUBLIC_ORIGIN.replace(/\/$/, "") : new URL(c.req.url).origin;
+  const from = c.req.header("origin");
+  if (from && from !== home) return { refusal: c.json({ error: "That request did not come from this site." }, 403) };
+  const viewer = await viewerFrom(c);
+  if (!viewer?.admin) return { refusal: c.json({ error: "Not found." }, 404) };
+  const edition = editionBySlug(c.req.param("slug") ?? "");
+  if (!edition) return { refusal: c.json({ error: "Not found." }, 404) };
+  return { edition };
+};
+const MOST = 4000; // characters in one turn
+const said = (v: unknown): string | null => (typeof v === "string" && v.trim().length > 0 && v.length <= MOST ? v.trim() : null);
+
+reportRoutes.post("/report/:slug/notes", async (c) => {
+  const { edition, refusal } = await editor(c);
+  if (!edition) return refusal;
+  const body = (await c.req.json().catch(() => null)) as { where?: unknown; quote?: unknown; text?: unknown } | null;
+  const text = said(body?.text);
+  if (typeof body?.where !== "string" || typeof body.quote !== "string" || body.quote.length < 2 || body.quote.length > 600 || !text) return c.json({ error: "Say what you think of it first." }, 400);
+  const made = await addNote(edition, body.where, body.quote, text);
+  return "error" in made ? c.json(made, 400) : c.json(made);
+});
+
+reportRoutes.post("/report/:slug/notes/:id/turns", async (c) => {
+  const { edition, refusal } = await editor(c);
+  if (!edition) return refusal;
+  const body = (await c.req.json().catch(() => null)) as { text?: unknown } | null;
+  const text = said(body?.text);
+  if (!text) return c.json({ error: "Say something first." }, 400);
+  return (await addTurn(edition, c.req.param("id"), "editor", text)) ? c.json({ ok: true }) : c.json({ error: "Not found." }, 404);
+});
+
+reportRoutes.post("/report/:slug/notes/:id/remove", async (c) => {
+  const { edition, refusal } = await editor(c);
+  if (!edition) return refusal;
+  return (await removeNote(edition, c.req.param("id"))) ? c.json({ ok: true }) : c.json({ error: "That note is part of the published edition and stays." }, 400);
+});

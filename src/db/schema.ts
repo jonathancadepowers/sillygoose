@@ -399,3 +399,25 @@ export const sourceViews = pgTable(
   },
   (t) => [uniqueIndex("source_views_user_source").on(t.userId, t.sourceId), index("source_views_user_last").on(t.userId, t.lastAt)],
 );
+
+// An editor's note on an edition of the report while it is being argued out:
+// a phrase the editor took issue with and the exchange with the model that
+// wrote the edition (see src/web/editionNotes.ts). Written from the report
+// page by an administrator; the model's turns are added from a Claude Code
+// session (src/worker/note-reply.ts). `key` is the note's short name in the
+// page's address (#note-key); `place` is the paragraph (editions.ts: `where`).
+export type NoteTurn = { who: "editor" | "ai"; text: string; at?: string; fixes?: string[] };
+export const editionNotes = pgTable(
+  "edition_notes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    edition: text("edition").notNull(),
+    key: text("key").notNull(),
+    place: text("place").notNull(),
+    quote: text("quote").notNull(),
+    turns: jsonb("turns").$type<NoteTurn[]>().notNull().default([]),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("edition_notes_edition_key").on(t.edition, t.key)],
+);

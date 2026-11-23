@@ -44,7 +44,8 @@ const two = (n: number): string => String(n).padStart(2, "0");
 // stepped through note by note. Each exchange is written into the page beside
 // its paragraph, out of sight, and the dialog shows a copy of it.
 // `where` names the paragraph (see editions.ts), `n` gives each note its number.
-type Ctx = { notes: EditionNote[]; n: Map<string, number> };
+// `editor`: the reader is the editor, who also sees what was put right in their own typing.
+type Ctx = { notes: EditionNote[]; n: Map<string, number>; editor: boolean };
 const piece = (s: Seg) => {
   const words = s.b ? <strong>{s.t}</strong> : <>{s.t}</>;
   const inner = s.note ? (
@@ -81,7 +82,7 @@ const Para: FC<{ text: string; where: string; ctx: Ctx; cls?: string }> = ({ tex
         ))}
       </p>
       {mine.map((note) => (
-        <aside class="rp-noted" id={`note-${note.id}`} data-n={ctx.n.get(note.id)} hidden>
+        <aside class="rp-noted" id={`note-${note.id}`} data-n={ctx.n.get(note.id)} data-live={note.live ? "true" : undefined} data-waiting={note.turns.at(-1)?.who === "editor" ? "true" : undefined} hidden>
           <p class="rp-noted-kicker">The editor pushed back</p>
           <blockquote class="rp-noted-quote">{note.quote}</blockquote>
           <ol class="rp-noted-turns">
@@ -89,6 +90,7 @@ const Para: FC<{ text: string; where: string; ctx: Ctx; cls?: string }> = ({ tex
               <li class={t.who === "editor" ? "is-editor" : "is-ai"}>
                 <span class="rp-noted-who">{t.who === "editor" ? "Editor" : "AI"}</span>
                 <p>{t.text}</p>
+                {ctx.editor && t.fixes && t.fixes.length > 0 && <small class="rp-noted-fixes">Typos fixed: {t.fixes.join(", ")}</small>}
               </li>
             ))}
           </ol>
@@ -107,7 +109,7 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
   // The notes are numbered in the order a reader meets them.
   const order = ["lede", ...e.threads.flatMap((t) => [`thread:${t.id}:standfirst`, ...t.body.map((_, i) => `thread:${t.id}:body:${i}`), ...t.voices.map((_, i) => `thread:${t.id}:voice:${i}`)]), ...e.tools.map((_, i) => `tool:${i}`), ...e.tips.map((_, i) => `tip:${i}`), ...(e.opinion?.body ?? []).map((_, i) => `opinion:${i}`), ...e.radar.map((_, i) => `radar:${i}`), ...e.method.map((_, i) => `method:${i}`)];
   const placed = [...e.notes].sort((a, b) => order.indexOf(a.where) - order.indexOf(b.where) || plainOf(blockText(e, a.where) ?? "").indexOf(a.quote) - plainOf(blockText(e, b.where) ?? "").indexOf(b.quote));
-  const ctx: Ctx = { notes: e.notes, n: new Map(placed.map((x, i) => [x.id, i + 1])) };
+  const ctx: Ctx = { notes: e.notes, n: new Map(placed.map((x, i) => [x.id, i + 1])), editor: viewer?.admin === true };
   return (
     <SiteLayout title={`${e.headline} · The Fortnight No. ${e.number}`} current="report" viewer={viewer}>
       <article class="report" data-edition={e.slug}>
@@ -345,8 +347,10 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
           </section>
         )}
 
-        {/* Where an editor's note is read: the phrase, then the exchange about it. */}
-        {e.notes.length > 0 && (
+        {/* Where an editor's note is read: the phrase, then the exchange about it. For the editor
+            it is also where a note is written and argued on: what is typed here is answered, on
+            this page, by the model that wrote the edition (src/web/editionNotes.ts). */}
+        {(e.notes.length > 0 || ctx.editor) && (
           <dialog class="prompt rp-note-box" aria-labelledby="rp-note-title">
             <div class="prompt-head">
               <div>
@@ -361,6 +365,24 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
               </button>
             </div>
             <div class="rp-note-body"></div>
+            <p class="rp-note-wait" role="status" hidden>
+              <i aria-hidden="true"></i>
+              <span>Waiting for the AI's reply. It will appear here.</span>
+            </p>
+            {ctx.editor && (
+              <form class="rp-note-say">
+                <textarea class="rp-note-field" name="text" rows={3} maxlength={4000} aria-label="Your note" placeholder="What do you make of it?"></textarea>
+                <div class="rp-note-say-foot">
+                  <span class="rp-note-error" role="alert"></span>
+                  <button type="button" class="rp-note-remove" hidden>
+                    Remove note
+                  </button>
+                  <button type="submit" class="rp-note-send">
+                    Send
+                  </button>
+                </div>
+              </form>
+            )}
             <div class="prompt-foot rp-note-foot">
               <span class="prompt-size rp-note-pos"></span>
               <span class="rp-note-steps">

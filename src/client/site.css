@@ -1830,6 +1830,7 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .report .rp-noted .rp-noted-kicker { margin: 0; font-family: var(--hand); font-size: 22px; line-height: 1; color: #6d685e; transform: rotate(-1deg); transform-origin: left center; }
 .rp-note-foot { border-top: 1px solid var(--rule); padding-top: 12px; }
 .rp-note-steps { display: flex; gap: 8px; }
+.rp-note-steps[hidden], .rp-note-foot[hidden] { display: none; }
 .rp-note-step { padding: 7px 12px 6px; border: 1px solid #b9b3a6; border-radius: 5px; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink); background: none; cursor: pointer; }
 .rp-note-step:disabled { opacity: 0.35; cursor: default; }
 .rp-note-step:not(:disabled):hover { border-color: var(--ink); }
@@ -1846,7 +1847,26 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .rp-opinion .rp-mark:hover, .rp-opinion .rp-mark.is-open { background-color: color-mix(in srgb, var(--yellow) 30%, transparent); }
 .rp-notes-chip { background-color: var(--yellow); }
 .rp-notes-chip button { border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
-/* For the editor only: a button by a selection, to carry the phrase to a note. */
+.rp-noted-fixes { grid-column: 2; margin-top: 4px; font-size: 11px; line-height: 16px; color: #8a857a; }
+/* A note waiting for its answer: a quiet line with a dot that breathes. */
+.rp-note-wait { flex: none; display: flex; align-items: center; gap: 9px; margin: 0; padding: 10px 24px 12px; font-size: 13px; line-height: 18px; color: #6d685e; }
+.rp-note-wait[hidden] { display: none; }
+.rp-note-wait i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); animation: rp-wait 1.4s ease-in-out infinite; }
+@keyframes rp-wait { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .rp-note-wait i { animation: none; } }
+/* For the editor only: where a note is written and added to. */
+.rp-note-say { flex: none; padding: 12px 24px 0; border-top: 1px solid var(--rule); }
+.rp-note-field { display: block; width: 100%; min-height: 76px; max-height: 30vh; padding: 10px 12px; border: 1px solid #b9b3a6; border-radius: 6px; font: inherit; font-size: 16px; line-height: 23px; color: var(--ink); background: #fff; resize: vertical; }
+.rp-note-field:focus-visible { outline: 2px solid var(--ink); outline-offset: -1px; }
+.rp-note-say-foot { display: flex; align-items: center; gap: 10px; padding: 10px 0 12px; }
+.rp-note-error { flex: 1 1 auto; min-width: 0; font-size: 13px; line-height: 18px; color: #a3260f; }
+.rp-note-remove { padding: 7px 4px 6px; border: 0; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #8a857a; background: none; cursor: pointer; }
+.rp-note-remove[hidden] { display: none; }
+.rp-note-remove:hover { color: #a3260f; }
+.rp-note-send { padding: 8px 16px 7px; border: 0; border-radius: 5px; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink); background: var(--yellow); cursor: pointer; }
+.rp-note-send:disabled { opacity: 0.45; cursor: default; }
+.rp-note-send:focus-visible, .rp-note-remove:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* For the editor only: a button by a selection, to start a note on the phrase. */
 .rp-copy-note { position: absolute; z-index: 30; padding: 6px 10px 5px; border: 0; border-radius: 5px; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink); background: var(--yellow); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18); cursor: pointer; }
 
 /* Also on the radar: short notes, three to a row. */
@@ -1913,5 +1933,7 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
   .rp-pick-from { margin-left: 48px; }
   .rp-opinion { padding: 26px 20px 22px; }
   .rp-note-body { padding: 0 16px 4px; }
+  .rp-note-wait { padding: 10px 16px 12px; }
+  .rp-note-say { padding: 12px 16px 0; }
   .rp-noted-turns li { grid-template-columns: minmax(0, 1fr); }
 }

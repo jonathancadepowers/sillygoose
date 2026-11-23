@@ -1017,33 +1017,133 @@ document.addEventListener("click", (e) => {
 // The report's editor's notes. A noted phrase, or the number after it, opens
 // the exchange about it in a dialog; Previous and Next (or the arrow keys)
 // step through the edition's notes in the order they come. The chip at the
-// top opens the first.
+// top opens the first, and an address ending #note-<id> opens that one.
+//
+// For the editor (an administrator) the dialog is also where notes are made.
+// Selecting a phrase offers "Add a note"; what is typed is sent to the site,
+// and the model that wrote the edition answers from a Claude Code session
+// (src/worker/note-reply.ts). While a note waits for its answer the page asks
+// every few seconds, and shows the answer when it lands.
 const noteBox = document.querySelector<HTMLDialogElement>(".rp-note-box");
 if (noteBox) {
+  type Turn = { who: "editor" | "ai"; text: string; fixes?: string[] };
+  type Told = { id: string; waiting: boolean; turns: Turn[] };
+  const base = `/report/${encodeURIComponent(document.querySelector<HTMLElement>(".report")?.dataset.edition ?? "")}/notes`;
   const notes = Array.from(document.querySelectorAll<HTMLElement>(".rp-noted")).sort((a, b) => Number(a.dataset.n) - Number(b.dataset.n));
   const body = noteBox.querySelector<HTMLElement>(".rp-note-body")!;
+  const wait = noteBox.querySelector<HTMLElement>(".rp-note-wait")!;
+  const foot = noteBox.querySelector<HTMLElement>(".rp-note-foot")!;
+  const form = noteBox.querySelector<HTMLFormElement>(".rp-note-say");
+  const field = form?.querySelector<HTMLTextAreaElement>("textarea") ?? null;
+  const send = form?.querySelector<HTMLButtonElement>(".rp-note-send") ?? null;
+  const remove = form?.querySelector<HTMLButtonElement>(".rp-note-remove") ?? null;
+  const error = form?.querySelector<HTMLElement>(".rp-note-error") ?? null;
+  const set = (sel: string, text: string) => (noteBox.querySelector(sel)!.textContent = text);
   let at = -1;
+  // A note being written, not yet sent: where it is and the words it is about.
+  let fresh: { where: string; quote: string } | null = null;
+  let asking = 0;
+  let asked = 0;
   const lit = (on: boolean) => {
     const id = notes[at]?.id.replace(/^note-/, "");
     if (id) document.querySelectorAll<HTMLElement>(`[data-note="${CSS.escape(id)}"]`).forEach((m) => m.classList.toggle("is-open", on));
   };
-  const show = (index: number) => {
+  const row = (t: Turn): HTMLElement => {
+    const li = document.createElement("li");
+    li.className = t.who === "editor" ? "is-editor" : "is-ai";
+    const who = document.createElement("span");
+    who.className = "rp-noted-who";
+    who.textContent = t.who === "editor" ? "Editor" : "AI";
+    const p = document.createElement("p");
+    p.textContent = t.text;
+    li.append(who, p);
+    if (t.fixes?.length) {
+      const fixes = document.createElement("small");
+      fixes.className = "rp-noted-fixes";
+      fixes.textContent = `Typos fixed: ${t.fixes.join(", ")}`;
+      li.append(fixes);
+    }
+    return li;
+  };
+  const stop = () => {
+    window.clearTimeout(asking);
+    asking = 0;
+  };
+  // Asks the site how the notes stand, and brings the page up to date. Keeps asking while the open note waits.
+  const sync = async (): Promise<void> => {
+    stop();
+    const told = await fetch(`${base}.json`, { headers: { Accept: "application/json" } })
+      .then((r) => (r.ok ? (r.json() as Promise<{ notes: Told[] }>) : null))
+      .catch(() => null);
+    const open = notes[at];
+    for (const n of told?.notes ?? []) {
+      const kept = document.getElementById(`note-${n.id}`);
+      const list = kept?.querySelector(".rp-noted-turns");
+      if (!kept || !list) continue;
+      const before = `${kept.dataset.waiting ?? ""}|${Array.from(list.querySelectorAll("li > p")).map((p) => p.textContent).join("|")}`;
+      if (before === `${n.waiting ? "true" : ""}|${n.turns.map((t) => t.text).join("|")}`) continue;
+      list.replaceChildren(...n.turns.map(row));
+      if (n.waiting) kept.dataset.waiting = "true";
+      else delete kept.dataset.waiting;
+      if (kept === open && noteBox.open) show(at, true);
+    }
+    // For a quarter of an hour; after that the answer is there on the next visit.
+    if (noteBox.open && notes[at]?.dataset.waiting && Date.now() - asked < 15 * 60 * 1000) asking = window.setTimeout(() => void sync(), 2500);
+  };
+  const dress = (aside: HTMLElement | null) => {
+    const waiting = !!aside?.dataset.waiting;
+    wait.hidden = !waiting;
+    if (remove) remove.hidden = !aside?.dataset.live;
+    if (field) field.placeholder = fresh ? "What do you make of it?" : waiting ? "Add to it while you wait" : "Say more";
+    if (error) error.textContent = "";
+    if (waiting && !asking) {
+      asked = Date.now();
+      asking = window.setTimeout(() => void sync(), 2500);
+    }
+  };
+  function show(index: number, end = false) {
     const note = notes[index];
     if (!note) return;
     lit(false);
+    fresh = null;
     at = index;
     const copy = note.cloneNode(true) as HTMLElement;
     copy.hidden = false;
     copy.removeAttribute("id");
     body.replaceChildren(copy);
-    body.scrollTop = 0;
-    noteBox.querySelector(".rp-note-num")!.textContent = note.dataset.n ?? "";
-    noteBox.querySelector(".rp-note-pos")!.textContent = notes.length > 1 ? `${index + 1} of ${notes.length}` : "";
-    noteBox.querySelector<HTMLButtonElement>('[data-step="-1"]')!.disabled = index <= 0;
-    noteBox.querySelector<HTMLButtonElement>('[data-step="1"]')!.disabled = index >= notes.length - 1;
-    noteBox.querySelector<HTMLElement>(".rp-note-steps")!.hidden = notes.length < 2;
+    body.scrollTop = end ? body.scrollHeight : 0;
+    set(".rp-note-num", note.dataset.n ?? "");
+    set(".rp-note-pos", notes.length > 1 ? `${index + 1} of ${notes.length}` : "");
+    noteBox!.querySelector<HTMLButtonElement>('[data-step="-1"]')!.disabled = index <= 0;
+    noteBox!.querySelector<HTMLButtonElement>('[data-step="1"]')!.disabled = index >= notes.length - 1;
+    noteBox!.querySelector<HTMLElement>(".rp-note-steps")!.hidden = notes.length < 2;
+    foot.hidden = false;
     lit(true);
+    dress(note);
+    if (!noteBox!.open) noteBox!.showModal();
+  }
+  // The dialog with nothing in it but the phrase and a place to write.
+  const begin = (where: string, quote: string) => {
+    lit(false);
+    stop();
+    at = -1;
+    fresh = { where, quote };
+    const aside = document.createElement("aside");
+    aside.className = "rp-noted";
+    const kicker = document.createElement("p");
+    kicker.className = "rp-noted-kicker";
+    kicker.textContent = "A new note";
+    const said = document.createElement("blockquote");
+    said.className = "rp-noted-quote";
+    said.textContent = quote;
+    aside.append(kicker, said);
+    body.replaceChildren(aside);
+    set(".rp-note-num", "");
+    set(".rp-note-pos", "");
+    foot.hidden = true;
+    dress(null);
     if (!noteBox.open) noteBox.showModal();
+    field?.focus();
   };
   document.addEventListener("click", (e) => {
     if (!(e.target instanceof Element)) return;
@@ -1052,6 +1152,8 @@ if (noteBox) {
     if (!mark?.dataset.note || noteBox.contains(mark)) return;
     // A noted phrase that is also a link still goes where it says; the number beside it opens the note.
     if (mark.classList.contains("rp-mark") && mark.closest("a")) return;
+    // Not while words are being selected across it.
+    if (mark.classList.contains("rp-mark") && !window.getSelection()?.isCollapsed) return;
     show(notes.findIndex((n) => n.id === `note-${mark.dataset.note}`));
   });
   noteBox.addEventListener("click", (e) => {
@@ -1061,49 +1163,117 @@ if (noteBox) {
   });
   noteBox.querySelector(".prompt-close")?.addEventListener("click", () => noteBox.close());
   noteBox.addEventListener("keydown", (e) => {
+    if (e.target instanceof HTMLTextAreaElement) {
+      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) form?.requestSubmit();
+      return;
+    }
     if (e.key === "ArrowLeft") show(at - 1);
     else if (e.key === "ArrowRight") show(at + 1);
   });
   noteBox.addEventListener("close", () => {
     lit(false);
+    stop();
     at = -1;
+    fresh = null;
   });
-}
-
-// For the editor (an administrator) reading the report: selecting a phrase
-// offers to copy it, with where it is, ready to paste into a Claude Code
-// session, which is where a note is argued out and written down
-// (.claude/skills/annotate-edition).
-if (isAdmin && document.querySelector(".report")) {
-  let offer: HTMLButtonElement | null = null;
-  const clear = () => {
-    offer?.remove();
-    offer = null;
-  };
-  document.addEventListener("mouseup", (e) => {
-    if (offer && e.target === offer) return;
-    clear();
-    const sel = window.getSelection();
-    const words = sel?.toString().replace(/\s+/g, " ").trim() ?? "";
-    const start = sel?.anchorNode instanceof Element ? sel.anchorNode : sel?.anchorNode?.parentElement;
-    const para = start?.closest<HTMLElement>(".report [data-where]");
-    if (!sel || sel.isCollapsed || words.length < 3 || !para) return;
-    const box = sel.getRangeAt(0).getBoundingClientRect();
-    const edition = document.querySelector<HTMLElement>(".report")?.dataset.edition ?? "";
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "rp-copy-note";
-    button.textContent = "Copy for a note";
-    button.style.left = `${Math.max(8, box.left + window.scrollX)}px`;
-    button.style.top = `${box.bottom + window.scrollY + 8}px`;
-    button.addEventListener("click", () => {
-      void navigator.clipboard.writeText(`Note on The Fortnight ${edition}, ${para.dataset.where}: "${words}"\n\n`).then(() => {
-        button.textContent = "Copied. Paste into Claude Code";
-        setTimeout(clear, 1600);
-      });
+  const post = (path: string, data: unknown) =>
+    fetch(path, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(data) })
+      .then(async (r) => ({ ok: r.ok, data: (await r.json().catch(() => ({}))) as { id?: string; error?: string } }))
+      .catch(() => ({ ok: false, data: { error: "That did not send. Check the connection and try again." } as { id?: string; error?: string } }));
+  form?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = field?.value.trim() ?? "";
+    if (!text || !send || send.disabled) return;
+    send.disabled = true;
+    if (error) error.textContent = "";
+    const open = notes[at];
+    void post(fresh ? base : `${base}/${encodeURIComponent(open?.id.replace(/^note-/, "") ?? "")}/turns`, fresh ? { ...fresh, text } : { text }).then(({ ok, data }) => {
+      send.disabled = false;
+      if (!ok) {
+        if (error) error.textContent = data.error ?? "That did not send. Try again.";
+        return;
+      }
+      field!.value = "";
+      // A new note changes the page itself (the phrase is marked), so the page is read again and opens on it.
+      if (fresh && data.id) {
+        history.replaceState(null, "", `#note-${data.id}`);
+        location.reload();
+        return;
+      }
+      asked = Date.now();
+      void sync().then(() => (body.scrollTop = body.scrollHeight));
     });
-    document.body.append(button);
-    offer = button;
   });
-  document.addEventListener("scroll", clear, { passive: true });
+  remove?.addEventListener("click", () => {
+    const open = notes[at];
+    if (!open || !window.confirm("Remove this note and its whole exchange? This cannot be undone.")) return;
+    void post(`${base}/${encodeURIComponent(open.id.replace(/^note-/, ""))}/remove`, {}).then(({ ok, data }) => {
+      if (!ok) {
+        if (error) error.textContent = data.error ?? "That did not work.";
+        return;
+      }
+      history.replaceState(null, "", location.pathname);
+      location.reload();
+    });
+  });
+  const named = notes.findIndex((n) => `#${n.id}` === location.hash);
+  if (named >= 0) show(named, true);
+
+  // The editor selects a phrase, within one paragraph, and is offered a note on it.
+  if (form) {
+    let offer: HTMLButtonElement | null = null;
+    let soon = 0;
+    const clear = () => {
+      offer?.remove();
+      offer = null;
+    };
+    const look = () => {
+      clear();
+      if (noteBox.open) return;
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || sel.rangeCount === 0) return;
+      // A drag that stops inside a word is taken to mean the whole word.
+      const range = sel.getRangeAt(0).cloneRange();
+      const inWord = /[\p{L}\p{N}’'-]/u;
+      if (range.startContainer.nodeType === Node.TEXT_NODE) {
+        const t = range.startContainer.textContent ?? "";
+        let o = range.startOffset;
+        while (o > 0 && o < t.length && inWord.test(t[o - 1]!) && inWord.test(t[o]!)) o--;
+        range.setStart(range.startContainer, o);
+      }
+      if (range.endContainer.nodeType === Node.TEXT_NODE) {
+        const t = range.endContainer.textContent ?? "";
+        let o = range.endOffset;
+        while (o > 0 && o < t.length && inWord.test(t[o - 1]!) && inWord.test(t[o]!)) o++;
+        range.setEnd(range.endContainer, o);
+      }
+      const within = range.commonAncestorContainer instanceof Element ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+      const para = within?.closest<HTMLElement>(".report [data-where]");
+      // The numbers after noted phrases are buttons, not words of the edition.
+      const piece = range.cloneContents();
+      piece.querySelectorAll(".rp-mark-n").forEach((n) => n.remove());
+      const words = (piece.textContent ?? "").replace(/\s+/g, " ").trim();
+      if (!para || words.length < 3) return;
+      const box = range.getBoundingClientRect();
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "rp-copy-note";
+      button.textContent = "Add a note";
+      button.style.left = `${Math.max(8, Math.min(box.left + window.scrollX, window.scrollX + document.documentElement.clientWidth - 120))}px`;
+      button.style.top = `${box.bottom + window.scrollY + 8}px`;
+      // Pressing it must not let go of the selection before the click lands.
+      button.addEventListener("pointerdown", (e) => e.preventDefault());
+      button.addEventListener("click", () => {
+        clear();
+        window.getSelection()?.removeAllRanges();
+        begin(para.dataset.where ?? "", words);
+      });
+      document.body.append(button);
+      offer = button;
+    };
+    document.addEventListener("selectionchange", () => {
+      window.clearTimeout(soon);
+      soon = window.setTimeout(look, 350);
+    });
+  }
 }

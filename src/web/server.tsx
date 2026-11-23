@@ -11,8 +11,6 @@ import { analysesApi, loadLibrary, loadPublicAnalysis } from "./routes/analyses.
 import { LibraryPage } from "./pages/site/LibraryPage.js";
 import { TrendsPage } from "./pages/site/TrendsPage.js";
 import { trendsFor } from "./trends.js";
-import { editionBySlug, editions } from "./editions.js";
-import { ReportPage } from "./pages/site/ReportPage.js";
 import { defaultThings } from "./admin.js";
 import { hiddenThings } from "./notebook.js";
 import { ModelsPage } from "./pages/site/ModelsPage.js";
@@ -25,6 +23,7 @@ import { liveUpdate } from "./live.js";
 import { parseReplay } from "./replay.js";
 import { authRoutes, viewerFrom } from "./routes/auth.js";
 import { notebookRoutes } from "./routes/notebook.js";
+import { reportRoutes } from "./routes/report.js";
 import { adminRoutes } from "./routes/admin.js";
 import { marksOn, recordView } from "./notebook.js";
 
@@ -49,21 +48,13 @@ app.route("/", analysesApi);
 app.route("/", authRoutes);
 app.route("/", notebookRoutes);
 app.route("/", adminRoutes);
+app.route("/", reportRoutes);
 
 // The site has three pages: the homepage, an analysis page, and the library
 // of every video analysed so far (reached from the navbar's menu bars).
 app.get("/", async (c) => c.html(<HomePage viewer={await viewerFrom(c)} />));
 app.get("/privacy", async (c) => c.html(<PrivacyPage viewer={await viewerFrom(c)} />));
 app.get("/library", async (c) => c.html(<LibraryPage rows={await loadLibrary()} viewer={await viewerFrom(c)} />));
-// The report: where AI was focused over a window (editions.ts). /report is the newest edition.
-app.get("/report", (c) => {
-  const latest = editions()[0];
-  return latest ? c.redirect(`/report/${latest.slug}`) : c.notFound();
-});
-app.get("/report/:slug", async (c) => {
-  const edition = editionBySlug(c.req.param("slug"));
-  return edition ? c.html(<ReportPage edition={edition} viewer={await viewerFrom(c)} />) : c.notFound();
-});
 // Trends: what all the analysed videos, taken together, talk about (trends.ts).
 app.get("/trends", async (c) => {
   const viewer = await viewerFrom(c);

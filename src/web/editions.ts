@@ -55,9 +55,11 @@ const Note = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   where: z.string(),
   quote: z.string().min(2),
-  turns: z.array(z.object({ who: z.enum(["editor", "ai"]), text: z.string().min(1) })).min(1),
+  // at: when it was said. fixes: the typos put right in an editor's turn, each as "was -> now".
+  turns: z.array(z.object({ who: z.enum(["editor", "ai"]), text: z.string().min(1), at: z.string().optional(), fixes: z.array(z.string()).optional() })).min(1),
 });
-export type EditionNote = z.infer<typeof Note>;
+// `live`: kept in the database (editionNotes.ts) and still open to change, not frozen in the file.
+export type EditionNote = z.infer<typeof Note> & { live?: boolean };
 const Notes = z.object({ notes: z.array(Note) });
 const CorpusVideo = z.object({ publicId: z.string(), youtubeId: z.string(), title: z.string(), channel: z.string(), publishedAt: z.string(), durationSeconds: z.number().nullable() });
 export const Edition = z.object({
