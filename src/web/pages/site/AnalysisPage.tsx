@@ -658,7 +658,7 @@ export const AnalysisPage: FC<Props> = (data) => {
             <iframe
               class="pip-frame"
               data-src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(source.externalId)}?autoplay=1&mute=1&playsinline=1&rel=0&enablejsapi=1`}
-              title="The video, playing without sound"
+              title="The video"
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
               referrerpolicy="strict-origin-when-cross-origin"
             ></iframe>

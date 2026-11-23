@@ -334,8 +334,10 @@ if (pip && frame) {
     if (report.event === "onReady") markReady();
     if (report.event === "onStateChange" && typeof report.info === "number") setState(report.info);
     if ((report.event === "infoDelivery" || report.event === "initialDelivery") && typeof report.info === "object" && report.info !== null) {
-      const info = report.info as { currentTime?: unknown; playerState?: unknown };
+      const info = report.info as { currentTime?: unknown; playerState?: unknown; muted?: unknown };
       if (typeof info.playerState === "number") setState(info.playerState);
+      // The sound has come on, by the note below or by the player's own button: the note has nothing left to say.
+      if (info.muted === false && quietNote) quietNote.hidden = true;
       if (typeof info.currentTime === "number") onPosition(info.currentTime);
     }
     if (report.event === "onError" && CANNOT_PLAY.includes(Number(report.info))) {
