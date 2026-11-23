@@ -1740,7 +1740,8 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .rp-issue i, .rp-thread-meta i { margin: 0 8px; font-style: normal; color: #a39d90; }
 .rp-kicker { margin: 44px 0 0; font-family: var(--hand); font-size: 26px; line-height: 1; color: #6d685e; transform: rotate(-1.2deg); transform-origin: left center; }
 .rp-headline { margin: 10px 0 0; font-size: clamp(36px, 6vw, 64px); font-weight: 800; font-stretch: 80%; line-height: 0.96; letter-spacing: -0.02em; }
-.rp-lede { margin: 26px 0 0; font-size: clamp(18px, 1.9vw, 22px); line-height: 1.45; }
+.rp-byline { margin: 14px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; line-height: 16px; text-transform: uppercase; color: #6d685e; }
+.rp-lede { margin: 22px 0 0; font-size: clamp(18px, 1.9vw, 22px); line-height: 1.45; }
 .rp-facts { margin-top: 24px; }
 .rp-draft { color: var(--paper); background: var(--ink); }
 

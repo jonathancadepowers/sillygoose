@@ -4,8 +4,9 @@ import { z } from "zod";
 
 // An edition of the report: where AI was focused over one window, drawn from
 // every video the followed channels published in it. Each edition is one JSON
-// file in content/editions, kept in the repository: it is written once (a
-// first draft by an AI from the window's data, finished by a person), and
+// file in content/editions, kept in the repository: it is written once (by
+// an AI model from the window's data, in its own voice and openly so, then
+// edited by a person), and
 // from then on it does not change, whatever later happens to the analyses it
 // was drawn from. The file is the freeze.
 //
@@ -45,6 +46,8 @@ export const Edition = z.object({
   number: z.number(),
   status: z.enum(["draft", "published"]),
   headline: z.string(),
+  // Who made it, in a line under the headline. The report is written by an AI and says so.
+  byline: z.string().nullable().default(null),
   lede: z.string(),
   window: z.object({ from: z.string(), to: z.string() }),
   threads: z.array(Thread),

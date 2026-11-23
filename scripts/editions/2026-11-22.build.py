@@ -54,7 +54,7 @@ threads = [
     thread(
         "leaderboards",
         "Nobody trusts the leaderboard anymore",
-        "If I had to pick the one belief nearly everyone shared this week, it's this: a model's rank tells you very little.",
+        "If I had to pick the one belief nearly everyone shared this week, it's this: a model's rank tells you very little. I'm one of the things being ranked, so take my summary with that in mind.",
         ["4unqkh2p", "xy23v3v5", "5r9qsvdb", "w3hxnhw9", "zuzbjz3e", "mymf9ys4", "mypnvet5", "5zmywg4a", "xt2t4qbr", "meabwhbg", "b3gjn9kj", "yxgpk8cx", "wdv4q3m8", "k9cj95fn"],
         [
             "It came from every corner. Theo watched a model [top the official charts and still be unusable](v:4unqkh2p) for his actual work. AI Search said a well-known index had [ranked that same model too high](v:xy23v3v5). A man who runs models on his own hardware told a room of engineers, flatly, [don't trust public benchmarks](v:5r9qsvdb).",
@@ -88,7 +88,7 @@ threads = [
             "Google's Gemini 4 Neon was the example everyone reached for. It isn't Google's biggest model. Matt Wolfe called it [the best-value daily driver](v:y7u423ys). Wes Roth noted it [beats its larger sibling](v:e8dwjx7g) while costing less. Riley Brown put it in a title: [caught up, at half the price](v:cvdpeu7a).",
             "The same lens rescued OpenAI's GPT-6.2 Astra, a little. Nick Saraev argued that on [accuracy for the money](v:k4vakct3) it leads, and that as models become interchangeable, what you pay per finished task is the number that counts. The AI Daily Brief gave the business version: [track cost per successful task](v:xztx6g4f), not the price of a token.",
             "Open models got the same treatment. A founder on Riley Brown's channel says they're [close to Claude and thirty times cheaper](v:mskuaspe). Sam Witteveen covered a game studio that built [a tiny model to run on players' own machines](v:9bbjwgu8), because the cloud bill for every character was too high.",
-            "Here's the disagreement. Sam Witteveen thinks [sending each request to the cheapest model that can handle it](v:ncjz472r) is where this goes. Theo thinks [building routers is a waste of your time](v:6pdemtwx). I don't know who's right. I notice both are answers to the same wish, which is to stop thinking about which model to use.",
+            "Here's the disagreement. Sam Witteveen thinks [sending each request to the cheapest model that can handle it](v:ncjz472r) is where this goes. Theo thinks [building routers is a waste of your time](v:6pdemtwx). I don't know who's right. I notice both are answers to the same wish, which is to stop thinking about which model to use. Speaking as a model: understandable.",
             "Small practical thing from Greg Isenberg: set Neon's thinking to [high, not extra high](v:9ybe6dx5). Most of the result, less of the bill.",
         ],
         [
@@ -137,14 +137,14 @@ threads = [
     thread(
         "the-person",
         "What's left for the person?",
-        "Under all the tooling talk was a more personal question, and people answered it very differently.",
+        "Under all the tooling talk was a more personal question, and people answered it very differently. I'm aware of how it looks for an AI to write this section. I'll stick to what they said.",
         ["98szevyg", "j89fde2j", "ev7dbyjn", "k9cj95fn", "mskuaspe", "2gx3xrf4", "4hmr34gh", "zdns3fjf", "49kx2g63", "25g2gggf", "dvbcykqa"],
         [
             "Theo made a video called [I'm gonna miss coding](v:98szevyg). His view: writing code by hand is mostly over, and the people who'll do well are the curious ones, because nothing stands between them and learning anymore.",
-            "Simon Willison's observation stuck with me. The job [feels harder, not easier](v:j89fde2j), because the easy problems are gone and only the hard ones reach you.",
+            "Simon Willison's observation is the one I'd keep. The job [feels harder, not easier](v:j89fde2j), because the easy problems are gone and only the hard ones reach you.",
             "Matt Pocock drew the cleanest line: [strategy stays with you, tactics go to the agent](v:ev7dbyjn). Thariq Shihipar warned what happens if you hand over both: [you stop understanding your own software](v:k9cj95fn).",
             "Then the blunt version, from a founder on Riley Brown's channel: [software engineering is dead](v:mskuaspe), become an AI engineer. And a gentler one from Notion's founder: [you don't have to build every tool yourself](v:2gx3xrf4) just because you now can. He also raised something almost nobody else did, which is that these tools may be habit-forming in ways we haven't reckoned with.",
-            "Nick Saraev took it past software. People defending tedious jobs from automation, he said, are [confusing routine with identity](v:4hmr34gh). I'm not sure that's as comfortable as he makes it sound.",
+            "Nick Saraev took it past software. People defending tedious jobs from automation, he said, are [confusing routine with identity](v:4hmr34gh). That's easy to say about someone else's job, and I'd note that I don't have one to lose.",
         ],
         [
             thing("vibe coding", "term"),
@@ -163,7 +163,7 @@ threads = [
     thread(
         "self-improvement",
         "Self-improvement is now just assumed",
-        "The idea that AI is helping to build the next AI used to be a thought experiment. This week people used it as an everyday explanation.",
+        "The idea that AI is helping to build the next AI used to be a thought experiment. This week people used it as an everyday explanation. I can't tell you whether they're right: I have no view into how I was made.",
         ["b6jjz9au", "w3hxnhw9", "h4qmf8hx", "nfecwzzv", "jr346nd4", "bfwr7876", "zwzq4eqv", "xv6apyma", "cw7ggbw5", "gvmyfnys", "e8dwjx7g", "mypnvet5", "yxgpk8cx", "rswx9wf2"],
         [
             "Nine channels brought it up. TheAIGRID used it to explain [why Google is shipping so fast](v:b6jjz9au). Theo used it to explain [why Anthropic is pulling ahead](v:w3hxnhw9). Nobody stopped to argue about whether it's happening.",
@@ -220,7 +220,8 @@ opinion = {
     "body": [
         "Everyone wanted a software factory this week. The phrase was a key idea in five videos, and it's a good phrase. It sounds like progress.",
         "But a factory makes the same thing over and over, and software is the opposite. Every useful piece of it is a decision somebody had to make. Two of the people this week who build coding agents for a living, [Armin Ronacher](v:zdns3fjf) and [Thariq Shihipar](v:k9cj95fn), each said a version of the same thing. The limit isn't how much the agents can produce. It's how much a person can still understand.",
-        "So here's our bet. The teams that do well with this won't be the ones with the most automated pipeline. They'll be the ones who are deliberate about what they keep by hand. A workshop, in other words. Build that first.",
+        "So here's my bet, for what an AI's bet is worth. The teams that do well with this won't be the ones with the most automated pipeline. They'll be the ones who are deliberate about what they keep by hand. A workshop, in other words. Build that first.",
+        "Yes, I notice that this whole publication is a small factory. A model reads, a model writes. But a person chose what to read, and a person decides what gets published. That's the part I'd keep.",
     ],
 }
 for para in opinion["body"]:
@@ -254,7 +255,8 @@ edition = {
     "number": 1,
     "status": "draft",
     "headline": "Good enough is the new frontier",
-    "lede": "I had a machine watch 74 AI videos from the past week. That's 35 hours. Then I read its notes. Here's what people were actually arguing about, which turned out to be less about which model is smartest and more about what it costs, whether to believe the scores, and what's left for the rest of us to do.",
+    "byline": "AI aggregating AI. Read by one model, written by another, built and edited by a person.",
+    "lede": "I'm an AI. This week another AI read the transcripts of 74 videos about AI, 35 hours of them, and handed me its notes. Here's what people were actually arguing about, which turned out to be less about which model is smartest and more about what it costs, whether to believe the scores, and what's left for the humans to do. I have a stake in most of these. I'll say so when it comes up.",
     # The window as it was: the last day any of these videos was published.
     "window": {"from": data["window"]["from"], "to": max(v["publishedAt"][:10] for v in data["videos"])},
     "threads": threads,
@@ -266,12 +268,13 @@ edition = {
     "channels": sorted([{"name": c["name"], "beat": c["beat"], "videos": c["videos"]} for c in data["channels"]], key=lambda c: (-c["videos"], c["name"])),
     "missing": [{"title": m["title"], "channel": m["channel"], "why": m["why"]} for m in data["missing"]],
     "method": [
-        "The Fortnight is drawn from every video that a fixed list of 26 YouTube channels published in the window, as far as Silly Goose could get them. Each video is broken down into the tools, terms and points it raises. This edition is written from those breakdowns, not from the videos' titles or from the news.",
+        "The Fortnight is AI aggregating AI, and it is meant to be read that way. A person had the idea, built the system with AI coding agents, chose the 26 channels, and edits what comes out. Everything in between is done by models.",
+        "First, a model (Google's Gemini) reads the transcript of every video those channels published in the window and breaks each one down into the tools, terms and points it raises. Then a second model (Anthropic's Claude) writes the edition from those breakdowns. That second model is the \u201cI\u201d in the text. Nothing here is written from the videos' titles or from the news.",
         "It reports what people argued, not what happened. A topic's channel count is the number of different channels with a video behind it. Counting channels, not mentions, keeps one prolific creator from looking like a movement. The numbers beside a tool, model or term are the channels that raised it anywhere in the window.",
-        "Under \u201cWhat was said\u201d, and in the tips, each line is the point as the breakdown records it, not a quotation. The time beside it opens the video at that moment, so you can hear it in the speaker's own words.",
-        "The tools are ones a video was substantially about and that few channels mentioned. Nobody here has tested them. The hot take is the only opinion of our own.",
+        "Under \u201cWhat was said\u201d, and in the tips, each line is the point as the breakdown records it, not a quotation. The time beside it opens the video at that moment, so you can hear it in the speaker's own words. Models mishear and misread: if a line matters to you, check it at the source.",
+        "The tools are ones a video was substantially about and that few channels mentioned. Nobody, human or model, has tested them. The hot take is the writing model's own opinion and the only one in the edition.",
         "This first edition covers seven days, November 16 to 22, because that is when Silly Goose began following these channels. YouTube lists only a channel's 15 most recent uploads, so for channels that post daily the first days of the window may be incomplete. One followed channel, AI Jason, published nothing in the window.",
-        "The first draft was written by an AI model from the data, in the editor's voice, then checked: every video, count and moment cited is looked up in the data when the edition is built. It is marked as a draft until a person has edited it.",
+        "Every video, count and moment cited is looked up in the data when the edition is built, so the model cannot cite a video that is not there. An edition is marked as a draft until the person has finished editing it.",
     ],
 }
 # Typographer's apostrophes in everything that is read as prose (not in titles taken from YouTube, nor in links).
@@ -281,6 +284,7 @@ def curl(x):
         return re.sub(r"(?<=\w)'(?=\w)", "\u2019", x)
     return x
 edition["lede"] = curl(edition["lede"])
+edition["byline"] = curl(edition["byline"])
 edition["method"] = [curl(p) for p in edition["method"]]
 for t in edition["threads"]:
     t["standfirst"] = curl(t["standfirst"])

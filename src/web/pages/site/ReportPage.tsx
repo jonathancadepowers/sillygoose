@@ -83,6 +83,7 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
           </div>
           <p class="rp-kicker">Where AI was focused</p>
           <h1 class="rp-headline">{e.headline}</h1>
+          {e.byline && <p class="rp-byline">{e.byline}</p>}
           <p class="rp-lede">
             <Prose text={e.lede} />
           </p>
@@ -93,7 +94,7 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
             <li class="chip chip-blue">
               {e.channels.filter((c) => c.videos > 0).length} channels
             </li>
-            <li class="chip chip-yellow">{hours(e)} hours watched</li>
+            <li class="chip chip-yellow">{hours(e)} hours of video</li>
             <li class="chip chip-green">{e.threads.length} topics</li>
             {e.status === "draft" && <li class="chip rp-draft">Draft</li>}
           </ul>
@@ -223,7 +224,7 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
             <h2 class="rp-section-title">
               {e.tools.length} tools worth a look
             </h2>
-            <p class="rp-section-what">Lesser-known things that a video in this edition was actually about. Nothing here is a recommendation we have tested: each is what its video showed.</p>
+            <p class="rp-section-what">Lesser-known things that a video in this edition was actually about. Nobody here has tested them: each is what its video showed.</p>
             <ol class="rp-picks">
               {e.tools.map((x, i) => (
                 <li>
@@ -291,7 +292,7 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
                 <Prose text={p} />
               </p>
             ))}
-            <p class="rp-opinion-sign">An opinion, from Silly Goose. Everything else in this edition reports what others said.</p>
+            <p class="rp-opinion-sign">An opinion, from the AI that wrote this edition. Everything else reports what others said.</p>
           </section>
         )}
 
