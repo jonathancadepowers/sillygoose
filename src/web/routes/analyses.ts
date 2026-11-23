@@ -420,6 +420,8 @@ export type LibraryRow = {
   // False while its analysis is still finding insights.
   complete: boolean;
   counts: Record<ItemSection, number>;
+  // What the analysis cost to make, at list price (null when the model's price is not known).
+  costUsd: number | null;
 };
 
 // Every video with an analysis to show, newest first: the latest run of each
@@ -431,6 +433,9 @@ export async function loadLibrary(limit = 300): Promise<LibraryRow[]> {
       analysisId: analyses.id,
       status: analyses.status,
       analysedAt: analyses.createdAt,
+      model: analyses.model,
+      usage: analyses.usage,
+      enrichmentUsage: analyses.enrichmentUsage,
       sourceId: sources.id,
       publicId: sources.publicId,
       title: sources.title,
@@ -477,5 +482,6 @@ export async function loadLibrary(limit = 300): Promise<LibraryRow[]> {
     analysedAt: r.analysedAt,
     complete: r.status === "complete",
     counts: countsOf.get(r.analysisId) ?? { tool: 0, term: 0, argument: 0 },
+    costUsd: analysisCostUsd(r),
   }));
 }

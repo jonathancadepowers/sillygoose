@@ -65,6 +65,7 @@ export const LibraryPage: FC<{ rows: LibraryRow[]; viewer?: Viewer | null }> = (
                         {r.counts[c.section]} {r.counts[c.section] === 1 ? c.one : c.many}
                       </li>
                     ))}
+                    {r.costUsd != null && <li class="chip lib-cost">${r.costUsd.toFixed(2)} cost</li>}
                   </ul>
                 ) : (
                   // Still being analysed: its page is filling in right now.

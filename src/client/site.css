@@ -234,7 +234,8 @@ html, body {
 .lib-meta { margin: 4px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; line-height: 1.3; text-transform: uppercase; color: #8a857a; font-variant-numeric: tabular-nums; }
 .lib-meta > span + span::before { content: "·"; margin: 0 8px; }
 /* The counts stand in four columns, one per kind, so each kind lines up down the page. */
-.lib-counts { flex: none; display: grid; grid-template-columns: 76px 76px 124px; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.lib-counts { flex: none; display: grid; grid-template-columns: 76px 76px 124px 88px; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.lib-counts .lib-cost { grid-column: 4; background-color: var(--chip-plain); }
 .lib-counts .chip { white-space: nowrap; text-align: center; padding-left: 4px; padding-right: 4px; }
 .lib-counts .chip-blue { grid-column: 1; }
 .lib-counts .chip-orange { grid-column: 2; }
