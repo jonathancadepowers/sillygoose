@@ -993,3 +993,23 @@ document.addEventListener("submit", (e) => {
 // The Notebook: its tabs, search, sorting and panel.
 const notebook = document.querySelector<HTMLElement>(".notebook");
 if (notebook) startNotebook(notebook);
+
+// Trends: a press on a tag over a list narrows that list to the rows filed
+// under it; a second press, or a press on another, changes or clears it.
+// (The rule that shows the chosen rows is written per list, as on an analysis page.)
+document.addEventListener("click", (e) => {
+  const chip = e.target instanceof Element ? e.target.closest<HTMLElement>(".trend-tag") : null;
+  const block = chip?.closest<HTMLElement>(".trend-block");
+  if (!chip || !block) return;
+  const tag = chip.dataset.tag ?? "";
+  const on = block.dataset.tag !== tag;
+  document.getElementById(`trendf-${block.id}`)?.remove();
+  if (on) {
+    block.dataset.tag = tag;
+    const rule = document.createElement("style");
+    rule.id = `trendf-${block.id}`;
+    rule.textContent = `#${CSS.escape(block.id)}[data-tag] .trend-row[data-tag="${CSS.escape(tag)}"] { display: list-item; }`;
+    document.head.append(rule);
+  } else delete block.dataset.tag;
+  block.querySelectorAll<HTMLElement>(".trend-tag").forEach((t) => t.setAttribute("aria-pressed", String(on && t.dataset.tag === tag)));
+});

@@ -184,6 +184,11 @@ html, body {
 .trend-head { padding: 12px 20px 11px; color: var(--block-head-ink); background: var(--block-head-bg); border-right: 44px solid var(--block-color); }
 .trend-title { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: 0.12em; line-height: 20px; text-transform: uppercase; }
 .trend-what { margin: 1px 0 0; font-size: 12px; line-height: 16px; opacity: 0.72; }
+/* Over a list, its tags: a press narrows the list to one. On a row, the tag it is filed under. */
+.trend-tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 11px 20px; background: var(--band); border-bottom: 1px solid var(--rule); }
+@media (hover: hover) { .trend-tag:hover { border-color: var(--ink); color: var(--ink); } .trend-tag[aria-pressed="true"]:hover { color: var(--block-head-ink); } }
+.trend-tagged { flex: none; width: 118px; display: flex; --box-line: #d6d1c6; }
+.trend-block[data-tag] .trend-row { display: none; }
 .trend-list { margin: 0; padding: 0; list-style: none; counter-reset: trend; }
 .trend-row { counter-increment: trend; }
 .trend-row + .trend-row { border-top: 1px solid var(--rule); }
@@ -215,7 +220,7 @@ html, body {
 .trend-videos { margin: 0; padding: 0; list-style: none; }
 .trend-videos a { color: var(--ink); text-decoration-color: #b9b3a6; text-underline-offset: 3px; }
 .trend-videos a:hover { text-decoration-color: currentColor; }
-@media (max-width: 640px) { .trend-bar { display: none; } .trend-name { flex: 1 1 auto; } .trend-count { width: auto; } .trend-more { padding-left: 20px; } }
+@media (max-width: 640px) { .trend-tagged { display: none; } .trend-bar { display: none; } .trend-name { flex: 1 1 auto; } .trend-count { width: auto; } .trend-more { padding-left: 20px; } }
 
 /* The library: every analysed video in one quiet panel, a row a video. A
    row is one link. Its title is set like an entry's name on an analysis
@@ -1654,10 +1659,10 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 /* The section's most used tags, on one line between the tabs: as many as
    fit. The rest wrap to a second line, which is cut off. */
 .views-tags { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: flex-start; gap: 12px 6px; height: 24px; align-self: center; overflow: hidden; }
-.views-tag { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 24px; margin: 0; padding: 1px 8px 0; border: 1px solid #d6d1c6; border-radius: 5px; background: var(--block-bg); font: inherit; font-size: 10px; font-weight: 700; letter-spacing: 0.09em; line-height: 1; text-transform: uppercase; white-space: nowrap; color: #6d685e; cursor: pointer; }
+.views-tag, .trend-tag { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 24px; margin: 0; padding: 1px 8px 0; border: 1px solid #d6d1c6; border-radius: 5px; background: var(--block-bg); font: inherit; font-size: 10px; font-weight: 700; letter-spacing: 0.09em; line-height: 1; text-transform: uppercase; white-space: nowrap; color: #6d685e; cursor: pointer; }
 .views-tag-n { font-size: 10px; letter-spacing: 0; font-variant-numeric: tabular-nums; opacity: 0.6; }
-.views-tag[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--block-head-ink); }
-.views-tag:focus-visible { outline: 2px solid var(--ink); outline-offset: -1px; }
+.views-tag[aria-pressed="true"], .trend-tag[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--block-head-ink); }
+.views-tag:focus-visible, .trend-tag:focus-visible { outline: 2px solid var(--ink); outline-offset: -1px; }
 @media (hover: hover) { .views-tag:hover { border-color: var(--ink); color: var(--ink); } .views-tag[aria-pressed="true"]:hover { color: var(--block-head-ink); } }
 .views-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 @media (hover: hover) { .views-tab:hover { color: var(--ink); } }

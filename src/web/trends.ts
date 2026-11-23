@@ -14,7 +14,8 @@ import { db } from "../db/client.js";
 export type TrendGroup = "tools" | "models" | "companies" | "terms";
 export type TrendVideo = { publicId: string; title: string; channel: string | null; itemId: string };
 // `things`: the thing (or, for a model known under several, things) the row counts, for hiding.
-export type TrendRow = { id: string; name: string; link: string | null; videos: number; channels: number; key: number; in: TrendVideo[]; things: string[] };
+// `tag`: the subject the videos most often file it under (null when it has never been tagged).
+export type TrendRow = { id: string; name: string; link: string | null; videos: number; channels: number; key: number; in: TrendVideo[]; things: string[]; tag: string | null };
 export type Trends = { videos: number; channels: number; groups: Record<TrendGroup, TrendRow[]> };
 
 const SHOWN = 25; // rows a group
@@ -111,11 +112,38 @@ export async function loadTrends(): Promise<Trends> {
   const videosOf = new Map<string, TrendVideo[]>();
   for (const w of where) videosOf.set(w.thing, [...(videosOf.get(w.thing) ?? []), { publicId: w.public_id, title: w.title, channel: w.channel, itemId: w.item }]);
 
+  // The tag each is most often given, across the videos it is in.
+  const tagged = ids.length
+    ? await q<{ thing: string; tag: string }>(sql`
+        with ${LATEST}
+        select distinct on (1) coalesce(e.same_as, e.id) as thing, t.name as tag
+        from analysis_items i
+        join latest l on l.id = i.analysis_id
+        join entities e on e.id = i.entity_id
+        join item_tags it on it.item_id = i.id and it.position = 0
+        join tags t on t.id = it.tag_id
+        where coalesce(e.same_as, e.id) in (${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)})
+        group by 1, 2
+        order by 1, count(*) desc, 2`)
+    : [];
+  const tagOf = new Map(tagged.map((t) => [t.thing, t.tag]));
+  const modelTags = await q<{ k: string; tag: string }>(sql`
+    with ${LATEST}
+    select distinct on (1) lower(regexp_replace(i.name, '[^a-zA-Z0-9.]', '', 'g')) as k, t.name as tag
+    from analysis_items i
+    join latest l on l.id = i.analysis_id
+    join item_tags it on it.item_id = i.id and it.position = 0
+    join tags t on t.id = it.tag_id
+    where i.lab is not null
+    group by 1, 2
+    order by 1, count(*) desc, 2`);
+  const modelTagOf = new Map(modelTags.map((t) => [t.k, t.tag]));
+
   const [totals] = await q<{ videos: number; channels: number }>(sql`with ${LATEST} select count(*)::int as videos, count(distinct s.channel_name)::int as channels from latest l join sources s on s.id = l.source_id`);
   const shape = (g: Row[]): TrendRow[] =>
     g.flatMap((r) => {
       const n = nameOf.get(r.thing);
-      return n ? [{ id: r.thing, name: n.name, link: n.link, videos: r.videos, channels: r.channels, key: r.key, in: videosOf.get(r.thing) ?? [], things: [r.thing] }] : [];
+      return n ? [{ id: r.thing, name: n.name, link: n.link, videos: r.videos, channels: r.channels, key: r.key, in: videosOf.get(r.thing) ?? [], things: [r.thing], tag: tagOf.get(r.thing) ?? null }] : [];
     });
   const modelRows: TrendRow[] = models.map((m) => ({
     id: `model-${modelKey(m.name)}`,
@@ -125,6 +153,7 @@ export async function loadTrends(): Promise<Trends> {
     channels: m.channels,
     key: m.key,
     things: m.things ?? [],
+    tag: modelTagOf.get(modelKey(m.name)) ?? null,
     in: modelVideos.filter((v) => v.k === modelKey(m.name)).map((v) => ({ publicId: v.public_id, title: v.title, channel: v.channel, itemId: v.item })),
   }));
   const trends: Trends = { videos: totals?.videos ?? 0, channels: totals?.channels ?? 0, groups: { tools: shape(top.tools), models: [...modelRows, ...shape(top.models)].sort((a, b) => b.channels - a.channels || b.videos - a.videos || b.key - a.key).slice(0, MOST), companies: shape(top.companies), terms: shape(top.terms) } };

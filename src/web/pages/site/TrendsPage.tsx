@@ -19,6 +19,13 @@ const GROUPS: { key: TrendGroup; title: string; what: string; color: string }[] 
   { key: "terms", title: "Terms", what: "The jargon that keeps coming up.", color: "orange" },
 ];
 
+const tagSlug = (tag: string): string => tag.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "tag";
+// The tags a list's rows carry, the most used first, with how many rows each.
+const tagsOf = (rows: TrendRow[]): [string, number][] => {
+  const n = new Map<string, number>();
+  for (const r of rows) if (r.tag) n.set(r.tag, (n.get(r.tag) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+};
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
 export const TrendsPage: FC<{ trends: Trends; viewer?: Viewer | null }> = ({ trends, viewer }) => (
@@ -41,6 +48,17 @@ export const TrendsPage: FC<{ trends: Trends; viewer?: Viewer | null }> = ({ tre
                 <h2 class="trend-title">{g.title}</h2>
                 <p class="trend-what">{g.what}</p>
               </div>
+              {/* A press on a tag narrows the list to it; a second press shows all again (src/client/site.ts). */}
+              {tagsOf(trends.groups[g.key]).length > 1 && (
+                <div class="trend-tags" role="group" aria-label="Filter by tag">
+                  {tagsOf(trends.groups[g.key]).map(([tag, n]) => (
+                    <button type="button" class="trend-tag" data-tag={tagSlug(tag)} aria-pressed="false">
+                      {tag}
+                      <span class="views-tag-n">{n}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
               <ol class="trend-list">
                 {trends.groups[g.key].map((r) => (
                   <Row row={r} of={trends.videos} canHide={!!viewer} />
@@ -57,10 +75,11 @@ export const TrendsPage: FC<{ trends: Trends; viewer?: Viewer | null }> = ({ tre
 // `canHide`: someone is signed in, so the row carries the hide switch (the same one, with the same
 // choices for an administrator, as on an analysis page; src/client/site.ts takes the row away).
 const Row: FC<{ row: TrendRow; of: number; canHide: boolean }> = ({ row, of, canHide }) => (
-  <li class="trend-row">
+  <li class="trend-row" data-tag={row.tag ? tagSlug(row.tag) : undefined}>
     <details>
       <summary class="trend-sum">
         <span class="trend-name">{row.name}</span>
+        <span class="trend-tagged">{row.tag && <span class="tag">{row.tag}</span>}</span>
         <span class="trend-bar" aria-hidden="true">
           <span style={`width: ${Math.max(2, Math.round((row.videos / Math.max(1, of)) * 100))}%`}></span>
         </span>
