@@ -1013,3 +1013,68 @@ document.addEventListener("click", (e) => {
   } else delete block.dataset.tag;
   block.querySelectorAll<HTMLElement>(".trend-tag").forEach((t) => t.setAttribute("aria-pressed", String(on && t.dataset.tag === tag)));
 });
+
+// The report's editor's notes. A noted phrase, or the number after it, opens
+// the exchange under its paragraph; again closes it. The chip at the top
+// opens them all, or closes them all.
+function showNote(id: string, open: boolean): void {
+  const panel = document.getElementById(`note-${id}`);
+  if (!panel) return;
+  panel.hidden = !open;
+  document.querySelectorAll<HTMLElement>(`.rp-mark[data-note="${CSS.escape(id)}"]`).forEach((m) => m.classList.toggle("is-open", open));
+  document.querySelectorAll<HTMLElement>(`.rp-mark-n[data-note="${CSS.escape(id)}"]`).forEach((b) => b.setAttribute("aria-expanded", String(open)));
+}
+document.addEventListener("click", (e) => {
+  if (!(e.target instanceof Element)) return;
+  const all = e.target.closest<HTMLElement>("[data-notes-all]");
+  if (all) {
+    const open = all.getAttribute("aria-pressed") !== "true";
+    all.setAttribute("aria-pressed", String(open));
+    document.querySelectorAll<HTMLElement>(".rp-noted").forEach((p) => showNote(p.id.replace(/^note-/, ""), open));
+    return;
+  }
+  const mark = e.target.closest<HTMLElement>(".rp-mark-n, .rp-mark");
+  if (!mark?.dataset.note) return;
+  // A noted phrase that is also a link still goes where it says; the number beside it opens the note.
+  if (mark.classList.contains("rp-mark") && mark.closest("a")) return;
+  const panel = document.getElementById(`note-${mark.dataset.note}`);
+  if (panel) showNote(mark.dataset.note, panel.hidden);
+});
+
+// For the editor (an administrator) reading the report: selecting a phrase
+// offers to copy it, with where it is, ready to paste into a Claude Code
+// session, which is where a note is argued out and written down
+// (.claude/skills/annotate-edition).
+if (isAdmin && document.querySelector(".report")) {
+  let offer: HTMLButtonElement | null = null;
+  const clear = () => {
+    offer?.remove();
+    offer = null;
+  };
+  document.addEventListener("mouseup", (e) => {
+    if (offer && e.target === offer) return;
+    clear();
+    const sel = window.getSelection();
+    const words = sel?.toString().replace(/\s+/g, " ").trim() ?? "";
+    const start = sel?.anchorNode instanceof Element ? sel.anchorNode : sel?.anchorNode?.parentElement;
+    const para = start?.closest<HTMLElement>(".report [data-where]");
+    if (!sel || sel.isCollapsed || words.length < 3 || !para) return;
+    const box = sel.getRangeAt(0).getBoundingClientRect();
+    const edition = document.querySelector<HTMLElement>(".report")?.dataset.edition ?? "";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "rp-copy-note";
+    button.textContent = "Copy for a note";
+    button.style.left = `${Math.max(8, box.left + window.scrollX)}px`;
+    button.style.top = `${box.bottom + window.scrollY + 8}px`;
+    button.addEventListener("click", () => {
+      void navigator.clipboard.writeText(`Note on The Fortnight ${edition}, ${para.dataset.where}: "${words}"\n\n`).then(() => {
+        button.textContent = "Copied. Paste into Claude Code";
+        setTimeout(clear, 1600);
+      });
+    });
+    document.body.append(button);
+    offer = button;
+  });
+  document.addEventListener("scroll", clear, { passive: true });
+}

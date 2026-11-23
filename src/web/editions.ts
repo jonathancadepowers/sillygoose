@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { plainOf } from "./editionText.js";
 
 // An edition of the report: where AI was focused over one window, drawn from
 // every video the followed channels published in it. Each edition is one JSON
@@ -40,6 +41,23 @@ const Thread = z.object({
 const Pick = z.object({ name: z.string(), what: z.string(), link: z.string().nullable(), channel: z.string(), publicId: z.string() });
 // A piece of advice from a video, with the moment it is given.
 const Tip = z.object({ tip: z.string(), why: z.string(), channel: z.string(), publicId: z.string(), youtubeId: z.string(), seconds: z.number() });
+// An editor's note: a phrase of the edition the editor took issue with, and
+// the exchange with the model that wrote it that followed. Notes are kept in
+// a file of their own beside the edition (<slug>.notes.json), so the draft is
+// never touched: the reader gets the report as the model wrote it, and the
+// argument about it on top.
+//   where: which paragraph. One of: lede, thread:<id>:standfirst,
+//     thread:<id>:body:<n>, tool:<n>, tip:<n>, opinion:<n>, radar:<n>, method:<n>
+//     (n counts from 0).
+//   quote: the phrase, exactly as it reads on the page, once in that paragraph.
+const Note = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/),
+  where: z.string(),
+  quote: z.string().min(2),
+  turns: z.array(z.object({ who: z.enum(["editor", "ai"]), text: z.string().min(1) })).min(1),
+});
+export type EditionNote = z.infer<typeof Note>;
+const Notes = z.object({ notes: z.array(Note) });
 const CorpusVideo = z.object({ publicId: z.string(), youtubeId: z.string(), title: z.string(), channel: z.string(), publishedAt: z.string(), durationSeconds: z.number().nullable() });
 export const Edition = z.object({
   slug: z.string(),
@@ -61,8 +79,49 @@ export const Edition = z.object({
   missing: z.array(z.object({ title: z.string(), channel: z.string(), why: z.string() })),
   method: z.array(z.string()),
 });
-export type Edition = z.infer<typeof Edition>;
+export type Edition = z.infer<typeof Edition> & { notes: EditionNote[] };
+
+// The words of one paragraph of an edition, by its `where`; null when there is no such paragraph.
+export function blockText(e: z.infer<typeof Edition>, where: string): string | null {
+  const [kind, a, b, c] = where.split(":");
+  const at = (list: string[] | undefined, n: string | undefined) => (list && n != null && /^\d+$/.test(n) ? (list[Number(n)] ?? null) : null);
+  if (kind === "lede") return e.lede;
+  if (kind === "thread") {
+    const t = e.threads.find((x) => x.id === a);
+    if (!t) return null;
+    return b === "standfirst" ? t.standfirst : b === "body" ? at(t.body, c) : null;
+  }
+  if (kind === "tool") return at(e.tools.map((x) => x.what), a);
+  if (kind === "tip") return at(e.tips.map((x) => x.why), a);
+  if (kind === "opinion") return at(e.opinion?.body, a);
+  if (kind === "radar") return at(e.radar.map((x) => x.note), a);
+  if (kind === "method") return at(e.method, a);
+  return null;
+}
 export type EditionThread = z.infer<typeof Thread>;
+
+// An edition's notes, from <slug>.notes.json if there is one. A note whose phrase is not in the
+// paragraph it names (the wording moved, a typo) is left off the page and said in the log, so a
+// broken note can never show.
+function notesFor(dir: string, slug: string, e: z.infer<typeof Edition>): EditionNote[] {
+  let raw: string;
+  try {
+    raw = readFileSync(join(dir, `${slug}.notes.json`), "utf8");
+  } catch {
+    return [];
+  }
+  const read = Notes.safeParse(JSON.parse(raw));
+  if (!read.success) {
+    console.error(`[editions] ${slug}.notes.json is not valid: ${read.error.message.slice(0, 300)}`);
+    return [];
+  }
+  return read.data.notes.filter((n) => {
+    const text = blockText(e, n.where);
+    const ok = text != null && plainOf(text).includes(n.quote);
+    if (!ok) console.error(`[editions] ${slug}: note "${n.id}" does not match its paragraph (${n.where}); left off the page`);
+    return ok;
+  });
+}
 
 let kept: Edition[] | null = null;
 // Every edition, the newest first. Read once: an edition does not change while the site runs.
@@ -76,10 +135,11 @@ export function editions(): Edition[] {
     files = [];
   }
   kept = files
+    .filter((f) => !f.endsWith(".notes.json"))
     .flatMap((f) => {
       const read = Edition.safeParse(JSON.parse(readFileSync(join(dir, f), "utf8")));
       if (!read.success) console.error(`[editions] ${f} is not a valid edition: ${read.error.message.slice(0, 300)}`);
-      return read.success ? [read.data] : [];
+      return read.success ? [{ ...read.data, notes: notesFor(dir, f.replace(/\.json$/, ""), read.data) }] : [];
     })
     .sort((a, b) => b.window.to.localeCompare(a.window.to));
   return kept;

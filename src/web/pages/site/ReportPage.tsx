@@ -1,7 +1,8 @@
 import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
 import type { Viewer } from "../../auth/session.js";
-import type { Edition, EditionThread } from "../../editions.js";
+import { blockText, type Edition, type EditionNote, type EditionThread } from "../../editions.js";
+import { markNotes, plainOf, type Seg } from "../../editionText.js";
 
 // The report: one edition of "where AI was focused", as a page to read. It
 // keeps the site's own materials (the paper, the charcoal bands, the small
@@ -37,27 +38,60 @@ const clock = (seconds: number): string => {
 const hours = (e: Edition): number => Math.round(e.corpus.reduce((n, v) => n + (v.durationSeconds ?? 0), 0) / 3600);
 const two = (n: number): string => String(n).padStart(2, "0");
 
-// Prose with links and bold: [words](v:ID) is a video's page here, [words](https://…) anywhere else, **words** bold.
-const Prose: FC<{ text: string }> = ({ text }) => {
-  const parts = text.split(/(\[[^\]]+\]\([^)]+\)|\*\*[^*]+\*\*)/g).filter(Boolean);
+// A paragraph of the edition, with any editor's notes on it. A noted phrase is
+// highlighted and followed by a small numbered button; pressing either opens
+// the exchange, which sits right under the paragraph (src/client/site.ts).
+// `where` names the paragraph (see editions.ts), `n` gives each note its number.
+type Ctx = { notes: EditionNote[]; n: Map<string, number> };
+const piece = (s: Seg) => {
+  const words = s.b ? <strong>{s.t}</strong> : <>{s.t}</>;
+  const inner = s.note ? (
+    <mark class="rp-mark" data-note={s.note}>
+      {words}
+    </mark>
+  ) : (
+    words
+  );
+  if (!s.href) return inner;
+  return s.ext ? (
+    <a href={s.href} target="_blank" rel="noopener noreferrer">
+      {inner}
+    </a>
+  ) : (
+    <a href={s.href}>{inner}</a>
+  );
+};
+const Para: FC<{ text: string; where: string; ctx: Ctx; cls?: string }> = ({ text, where, ctx, cls }) => {
+  const mine = ctx.notes.filter((x) => x.where === where);
+  const { segs } = markNotes(text, mine);
   return (
     <>
-      {parts.map((p) => {
-        const link = p.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-        if (link) {
-          const [, words, to] = link;
-          if (to!.startsWith("v:")) return <a href={`/a/${to!.slice(2)}`}>{words}</a>;
-          if (/^https:\/\//.test(to!))
-            return (
-              <a href={to} target="_blank" rel="noopener noreferrer">
-                {words}
-              </a>
-            );
-          return <>{words}</>;
-        }
-        const bold = p.match(/^\*\*([^*]+)\*\*$/);
-        return bold ? <strong>{bold[1]}</strong> : <>{p}</>;
-      })}
+      <p class={cls} data-where={where}>
+        {segs.map((s) => (
+          <>
+            {piece(s)}
+            {s.note && s.last && (
+              <button type="button" class="rp-mark-n" data-note={s.note} aria-expanded="false" aria-controls={`note-${s.note}`} aria-label={`Editor's note ${ctx.n.get(s.note) ?? ""}: show the exchange`}>
+                {ctx.n.get(s.note)}
+              </button>
+            )}
+          </>
+        ))}
+      </p>
+      {mine.map((note) => (
+        <aside class="rp-noted" id={`note-${note.id}`} hidden>
+          <p class="rp-noted-kicker">The editor pushed back</p>
+          <blockquote class="rp-noted-quote">{note.quote}</blockquote>
+          <ol class="rp-noted-turns">
+            {note.turns.map((t) => (
+              <li class={t.who === "editor" ? "is-editor" : "is-ai"}>
+                <span class="rp-noted-who">{t.who === "editor" ? "Editor" : "AI"}</span>
+                <p>{t.text}</p>
+              </li>
+            ))}
+          </ol>
+        </aside>
+      ))}
     </>
   );
 };
@@ -68,9 +102,13 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
   const titleOf = new Map(e.corpus.map((v) => [v.publicId, v]));
   const most = Math.max(1, ...e.threads.map((t) => t.channels));
   const followed = e.channels.length;
+  // The notes are numbered in the order a reader meets them.
+  const order = ["lede", ...e.threads.flatMap((t) => [`thread:${t.id}:standfirst`, ...t.body.map((_, i) => `thread:${t.id}:body:${i}`)]), ...e.tools.map((_, i) => `tool:${i}`), ...e.tips.map((_, i) => `tip:${i}`), ...(e.opinion?.body ?? []).map((_, i) => `opinion:${i}`), ...e.radar.map((_, i) => `radar:${i}`), ...e.method.map((_, i) => `method:${i}`)];
+  const placed = [...e.notes].sort((a, b) => order.indexOf(a.where) - order.indexOf(b.where) || plainOf(blockText(e, a.where) ?? "").indexOf(a.quote) - plainOf(blockText(e, b.where) ?? "").indexOf(b.quote));
+  const ctx: Ctx = { notes: e.notes, n: new Map(placed.map((x, i) => [x.id, i + 1])) };
   return (
     <SiteLayout title={`${e.headline} · The Fortnight No. ${e.number}`} current="report" viewer={viewer}>
-      <article class="report">
+      <article class="report" data-edition={e.slug}>
         {/* The nameplate: what this is, which one, and when. */}
         <header class="rp-top">
           <div class="rp-plate">
@@ -84,9 +122,7 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
           <p class="rp-kicker">Where AI was focused</p>
           <h1 class="rp-headline">{e.headline}</h1>
           {e.byline && <p class="rp-byline">{e.byline}</p>}
-          <p class="rp-lede">
-            <Prose text={e.lede} />
-          </p>
+          <Para text={e.lede} where="lede" ctx={ctx} cls="rp-lede" />
           <ul class="chips rp-facts">
             <li class="chip chip-pink">
               {e.corpus.length} videos
@@ -97,6 +133,13 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
             <li class="chip chip-yellow">{hours(e)} hours of video</li>
             <li class="chip chip-green">{e.threads.length} topics</li>
             {e.status === "draft" && <li class="chip rp-draft">Draft</li>}
+            {e.notes.length > 0 && (
+              <li class="chip rp-notes-chip">
+                <button type="button" class="chip-link" data-notes-all aria-pressed="false">
+                  {e.notes.length} {e.notes.length === 1 ? "editor's note" : "editor's notes"}
+                </button>
+              </li>
+            )}
           </ul>
         </header>
 
@@ -138,13 +181,9 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
             </header>
             <div class="rp-cols">
               <div class="rp-prose">
-                <p class="rp-standfirst">
-                  <Prose text={t.standfirst} />
-                </p>
-                {t.body.map((p) => (
-                  <p>
-                    <Prose text={p} />
-                  </p>
+                <Para text={t.standfirst} where={`thread:${t.id}:standfirst`} ctx={ctx} cls="rp-standfirst" />
+                {t.body.map((p, k) => (
+                  <Para text={p} where={`thread:${t.id}:body:${k}`} ctx={ctx} />
                 ))}
                 {/* What it was drawn from: the thread's videos, each a link to its page here. */}
                 <details class="rp-from">
@@ -239,9 +278,7 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
                         x.name
                       )}
                     </h3>
-                    <p>
-                      <Prose text={x.what} />
-                    </p>
+                    <Para text={x.what} where={`tool:${i}`} ctx={ctx} />
                   </div>
                   <a class="rp-pick-from" href={`/a/${x.publicId}`}>
                     {x.channel}
@@ -264,9 +301,7 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
                   <span class="rp-pick-n">{two(i + 1)}</span>
                   <div class="rp-pick-main">
                     <h3>{x.tip}</h3>
-                    <p>
-                      <Prose text={x.why} />
-                    </p>
+                    <Para text={x.why} where={`tip:${i}`} ctx={ctx} />
                   </div>
                   <span class="rp-pick-from">
                     <a href={`/a/${x.publicId}`}>{x.channel}</a>
@@ -287,10 +322,8 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
           <section class="rp-opinion" id="take">
             <p class="rp-opinion-kicker">Hot take</p>
             <h2 class="rp-opinion-title">{e.opinion.title}</h2>
-            {e.opinion.body.map((p) => (
-              <p>
-                <Prose text={p} />
-              </p>
+            {e.opinion.body.map((p, k) => (
+              <Para text={p} where={`opinion:${k}`} ctx={ctx} />
             ))}
             <p class="rp-opinion-sign">An opinion, from the AI that wrote this edition. Everything else reports what others said.</p>
           </section>
@@ -300,12 +333,10 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
           <section class="rp-radar" id="radar">
             <h2 class="rp-section-title">Also talked about</h2>
             <ul class="rp-radar-grid">
-              {e.radar.map((r) => (
+              {e.radar.map((r, k) => (
                 <li>
                   <h3>{r.publicId ? <a href={`/a/${r.publicId}`}>{r.title}</a> : r.title}</h3>
-                  <p>
-                    <Prose text={r.note} />
-                  </p>
+                  <Para text={r.note} where={`radar:${k}`} ctx={ctx} />
                 </li>
               ))}
             </ul>
@@ -360,10 +391,8 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
           )}
           <div class="rp-method">
             <h3 class="rp-label">How this was made</h3>
-            {e.method.map((p) => (
-              <p>
-                <Prose text={p} />
-              </p>
+            {e.method.map((p, k) => (
+              <Para text={p} where={`method:${k}`} ctx={ctx} />
             ))}
           </div>
         </section>
