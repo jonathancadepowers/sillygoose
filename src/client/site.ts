@@ -1096,6 +1096,92 @@ if (noteBox) {
     window.clearTimeout(asking);
     asking = 0;
   };
+  // Toasts, for the editor: one at the bottom left for each discussion they have sent something to,
+  // stacked, saying whether the answer has come. A press opens that discussion; once its answer has
+  // been opened the toast goes. They are kept in this browser, so they are still there after the page
+  // is read again (which a new note does) or left and come back to.
+  type Sent = { id: string; at: number };
+  const sentKey = `sg-notes-sent:${document.querySelector<HTMLElement>(".report")?.dataset.edition ?? ""}`;
+  const HOUR = 60 * 60 * 1000;
+  let sent: Sent[] = [];
+  let drawn = "";
+  if (form) {
+    try {
+      const kept: unknown = JSON.parse(localStorage.getItem(sentKey) ?? "[]");
+      if (Array.isArray(kept)) sent = kept.filter((k): k is Sent => !!k && typeof k.id === "string" && typeof k.at === "number");
+    } catch {
+      sent = [];
+    }
+  }
+  const keep = () => {
+    try {
+      localStorage.setItem(sentKey, JSON.stringify(sent));
+    } catch {
+      // Not kept: the toasts last until the page is left.
+    }
+  };
+  const noteOf = (id: string) => document.getElementById(`note-${id}`);
+  // A discussion still owed an answer, sent within the hour: worth asking the site about.
+  const owed = () => sent.some((s) => noteOf(s.id)?.dataset.waiting && Date.now() - s.at < HOUR);
+  const tray = form ? document.createElement("div") : null;
+  if (tray) {
+    tray.className = "rp-toasts";
+    tray.setAttribute("role", "status");
+    tray.setAttribute("aria-live", "polite");
+    document.body.append(tray);
+  }
+  const toasts = () => {
+    if (!tray) return;
+    // Gone: a note that is no longer on the page, and one whose answer is on screen now.
+    const before = sent.length;
+    sent = sent.filter((s) => {
+      const note = noteOf(s.id);
+      return note && !(noteBox.open && notes[at] === note && !note.dataset.waiting);
+    });
+    if (sent.length !== before) keep();
+    // Drawn again only when something has changed, or each one would fade in afresh every time the site is asked.
+    const now = sent.map((s) => `${s.id}:${noteOf(s.id)?.dataset.waiting ? (Date.now() - s.at < HOUR ? "w" : "late") : "a"}`).join("|");
+    if (now === drawn) return;
+    drawn = now;
+    tray.replaceChildren(
+      ...sent.map((s) => {
+        const note = noteOf(s.id)!;
+        const waiting = !!note.dataset.waiting;
+        const toast = document.createElement("div");
+        toast.className = "rp-toast";
+        toast.dataset.state = waiting ? "waiting" : "answered";
+        const open = document.createElement("button");
+        open.type = "button";
+        open.className = "rp-toast-open";
+        const dot = document.createElement("i");
+        const words = document.createElement("span");
+        words.className = "rp-toast-words";
+        const status = document.createElement("strong");
+        status.textContent = waiting ? (Date.now() - s.at < HOUR ? "Waiting for the AI" : "Still waiting. Check back later") : "The AI replied. Open it";
+        const about = document.createElement("span");
+        about.textContent = `Discussion #${note.dataset.n ?? ""}: \u201c${note.querySelector(".rp-noted-quote")?.textContent ?? ""}\u201d`;
+        words.append(status, about);
+        open.append(dot, words);
+        open.addEventListener("click", () => show(notes.indexOf(note), true));
+        const shut = document.createElement("button");
+        shut.type = "button";
+        shut.className = "rp-toast-shut";
+        shut.setAttribute("aria-label", "Dismiss");
+        shut.textContent = "\u00d7";
+        shut.addEventListener("click", () => {
+          sent = sent.filter((x) => x.id !== s.id);
+          keep();
+          toasts();
+        });
+        toast.append(open, shut);
+        return toast;
+      }),
+    );
+  };
+  const track = (id: string) => {
+    sent = [...sent.filter((s) => s.id !== id), { id, at: Date.now() }];
+    keep();
+  };
   // Asks the site how the notes stand, and brings the page up to date. Keeps asking while the open note waits.
   const sync = async (): Promise<void> => {
     stop();
@@ -1114,8 +1200,9 @@ if (noteBox) {
       else delete kept.dataset.waiting;
       if (kept === open && noteBox.open) show(at, true);
     }
-    // For a quarter of an hour; after that the answer is there on the next visit.
-    if (noteBox.open && notes[at]?.dataset.waiting && Date.now() - asked < 15 * 60 * 1000) asking = window.setTimeout(() => void sync(), 2500);
+    toasts();
+    // For a quarter of an hour (an hour for a toast); after that the answer is there on the next visit.
+    if ((noteBox.open && notes[at]?.dataset.waiting && Date.now() - asked < 15 * 60 * 1000) || owed()) asking = window.setTimeout(() => void sync(), 2500);
   };
   const dress = (aside: HTMLElement | null) => {
     const waiting = !!aside?.dataset.waiting;
@@ -1149,6 +1236,8 @@ if (noteBox) {
     lit(true);
     dress(note);
     if (!noteBox!.open) noteBox!.showModal();
+    // Its answer is on screen now, so its toast has done its work.
+    toasts();
   }
   // The dialog with nothing in it but the phrase and a place to write.
   const begin = (where: string, quote: string) => {
@@ -1225,6 +1314,8 @@ if (noteBox) {
     stop();
     at = -1;
     fresh = null;
+    toasts();
+    if (owed()) asking = window.setTimeout(() => void sync(), 2500);
   });
   const post = (path: string, data: unknown) =>
     fetch(path, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(data) })
@@ -1244,14 +1335,18 @@ if (noteBox) {
         return;
       }
       field!.value = "";
-      // A new note changes the page itself (the phrase is marked), so the page is read again and opens on it.
+      // Sent: the box closes and a toast at the bottom left says how the discussion stands.
+      // A new note changes the page itself (the phrase is marked), so the page is read again; the toast is waiting there.
       if (fresh && data.id) {
-        history.replaceState(null, "", `#note-${data.id}`);
+        track(data.id);
+        history.replaceState(null, "", location.pathname + location.search);
         location.reload();
         return;
       }
+      if (open) track(open.id.replace(/^note-/, ""));
       asked = Date.now();
-      void sync().then(() => (body.scrollTop = body.scrollHeight));
+      noteBox.close();
+      void sync();
     });
   });
   remove?.addEventListener("click", () => {
@@ -1268,6 +1363,8 @@ if (noteBox) {
   });
   const named = notes.findIndex((n) => `#${n.id}` === location.hash);
   if (named >= 0) show(named, true);
+  toasts();
+  if (owed() && !asking) asking = window.setTimeout(() => void sync(), 2500);
 
   // The editor selects a phrase, within one paragraph, and is offered a note on it.
   if (form) {

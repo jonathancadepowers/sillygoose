@@ -1966,6 +1966,25 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .rp-note-wait i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); animation: rp-wait 1.4s ease-in-out infinite; }
 @keyframes rp-wait { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .rp-note-wait i { animation: none; } }
+
+/* Toasts, for the editor: a discussion sent to the AI, and whether its answer has come. They stack at
+   the bottom left, the newest lowest. The whole toast opens the discussion; the cross puts it away. */
+.rp-toasts { position: fixed; left: 16px; bottom: 16px; z-index: 40; display: flex; flex-direction: column; gap: 8px; width: min(340px, calc(100vw - 32px)); pointer-events: none; }
+.rp-toast { pointer-events: auto; display: flex; align-items: stretch; border: 1.5px solid var(--ink); border-radius: 8px; background: #f7f4ee; box-shadow: 0 6px 18px rgba(28, 28, 28, 0.16); overflow: hidden; animation: rp-toast-in 0.22s ease-out; }
+.rp-toast[data-state="answered"] { background: #fbeecb; }
+.rp-toast-open { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 10px; padding: 10px 4px 10px 12px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.rp-toast-open i { flex: none; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--orange); animation: rp-wait 1.4s ease-in-out infinite; }
+.rp-toast[data-state="answered"] .rp-toast-open i { background: var(--ink); animation: none; }
+.rp-toast-words { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rp-toast-words strong { font-size: 13px; font-weight: 800; line-height: 18px; }
+.rp-toast-words span { font-size: 12px; line-height: 16px; color: #5e594f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-toast-shut { flex: none; width: 34px; border: 0; background: none; font: inherit; font-size: 18px; line-height: 1; color: #6d685e; cursor: pointer; }
+.rp-toast-open:focus-visible, .rp-toast-shut:focus-visible { outline: 2px solid var(--ink); outline-offset: -3px; }
+@media (hover: hover) { .rp-toast-open:hover strong { text-decoration: underline; text-underline-offset: 3px; } .rp-toast-shut:hover { color: var(--ink); } }
+/* It only slides: a toast must never be left unseen because its entrance did not finish. */
+@keyframes rp-toast-in { from { transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .rp-toast, .rp-toast-open i { animation: none; } }
+@media print { .rp-toasts { display: none; } }
 /* For the editor only: where a note is written and added to. */
 .rp-note-say { flex: none; padding: 12px 24px 0; border-top: 1px solid var(--rule); }
 .rp-note-field { display: block; width: 100%; min-height: 76px; max-height: 30vh; padding: 10px 12px; border: 1px solid #b9b3a6; border-radius: 6px; font: inherit; font-size: 16px; line-height: 23px; color: var(--ink); background: #fff; resize: vertical; }
