@@ -2041,9 +2041,10 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 }
 @media (max-width: 640px) {
   .report { padding: 28px 20px 80px; }
+  /* On a phone: the name and the issue on one line, what it covers on the next. */
   .rp-plate { grid-template-columns: 1fr auto; row-gap: 4px; }
-  .rp-plate .rp-name { grid-column: 1 / -1; }
-  .rp-dates { justify-self: end; }
+  .rp-plate .rp-issue { white-space: nowrap; }
+  .rp-dates { grid-column: 1 / -1; justify-self: start; }
   .rp-kicker { margin-top: 30px; font-size: 23px; }
   .rp-brief-bar { display: none; }
   .rp-brief-title { flex: 1 1 auto; font-size: 17px; line-height: 21px; }

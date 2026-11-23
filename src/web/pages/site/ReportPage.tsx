@@ -139,7 +139,7 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
           <div class="rp-plate">
             <span class="rp-name">Field Notes</span>
             <span class="rp-issue">Issue {issueNo(e.number)}</span>
-            <span class="rp-dates">{span(e.window.from, e.window.to)}</span>
+            <span class="rp-dates">Covers videos from {span(e.window.from, e.window.to)}</span>
           </div>
           <p class="rp-kicker">
             {/* A hand-drawn arrow from this line, curving out to the left, to the headline. */}
@@ -195,8 +195,8 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
         </header>
 
         {/* The whole fortnight at a glance: each thread, and how many of the channels it ran through. */}
-        <nav class="rp-brief" aria-label="The loudest topics these past two weeks">
-          <h2 class="rp-label">The <strong>loudest</strong> topics these past two weeks</h2>
+        <nav class="rp-brief" aria-label="AI’s loudest topics over the past two weeks">
+          <h2 class="rp-label">AI’s <strong>loudest</strong> topics over the past two weeks</h2>
           <ol class="rp-brief-list">
             {e.threads.map((t, i) => (
               <li>
