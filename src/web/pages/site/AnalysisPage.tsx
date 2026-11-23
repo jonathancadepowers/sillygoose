@@ -306,6 +306,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                     {/* The row's number is drawn before the name (see .item-name). */}
                     <h3 class="item-name">
                       <span class="item-title">{t.name}</span>
+                      {t.role === "key" && <span class="item-flag item-flag-key">Key</span>}
                       {t.role === "sponsor" && <span class="item-flag">Sponsor</span>}
                     </h3>
                     <p class="item-novice">{t.novice}</p>
