@@ -235,7 +235,7 @@ export const ReportPage: FC<{ edition: Edition; review?: Review | null; viewer?:
                     <span style={`width: ${Math.round((t.channels / most) * 100)}%`}></span>
                   </span>
                   <span class="rp-brief-count">
-                    {t.channels} of {followed} channels
+                    {t.channels} of {followed} followed
                   </span>
                 </a>
               </li>
