@@ -1015,31 +1015,60 @@ document.addEventListener("click", (e) => {
 });
 
 // The report's editor's notes. A noted phrase, or the number after it, opens
-// the exchange under its paragraph; again closes it. The chip at the top
-// opens them all, or closes them all.
-function showNote(id: string, open: boolean): void {
-  const panel = document.getElementById(`note-${id}`);
-  if (!panel) return;
-  panel.hidden = !open;
-  document.querySelectorAll<HTMLElement>(`.rp-mark[data-note="${CSS.escape(id)}"]`).forEach((m) => m.classList.toggle("is-open", open));
-  document.querySelectorAll<HTMLElement>(`.rp-mark-n[data-note="${CSS.escape(id)}"]`).forEach((b) => b.setAttribute("aria-expanded", String(open)));
+// the exchange about it in a dialog; Previous and Next (or the arrow keys)
+// step through the edition's notes in the order they come. The chip at the
+// top opens the first.
+const noteBox = document.querySelector<HTMLDialogElement>(".rp-note-box");
+if (noteBox) {
+  const notes = Array.from(document.querySelectorAll<HTMLElement>(".rp-noted")).sort((a, b) => Number(a.dataset.n) - Number(b.dataset.n));
+  const body = noteBox.querySelector<HTMLElement>(".rp-note-body")!;
+  let at = -1;
+  const lit = (on: boolean) => {
+    const id = notes[at]?.id.replace(/^note-/, "");
+    if (id) document.querySelectorAll<HTMLElement>(`[data-note="${CSS.escape(id)}"]`).forEach((m) => m.classList.toggle("is-open", on));
+  };
+  const show = (index: number) => {
+    const note = notes[index];
+    if (!note) return;
+    lit(false);
+    at = index;
+    const copy = note.cloneNode(true) as HTMLElement;
+    copy.hidden = false;
+    copy.removeAttribute("id");
+    body.replaceChildren(copy);
+    body.scrollTop = 0;
+    noteBox.querySelector(".rp-note-num")!.textContent = note.dataset.n ?? "";
+    noteBox.querySelector(".rp-note-pos")!.textContent = notes.length > 1 ? `${index + 1} of ${notes.length}` : "";
+    noteBox.querySelector<HTMLButtonElement>('[data-step="-1"]')!.disabled = index <= 0;
+    noteBox.querySelector<HTMLButtonElement>('[data-step="1"]')!.disabled = index >= notes.length - 1;
+    noteBox.querySelector<HTMLElement>(".rp-note-steps")!.hidden = notes.length < 2;
+    lit(true);
+    if (!noteBox.open) noteBox.showModal();
+  };
+  document.addEventListener("click", (e) => {
+    if (!(e.target instanceof Element)) return;
+    if (e.target.closest("[data-notes-first]")) return show(0);
+    const mark = e.target.closest<HTMLElement>(".rp-mark-n, .rp-mark");
+    if (!mark?.dataset.note || noteBox.contains(mark)) return;
+    // A noted phrase that is also a link still goes where it says; the number beside it opens the note.
+    if (mark.classList.contains("rp-mark") && mark.closest("a")) return;
+    show(notes.findIndex((n) => n.id === `note-${mark.dataset.note}`));
+  });
+  noteBox.addEventListener("click", (e) => {
+    if (e.target === noteBox) return noteBox.close();
+    const step = e.target instanceof Element ? e.target.closest<HTMLElement>(".rp-note-step") : null;
+    if (step) show(at + Number(step.dataset.step));
+  });
+  noteBox.querySelector(".prompt-close")?.addEventListener("click", () => noteBox.close());
+  noteBox.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") show(at - 1);
+    else if (e.key === "ArrowRight") show(at + 1);
+  });
+  noteBox.addEventListener("close", () => {
+    lit(false);
+    at = -1;
+  });
 }
-document.addEventListener("click", (e) => {
-  if (!(e.target instanceof Element)) return;
-  const all = e.target.closest<HTMLElement>("[data-notes-all]");
-  if (all) {
-    const open = all.getAttribute("aria-pressed") !== "true";
-    all.setAttribute("aria-pressed", String(open));
-    document.querySelectorAll<HTMLElement>(".rp-noted").forEach((p) => showNote(p.id.replace(/^note-/, ""), open));
-    return;
-  }
-  const mark = e.target.closest<HTMLElement>(".rp-mark-n, .rp-mark");
-  if (!mark?.dataset.note) return;
-  // A noted phrase that is also a link still goes where it says; the number beside it opens the note.
-  if (mark.classList.contains("rp-mark") && mark.closest("a")) return;
-  const panel = document.getElementById(`note-${mark.dataset.note}`);
-  if (panel) showNote(mark.dataset.note, panel.hidden);
-});
 
 // For the editor (an administrator) reading the report: selecting a phrase
 // offers to copy it, with where it is, ready to paste into a Claude Code

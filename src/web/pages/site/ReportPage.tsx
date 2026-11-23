@@ -40,7 +40,9 @@ const two = (n: number): string => String(n).padStart(2, "0");
 
 // A paragraph of the edition, with any editor's notes on it. A noted phrase is
 // highlighted and followed by a small numbered button; pressing either opens
-// the exchange, which sits right under the paragraph (src/client/site.ts).
+// the exchange in a dialog over the page (src/client/site.ts), which can be
+// stepped through note by note. Each exchange is written into the page beside
+// its paragraph, out of sight, and the dialog shows a copy of it.
 // `where` names the paragraph (see editions.ts), `n` gives each note its number.
 type Ctx = { notes: EditionNote[]; n: Map<string, number> };
 const piece = (s: Seg) => {
@@ -71,7 +73,7 @@ const Para: FC<{ text: string; where: string; ctx: Ctx; cls?: string }> = ({ tex
           <>
             {piece(s)}
             {s.note && s.last && (
-              <button type="button" class="rp-mark-n" data-note={s.note} aria-expanded="false" aria-controls={`note-${s.note}`} aria-label={`Editor's note ${ctx.n.get(s.note) ?? ""}: show the exchange`}>
+              <button type="button" class="rp-mark-n" data-note={s.note} aria-haspopup="dialog" aria-label={`Editor's note ${ctx.n.get(s.note) ?? ""}: show the exchange`}>
                 {ctx.n.get(s.note)}
               </button>
             )}
@@ -79,7 +81,7 @@ const Para: FC<{ text: string; where: string; ctx: Ctx; cls?: string }> = ({ tex
         ))}
       </p>
       {mine.map((note) => (
-        <aside class="rp-noted" id={`note-${note.id}`} hidden>
+        <aside class="rp-noted" id={`note-${note.id}`} data-n={ctx.n.get(note.id)} hidden>
           <p class="rp-noted-kicker">The editor pushed back</p>
           <blockquote class="rp-noted-quote">{note.quote}</blockquote>
           <ol class="rp-noted-turns">
@@ -135,7 +137,7 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
             {e.status === "draft" && <li class="chip rp-draft">Draft</li>}
             {e.notes.length > 0 && (
               <li class="chip rp-notes-chip">
-                <button type="button" class="chip-link" data-notes-all aria-pressed="false">
+                <button type="button" class="chip-link" data-notes-first aria-haspopup="dialog">
                   {e.notes.length} {e.notes.length === 1 ? "editor's note" : "editor's notes"}
                 </button>
               </li>
@@ -341,6 +343,36 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
               ))}
             </ul>
           </section>
+        )}
+
+        {/* Where an editor's note is read: the phrase, then the exchange about it. */}
+        {e.notes.length > 0 && (
+          <dialog class="prompt rp-note-box" aria-labelledby="rp-note-title">
+            <div class="prompt-head">
+              <div>
+                <h2 class="prompt-title" id="rp-note-title">
+                  Editor's note <span class="rp-note-num"></span>
+                </h2>
+              </div>
+              <button type="button" class="pip-min prompt-close" aria-label="Close" title="Close">
+                <svg viewBox="0 0 10 10" aria-hidden="true">
+                  <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                </svg>
+              </button>
+            </div>
+            <div class="rp-note-body"></div>
+            <div class="prompt-foot rp-note-foot">
+              <span class="prompt-size rp-note-pos"></span>
+              <span class="rp-note-steps">
+                <button type="button" class="rp-note-step" data-step="-1">
+                  Previous
+                </button>
+                <button type="button" class="rp-note-step" data-step="1">
+                  Next
+                </button>
+              </span>
+            </div>
+          </dialog>
         )}
 
         {/* Everything it was drawn from, and how it was made. */}
