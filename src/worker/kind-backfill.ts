@@ -1,8 +1,10 @@
 // Says of every tool the site holds whether it is a product, an AI model or a
 // company, for the tools extracted before that was asked (kind is null).
 // One model call per 80 names; safe to run again (it only fills what is empty).
-//   locally:     npx tsx src/worker/kind-backfill.ts
-//   production:  node dist/worker/kind-backfill.js
+//   locally:     npx tsx src/worker/kind-backfill.ts [--companies]
+//   production:  node dist/worker/kind-backfill.js [--companies]
+// --companies: asks again about everything now marked a company (after the
+// rule for telling a company from its product changed).
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, pool } from "../db/client.js";
@@ -20,6 +22,8 @@ const SYSTEM = `You are shown a numbered list of things named in videos about AI
 - model: an AI model itself, from any maker (GPT-6.2 Sol, Kimi K3.1 Pro, DeepSeek R1, Qwen, Flux, Whisper, a named open-weights model).
 - company: a company, lab or organization itself (Anthropic, NVIDIA, a university).
 - product: everything else a person uses: an app, a service, a library, a framework, a device, a benchmark, including the apps built around a model (ChatGPT, Claude Code).
+
+When a name is both a company and the product it makes (Lovable, Cursor, Notion, Midjourney, Perplexity), it is a product: company is only for an organization named as an organization, one that makes several things or none a viewer would use (Anthropic, NVIDIA, Microsoft, a university).
 
 Answer for every number, once. Return only JSON matching the schema.`;
 
@@ -44,6 +48,10 @@ for (const r of loose) {
 }
 console.log(`[kind] ${moved} insights moved out of Frontier models`);
 
+if (process.argv.includes("--companies")) {
+  const again = await db.execute(sql`update analysis_items set kind = null, company = null where section = 'tool' and lab is null and kind = 'company'`);
+  console.log(`[kind] ${again.rowCount ?? 0} insights marked company will be asked about again`);
+}
 const rows = ((await db.execute(sql`
   select lower(name) as key, max(name) as name, max(novice) as novice
   from analysis_items where section = 'tool' and lab is null and kind is null
