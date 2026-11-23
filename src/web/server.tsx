@@ -15,6 +15,8 @@ import { defaultThings } from "./admin.js";
 import { hiddenThings } from "./notebook.js";
 import { ModelsPage } from "./pages/site/ModelsPage.js";
 import { PrivacyPage } from "./pages/site/PrivacyPage.js";
+import { ChannelsPage } from "./pages/site/ChannelsPage.js";
+import { loadChannelList } from "./channelList.js";
 import { refreshSourceStats } from "../analysis/sourceStats.js";
 import { loadChatPrompt } from "./chatPrompt.js";
 import { makeCloudflareOnly } from "./cloudflare.js";
@@ -54,6 +56,7 @@ app.route("/", reportRoutes);
 // of every video analysed so far (reached from the navbar's menu bars).
 app.get("/", async (c) => c.html(<HomePage viewer={await viewerFrom(c)} />));
 app.get("/privacy", async (c) => c.html(<PrivacyPage viewer={await viewerFrom(c)} />));
+app.get("/channels", async (c) => c.html(<ChannelsPage list={await loadChannelList()} viewer={await viewerFrom(c)} />));
 app.get("/library", async (c) => c.html(<LibraryPage rows={await loadLibrary()} viewer={await viewerFrom(c)} />));
 // Trends: what all the analysed videos, taken together, talk about (trends.ts).
 app.get("/trends", async (c) => {

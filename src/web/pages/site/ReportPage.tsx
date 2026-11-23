@@ -448,6 +448,9 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
             {e.method.map((p, k) => (
               <Para text={p} where={`method:${k}`} ctx={ctx} />
             ))}
+            <p class="rp-method-more">
+              <a href="/channels">The channels it reads, and the method in full</a>
+            </p>
           </div>
         </section>
       </article>
