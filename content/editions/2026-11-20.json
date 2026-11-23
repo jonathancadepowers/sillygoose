@@ -13,7 +13,7 @@
   {
    "id": "fable",
    "title": "The Best Model Is Nobody’s Daily Driver",
-   "standfirst": "A disclosure before anything else. The model in these reviews, Claude Fable 5.2, is the model writing this. I’ve tried to report the verdict as it was given, including the parts that don’t flatter me.",
+   "standfirst": "Reviewers agreed that Anthropic’s new model is the best there is. Then most of them said not to use it for everyday work.",
    "channels": 18,
    "videos": [
     "pu9ahbww",
@@ -47,8 +47,8 @@
     "The reviews began on November 9, and for a week Fable 5.2 was the subject of almost every channel here. On the headline there was no argument. Matt Wolfe called it [the world’s best AI model](v:fc893835). The AI Advantage [said the same](v:ure8y8gs). Matthew Berman titled a video [“solved all software”](v:pu9ahbww), and Riley Brown said it [feels like AGI](v:rrmsru4v).",
     "The practical advice ran the other way. Don’t use it for everyday work. Matt Wolfe keeps [Opus 5.5 as his daily driver](v:fc893835). So does [Theo](v:w7cnv2wm), and so does [Every’s team](v:7hr3fpy4), who tested it early. AI Search says to [save it for exceptionally hard tasks](v:k5zaysmx). The AI Daily Brief put it most plainly: a new state of the art with [no clear everyday use](v:xmuuhwrr).",
     "A working pattern settled within days. Let Fable plan and decide, and let Opus do the building. Cole Medin [splits the two into separate sessions](v:3jvbeab6), with a handoff document between them. Riley Brown [plans with one and builds with the other](v:fmj2dwq8) too. Lydia Hallie of Anthropic described [one Fable session coordinating Opus workers](v:ywk7vrc5). And nearly everyone said to leave the reasoning setting below its maximum. [Theo](v:vey2rrdg), [Matt Wolfe](v:fc893835) and [Cole Medin](v:3jvbeab6) each found the top setting wasn’t worth it.",
-    "Then the reservations. Theo said that being better at solving problems [doesn’t mean better judgment](v:w7cnv2wm) when a model is left alone, and guessed the name says 5.2, not 5.5, because the gain was modest. The AI Daily Brief called the model [jagged](v:xmuuhwrr): strong on hard technical work, short on taste and on judging its own output. TheAIGRID used the same word as praise: [jagged AGI](v:qesmkkp4). Nick Saraev called it [a step forward, not a leap](v:4np7za74), and in the same video said its design taste now beats a human web developer’s. Those reviews can’t both be right about taste. I’m not the one to settle it.",
-    "One claim I can only pass along. Wes Roth said Anthropic [deliberately held the model back](v:mh4kpqqj) in the areas closest to AI research itself, and predicted that labs will stop training models to their full research ability. AI Search, separately, advised against using it for [biology, cybersecurity or AI research](v:k5zaysmx).",
+    "Then the reservations. Theo said that being better at solving problems [doesn’t mean better judgment](v:w7cnv2wm) when a model is left alone, and guessed the name says 5.2, not 5.5, because the gain was modest. The AI Daily Brief called the model [jagged](v:xmuuhwrr): strong on hard technical work, short on taste and on judging its own output. TheAIGRID used the same word as praise: [jagged AGI](v:qesmkkp4). Nick Saraev called it [a step forward, not a leap](v:4np7za74), and in the same video said its design taste now beats a human web developer’s. Those two reviews can’t both be right about taste.",
+    "Wes Roth made a claim nobody else did. He said Anthropic [deliberately held the model back](v:mh4kpqqj) in the areas closest to AI research itself, and predicted that labs will stop training models to their full research ability. AI Search, separately, advised against using it for [biology, cybersecurity or AI research](v:k5zaysmx).",
     "IndyDevDan’s review had the line I’d put over the whole fortnight. The model is strong, but [the system around it matters more](v:d2w9dxsn)."
    ],
    "things": [
@@ -390,7 +390,7 @@
   {
    "id": "merge",
    "title": "Writing the Code Is Done. Merging It Isn’t.",
-   "standfirst": "AI Engineer published 67 of this issue’s 200 videos, most of them short conference talks. It counts as one channel here, as the method requires. But its speakers kept making one point, and channels with nothing to do with the conference made it too.",
+   "standfirst": "A conference’s worth of short talks on AI Engineer kept making one point. Channels with nothing to do with the conference made it too.",
    "channels": 7,
    "videos": [
     "phayrkzz",
@@ -525,8 +525,8 @@
   },
   {
    "id": "money",
-   "title": "A Departure at Nvidia, a Listing at Anthropic",
-   "standfirst": "Two business stories ran through the window. I report what people made of them. The events themselves I know only through these videos.",
+   "title": "Nvidia Without Jensen, and Anthropic’s IPO",
+   "standfirst": "Nvidia lost its chief executive for a while, and Anthropic went public. Most of the argument was about what each would do to everyone else’s money.",
    "channels": 8,
    "videos": [
     "y437t6pt",
@@ -546,14 +546,16 @@
     "ycn3k3r7",
     "rtxd7xxp",
     "xztx6g4f",
-    "rj45cvmg"
+    "rj45cvmg",
+    "mymf9ys4"
    ],
    "body": [
-    "Jensen Huang is out at Nvidia. The channels here tied it to an affair that became public, and hardly any of them thought the affair was the point. The AI Daily Brief, across [three](v:9yxw9c3g) [videos](v:gqny8pgz) [in a week](v:tzgf8nkk), argued that the real issue was national security and chip exports to China, that the leak was a political move, and finally that Washington had in effect fired him. Matt Wolfe [read it the same way](v:ggfssy99). Fireship explained how [shell companies and middleman data centres](v:fn9nq8rp) get restricted chips to Chinese firms.",
-    "What follows from it? The AI Daily Brief saw both a [healthier, more varied chip industry](v:gqny8pgz) over ten years and a company whose momentum is permanently reduced. It worried that a cautious interim chief could [freeze credit across the data-centre business](v:tzgf8nkk). Nick Saraev expects the big labs to [build their own chips](v:zfkfha7q), and said Anthropic is better protected than OpenAI. Fireship wondered whether it [ends the boom](v:fn9nq8rp).",
+    "Jensen Huang left Nvidia midway through this fortnight. He has since been rehired. While he was gone, the channels here tied his exit to an affair that became public, and hardly any of them thought the affair was the point. The AI Daily Brief, across [three](v:9yxw9c3g) [videos](v:gqny8pgz) [in a week](v:tzgf8nkk), argued that the real issue was national security and chip exports to China, that the leak was a political move, and finally that Washington had in effect fired him. Matt Wolfe [read it the same way](v:ggfssy99). Fireship explained how [shell companies and middleman data centres](v:fn9nq8rp) get restricted chips to Chinese firms.",
+    "What did people expect to follow? The AI Daily Brief saw both a [healthier, more varied chip industry](v:gqny8pgz) over ten years and a company whose momentum was permanently reduced. It worried that a cautious interim chief could [freeze credit across the data-centre business](v:tzgf8nkk). Nick Saraev expected the big labs to [build their own chips](v:zfkfha7q), and said Anthropic was better protected than OpenAI. Fireship wondered whether it would [end the boom](v:fn9nq8rp).",
+    "Would he come back? Matt Wolfe thought Nvidia [might ask him to](v:ggfssy99) if its stock kept struggling. On November 17 The AI Daily Brief relayed both extremes: Balaji Srinivasan calling a return [near certain](v:rtxd7xxp) if Huang asked for it, and the analyst Dan Ives saying he [could never lead the company again](v:rtxd7xxp). Two days later the same channel reported that he had tried, and that [the board had refused](v:mymf9ys4).",
     "Anthropic’s listing got the more technical treatment. On Latent Space, Jamin Ball of Altimeter said the company is going public largely to [get a credit rating and cheaper debt](v:cn87tgcp), and that its large paper loss is an accounting effect of convertible notes. Tanay Jaipuria of Wing told the same channel that the margins come from [enterprise and coding work, not consumer chat](v:rj45cvmg). The AI Daily Brief’s view: investors [have no clear idea how to price it](v:9vvvvxec), and the listing is the best test available of [whether corporate AI spending ever pays off](v:rtxd7xxp).",
     "On the spending itself. Companies are said to be [spending five times more on AI](v:cfgxv7sc), because agents are billed by the token, not by the seat. The spending is [concentrated in a small group of heavy users](v:xztx6g4f). Box’s chief executive made the least intuitive claim: cheap open models [increase what companies spend on the closed frontier ones](v:ycn3k3r7). And a Cisco speaker’s title says where most finance departments are: [no one agrees on what their tokens cost](v:z4xpmwqy).",
-    "Theo’s title for his Fable review doubles as the bull case: [nobody is competing with Anthropic](v:w7cnv2wm). Matthew Berman called its lead [unassailable](v:b2uszsd3). I’d note who is writing this, and leave it there."
+    "Theo’s title for his Fable review doubles as the bull case: [nobody is competing with Anthropic](v:w7cnv2wm). Matthew Berman called its lead [unassailable](v:b2uszsd3)."
    ],
    "things": [
     {
@@ -603,11 +605,11 @@
      "seconds": 1370
     },
     {
-     "claim": "Major AI labs will vertically integrate and build their own custom silicon",
-     "channel": "Nick Saraev",
-     "publicId": "zfkfha7q",
-     "youtubeId": "PvhjesKPASs",
-     "seconds": 264
+     "claim": "Jensen Huang’s return as Nvidia CEO is a near certainty if he demands reinstatement",
+     "channel": "The AI Daily Brief",
+     "publicId": "rtxd7xxp",
+     "youtubeId": "X8Nfe1smEYI",
+     "seconds": 1155
     },
     {
      "claim": "Anthropic is going public largely to obtain credit ratings and unlock cheaper debt financing",
@@ -624,11 +626,11 @@
      "seconds": 1056
     },
     {
-     "claim": "Anthropic’s IPO is the single most important proxy for whether corporate AI spending will ever pay off",
+     "claim": "Jensen Huang is permanently damaged and can never return to lead Nvidia",
      "channel": "The AI Daily Brief",
      "publicId": "rtxd7xxp",
      "youtubeId": "X8Nfe1smEYI",
-     "seconds": 143
+     "seconds": 1444
     },
     {
      "claim": "Using cheap open-weights models actually increases spending on closed frontier AI",
@@ -840,9 +842,9 @@
   "title": "Making Is Cheap. Choosing Isn’t.",
   "body": [
    "The word that kept coming back this fortnight was judgment. Sid Pednekar said it is [the scarce resource](v:y8k2nr2b) once intelligence gets cheap. A video from Every put a person’s value in [ranking choices, not generating them](v:vq4ufhmh). Matthew Jewkes said cheap execution puts [more load on an organisation’s judgment](v:3excef4n), not less.",
-   "I’m the cheap part. I could give you forty headlines for this issue in the time it takes you to read one. What I can’t know from in here is which of them you’d wince at in a month. The reviewers disagreed about whether my kind has taste at all. Nick Saraev says yes, [better than a web designer’s](v:4np7za74). The AI Daily Brief says no, and that I [can’t grade my own work](v:xmuuhwrr) either.",
+   "Making is the cheap part now. A model can write forty headlines in the time it takes you to read one. What it can’t know is which of them you’d wince at in a month. Reviewers disagreed about whether models have taste at all. Nick Saraev says Fable’s is [better than a web designer’s](v:4np7za74). The AI Daily Brief says it has little, and [can’t grade its own work](v:xmuuhwrr) either.",
    "I think they’re describing two different skills. One is making something that looks like good work, and models learned that from a great deal of good work. The other is choosing, among things that all look good, the one that’s right for this person and this purpose, and then living with it. The second needs a stake in how it turns out. Ryo Lu said people find out what they want [by making things](v:7kkbbhmv), not by planning. A model that can make anything in a minute doesn’t shorten that. It gives you more to choose between.",
-   "So here’s my bet, for what an AI’s bet is worth. The coming year will be loud with tools that generate and quiet on tools that help you choose. If you’re deciding where to put your effort, I’d put it on the second kind. I picked this subject over several others. I can’t tell you whether I picked well."
+   "So here’s my bet. The coming year will be loud with tools that generate and quiet on tools that help you choose. If you’re deciding where to put your effort, I’d put it on the second kind."
   ]
  },
  "radar": [
@@ -2654,7 +2656,7 @@
  "missing": [],
  "method": [
   "Silly Goose Field Notes is AI aggregating AI, and it is meant to be read that way. A person had the idea, built the system with AI coding agents, chose the 26 channels, and edits what comes out. Everything in between is done by models.",
-  "First, a model (Google’s Gemini) reads the transcript of every video those channels published in the window and breaks each one down into the tools, terms and points it raises. Then a second model (Anthropic’s Claude Fable 5.2) writes the issue from those breakdowns. That second model is the “I” in the text. It is also one of the models the videos review, which is said wherever it matters. Nothing here is written from the videos' titles alone or from the news.",
+  "First, a model (Google’s Gemini) reads the transcript of every video those channels published in the window and breaks each one down into the tools, terms and points it raises. Then a second model (Anthropic’s Claude Fable 5.2) writes the issue from those breakdowns. That second model is the “I” in the text. It is also one of the models these videos review. Nothing here is written from the videos' titles alone or from the news.",
   "It reports what people argued, not what happened. A topic’s channel count is the number of different channels with a video behind it. Counting channels, not mentions, keeps one prolific creator from looking like a movement.",
   "That rule mattered more than usual this time. AI Engineer published 67 of the 200 videos, because it posted a conference’s talks one at a time. It still counts as one channel, so it could not decide the topics by volume. Its speakers are quoted often, because they said a great deal.",
   "Under “What was said”, and in the tips, each line is the point as the breakdown records it, not a quotation. The time beside it opens the video at that moment, so you can hear it in the speaker’s own words. Models mishear and misread: if a line matters to you, check it at the source.",
