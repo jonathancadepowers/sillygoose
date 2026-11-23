@@ -72,8 +72,8 @@ const out = {
   // In the window and not analysed: what, and why.
   missing: videos.filter((v) => !v.analysis_id).map((v) => ({ youtubeId: v.external_id, title: v.title, channel: v.channel, publishedAt: v.published_at, why: v.failed ?? "not analysed yet" })),
 };
-console.log("-----BEGIN EDITION DATA-----");
-console.log(JSON.stringify(out));
-console.log("-----END EDITION DATA-----");
+// Written out in full before leaving: a long document is still on its way down the pipe when the last line of code runs.
+const text = `-----BEGIN EDITION DATA-----\n${JSON.stringify(out)}\n-----END EDITION DATA-----\n`;
+await new Promise<void>((done) => process.stdout.write(text, () => done()));
 await pool.end();
-process.exit(0);
+process.exitCode = 0;
