@@ -30,8 +30,8 @@ const schema = z.object({
   // in hours, for new videos to analyse, by the worker itself. 0: never. Unset:
   // every 3 hours in production, never elsewhere.
   INGEST_EVERY_HOURS: z.coerce.number().nonnegative().optional(),
-  // How many of each channel's newest videos a look takes on, at most.
-  INGEST_EACH: z.coerce.number().int().positive().default(2),
+  // How many new videos one look may queue in all: a brake, not a target.
+  INGEST_MOST: z.coerce.number().int().nonnegative().default(30),
 
   // A plain web search for finding a tool's own site (Brave Search API).
   // Empty: the model's own, much dearer, web search is used instead.

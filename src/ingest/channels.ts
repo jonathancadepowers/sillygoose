@@ -3,7 +3,12 @@
 // channel's own on YouTube (it does not change when a channel renames
 // itself); the handle is only for a person reading this list.
 
-export type Channel = { name: string; handle: string; id: string; group: "news" | "builders" | "practical" | "depth" | "interviews" };
+// `since`: the day it was first followed, when that is not the day the list began (FOLLOWED_FROM).
+// A channel's videos from before that day are never taken, and are no part of a report.
+export type Channel = { name: string; handle: string; id: string; group: "news" | "builders" | "practical" | "depth" | "interviews"; since?: string };
+// The day the site began following channels.
+export const FOLLOWED_FROM = "2026-11-16";
+export const followedFrom = (c: Channel): Date => new Date(`${c.since ?? FOLLOWED_FROM}T00:00:00Z`);
 
 export const CHANNELS: Channel[] = [
   // News and roundups

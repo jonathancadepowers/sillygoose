@@ -38,8 +38,8 @@ async function main() {
       if (looking) return;
       looking = true;
       try {
-        const r = await ingestNewest({ each: config.INGEST_EACH, quiet: true });
-        console.log(`[ingest] looked at ${r.channels} channels: ${r.queued} new videos queued, ${r.failed} channels failed`);
+        const r = await ingestNewest({ most: config.INGEST_MOST, quiet: true });
+        console.log(`[ingest] looked at ${r.channels} channels: ${r.queued} new videos queued, ${r.retried} tried again, ${r.held} held, ${r.failed} channels failed`);
       } catch (err) {
         console.warn(`[ingest] the look failed: ${err instanceof Error ? err.message : String(err)}`);
       } finally {

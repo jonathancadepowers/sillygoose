@@ -18,6 +18,11 @@ export const sources = pgTable(
     title: text("title"),
     channelName: text("channel_name"),
     durationSeconds: integer("duration_seconds"),
+    // The channel it is on, by YouTube's own id for it (which a rename does not change), and
+    // when it was published. Both from the channel's feed when the site found the video
+    // itself, else from the video's details. A report's window goes by publishedAt.
+    channelId: text("channel_id"),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
     metadata: jsonb("metadata").$type<Record<string, unknown>>().default({}),
     // When the provider was last asked for this source's metadata (views and
     // likes drift, so page views refresh it about hourly). Null: never since
@@ -37,6 +42,25 @@ export type TranscriptSegment = { start: number; duration: number; text: string 
 
 // One cached transcript per source. Kept out of the public UI; used only as
 // pipeline input.
+// The channels the site follows: their new videos are analysed without anyone
+// pasting a link, and they are what a report is drawn from. The list is kept
+// in code (src/ingest/channels.ts) and mirrored here by the ingest, so that
+// queries can join on it. A video belongs to the followed set when its
+// channel is here and it was published on or after followedFrom: that is
+// worked out, never stored, so it stays right whoever sent the video in first.
+export const channels = pgTable("channels", {
+  youtubeId: text("youtube_id").primaryKey(),
+  name: text("name").notNull(),
+  handle: text("handle").notNull(),
+  beat: text("beat").notNull(), // news | builders | practical | depth | interviews
+  followedFrom: timestamp("followed_from", { withTimezone: true }).notNull(),
+  active: boolean("active").notNull().default(true),
+  // The last look at its feed, and what went wrong if it failed.
+  checkedAt: timestamp("checked_at", { withTimezone: true }),
+  lastError: text("last_error"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const transcripts = pgTable("transcripts", {
   id: uuid("id").primaryKey().defaultRandom(),
   sourceId: uuid("source_id").notNull().references(() => sources.id, { onDelete: "cascade" }),
@@ -66,6 +90,9 @@ export const analyses = pgTable(
     sourceId: uuid("source_id").notNull().references(() => sources.id, { onDelete: "cascade" }),
     status: text("status").$type<AnalysisStatus>().notNull().default("queued"),
     model: text("model").notNull(),
+    // Which set of prompts and rules made it (analysis/version.ts), so that a report can tell
+    // whether its videos were all analysed the same way. Null on runs from before it was kept.
+    pipelineVersion: text("pipeline_version"),
     inputPath: text("input_path").notNull().default("transcript"), // "transcript" | "video"
     error: text("error"),
     summary: text("summary"),

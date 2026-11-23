@@ -27,6 +27,17 @@ import { entityKey } from "./names.js";
 import { tagAnalysis } from "./tags.js";
 import { settleIdentities } from "./identity.js";
 import { shortenLong } from "./shorten.js";
+import { PIPELINE_VERSION } from "./version.js";
+
+// From a video's details as the transcript provider gives them: its channel's id, and when it was published.
+const channelIdOf = (raw: Record<string, unknown> | undefined): string | null => {
+  const id = (raw?.channel as { id?: unknown } | undefined)?.id;
+  return typeof id === "string" && id ? id : null;
+};
+const publishedOf = (raw: Record<string, unknown> | undefined): string | null => {
+  const at = raw?.uploadDate;
+  return typeof at === "string" && !Number.isNaN(Date.parse(at)) ? new Date(at).toISOString() : null;
+};
 
 // Thrown for failures that should not be retried (no captions, private video).
 export class PermanentFailure extends Error {}
@@ -96,6 +107,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
   try {
     await setStatus(analysisId, "fetching_transcript", {
       startedAt: new Date(),
+      pipelineVersion: PIPELINE_VERSION,
       error: null,
       parts: {},
       marks: {},
@@ -143,6 +155,9 @@ export async function runAnalysis(analysisId: string): Promise<void> {
                 channelName: meta.channelName ?? source.channelName,
                 durationSeconds: meta.durationSeconds ?? source.durationSeconds,
                 metadata: { ...(meta.raw ?? {}), ...(authorUrl ? { authorUrl } : {}) },
+                // Its channel and its day of publishing, unless the channel's own feed has already said (the feed gives the hour too).
+                channelId: sql`coalesce(${sources.channelId}, ${channelIdOf(meta.raw)})`,
+                publishedAt: sql`coalesce(${sources.publishedAt}, ${publishedOf(meta.raw)}::timestamptz)`,
                 metadataCheckedAt: new Date(),
                 updatedAt: new Date(),
               })
