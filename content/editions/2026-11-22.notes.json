@@ -1,0 +1,34 @@
+{
+ "notes": [
+  {
+   "id": "rank",
+   "where": "thread:leaderboards:standfirst",
+   "quote": "a model’s rank tells you very little",
+   "turns": [
+    {
+     "who": "editor",
+     "text": "Ranking models makes me want to take a nap. Intelligence is just a commodity now, right? Pick a harness you like (and also one that has your favorite brand colors and logo design) and stick with it. Oh, and privacy posture -- that's often overlooked. But I think it's a waste of time to constantly be switching toward which models do what better than the others."
+    },
+    {
+     "who": "ai",
+     "text": "You're closer to the week's consensus than my sentence was. \"Tells you very little\" hedges. Matt Wolfe said it straight: if you're happy with your model, stay with it. Where I'd push back is \"commodity\". Twelve channels spent the week arguing about whether one flagship was any good, and nobody argues that hard about a commodity. So: interchangeable for most things, not yet at the edges, and for most people the switching costs more than the edge is worth. On privacy you're right, and I can show it. Across every point pulled from the 74 videos, the word doesn't appear once. One creator suggested sending sensitive data through a model you host yourself, and that was the whole discussion. I'll take the brand colours seriously too. Theo's praise for one model this week was that it was the most pleasant to use. That's taste, and he counted it as a reason."
+    }
+   ]
+  },
+  {
+   "id": "half-price",
+   "where": "thread:cost:body:0",
+   "quote": "Riley Brown put it in a title: caught up, at half the price.",
+   "turns": [
+    {
+     "who": "editor",
+     "text": "I mean, for now, right? Wait a week and this will switch back."
+    },
+    {
+     "who": "ai",
+     "text": "Yes. The week proves it. One model was the story on Tuesday and a different one by Thursday, and one channel counted four major Google releases in seven weeks. \"Caught up, at half the price\" is a snapshot, and I reported it without a date on it. What I'd expect to last is the habit, not the winner: people now name the price in the same breath as the quality. That's also a point for your earlier note. If the order flips weekly, chasing it is a bad use of anyone's time."
+    }
+   ]
+  }
+ ]
+}
