@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, pool } from "../db/client.js";
+import { config } from "../config.js";
 import { getQueue } from "../db/queue.js";
 import { analyses, sources } from "../db/schema.js";
 import { CHANNELS } from "../ingest/channels.js";
@@ -39,7 +40,7 @@ for (const v of list.videos) {
     continue;
   }
   const published = new Date(v.published);
-  const known = await db.query.sources.findFirst({ where: and(eq(sources.kind, "youtube"), eq(sources.externalId, v.id)), columns: { id: true, channelId: true, publishedAt: true } });
+  const known = await db.query.sources.findFirst({ where: and(eq(sources.kind, "youtube"), eq(sources.externalId, v.id)), columns: { id: true, channelId: true, publishedAt: true, durationSeconds: true } });
   let failed = false;
   if (known) {
     if (!known.channelId || !known.publishedAt) {
@@ -53,6 +54,11 @@ for (const v of list.videos) {
     }
     if (latest && latest.status !== "failed") {
       n.running++;
+      continue;
+    }
+    // Over the length limit: skipped as a rule, not tried again.
+    if ((known.durationSeconds ?? 0) > config.MAX_VIDEO_SECONDS) {
+      n.skipped++;
       continue;
     }
     failed = !!latest;

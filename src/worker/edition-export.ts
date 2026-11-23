@@ -10,6 +10,7 @@
 // The JSON is printed between two marker lines, so it can be cut out of a log.
 import { sql } from "drizzle-orm";
 import { db, pool } from "../db/client.js";
+import { config } from "../config.js";
 import { estimateCostUsd } from "../providers/llm/pricing.js";
 
 const [from, to] = process.argv.slice(2);
@@ -69,8 +70,9 @@ const out = {
       costUsd: (estimateCostUsd(v.model, v.usage) ?? 0) + (estimateCostUsd(v.model, v.enrichment_usage) ?? 0),
       items: (itemsOf.get(v.analysis_id!) ?? []).map((i) => ({ id: i.id, section: i.section, name: i.section === "argument" ? i.name : (i.shown ?? i.name), said: i.name, thing: i.thing, role: i.role, kind: i.kind, lab: i.lab, tag: i.tag, what: i.novice, context: i.context, seconds: Math.round(i.seconds), link: i.section === "tool" ? i.link : null, hidden: i.hidden })),
     })),
-  // In the window and not analysed: what, and why.
-  missing: videos.filter((v) => !v.analysis_id).map((v) => ({ youtubeId: v.external_id, title: v.title, channel: v.channel, publishedAt: v.published_at, why: v.failed ?? "not analysed yet" })),
+  // In the window and not analysed: what, and why. A video over the length limit is not
+  // missing: those are skipped as a rule (config.MAX_VIDEO_SECONDS).
+  missing: videos.filter((v) => !v.analysis_id && (v.duration_seconds ?? 0) <= config.MAX_VIDEO_SECONDS).map((v) => ({ youtubeId: v.external_id, title: v.title, channel: v.channel, publishedAt: v.published_at, why: v.failed ?? "not analysed yet" })),
 };
 // Written out in full before leaving: a long document is still on its way down the pipe when the last line of code runs.
 const text = `-----BEGIN EDITION DATA-----\n${JSON.stringify(out)}\n-----END EDITION DATA-----\n`;

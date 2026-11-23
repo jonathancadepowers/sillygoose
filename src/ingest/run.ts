@@ -1,5 +1,6 @@
 import { and, count, desc, eq, notInArray, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
+import { config } from "../config.js";
 import { analyses, channels, sources } from "../db/schema.js";
 import { CHANNELS, followedFrom, type Channel } from "./channels.js";
 import { feedVideos, isShort } from "./youtube.js";
@@ -46,7 +47,7 @@ export async function ingestNewest(opts: { dry?: boolean; channels?: Channel[]; 
       // The oldest first, so that when there is not room for all, it is the newest that wait.
       for (const video of [...videos].reverse()) {
         const when = video.published.toISOString().slice(0, 10);
-        const known = await db.query.sources.findFirst({ where: and(eq(sources.kind, "youtube"), eq(sources.externalId, video.videoId)), columns: { id: true, publicId: true, channelId: true, publishedAt: true } });
+        const known = await db.query.sources.findFirst({ where: and(eq(sources.kind, "youtube"), eq(sources.externalId, video.videoId)), columns: { id: true, publicId: true, channelId: true, publishedAt: true, durationSeconds: true } });
         if (known) {
           // The feed is the best word on whose it is and when it came out: fill in what is missing.
           if (!opts.dry && (!known.channelId || !known.publishedAt || known.publishedAt.getTime() !== video.published.getTime())) {
@@ -54,7 +55,10 @@ export async function ingestNewest(opts: { dry?: boolean; channels?: Channel[]; 
           }
           const latest = await db.query.analyses.findFirst({ where: eq(analyses.sourceId, known.id), orderBy: desc(analyses.createdAt), columns: { status: true, createdAt: true, error: true } });
           const [{ n: tries } = { n: 0 }] = await db.select({ n: count() }).from(analyses).where(eq(analyses.sourceId, known.id));
+          // A video over the length limit is skipped as a rule, not tried again.
+          const tooLong = (known.durationSeconds ?? 0) > config.MAX_VIDEO_SECONDS;
           const again =
+            !tooLong &&
             latest?.status === "failed" && Date.now() - video.published.getTime() < RETRY_FOR_MS && Date.now() - latest.createdAt.getTime() > RETRY_GAP_MS && tries < MOST_TRIES;
           if (!again) {
             result.here++;
