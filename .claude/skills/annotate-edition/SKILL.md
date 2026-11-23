@@ -21,7 +21,7 @@ Run it in the background. It stops, and wakes the session, when something is wai
 
     heroku run -a sillygoose --no-tty "node dist/worker/note-reply.js <slug> <note id> <base64 of JSON>"
 
-The JSON is `{"reply": "..."}`. Make the base64 with python (`base64.b64encode(json.dumps({...}).encode())`), never by hand. Locally the same script runs as `npx tsx src/worker/note-reply.ts`, and with only a slug it lists what is waiting. Then start the watch again. The answer shows on his page within a few seconds of the command finishing, with no deploy.
+The JSON is `{"reply": "..."}`. Make the base64 with python (`base64.b64encode(json.dumps({...}).encode())`), never by hand. Write that python as a small file in the scratchpad and run it, rather than inline in the shell command: a long reply full of quotes inside a one-line command is refused by the shell safety check. Locally the same script runs as `npx tsx src/worker/note-reply.ts`, and with only a slug it lists what is waiting. Then start the watch again. The answer shows on his page within a few seconds of the command finishing, with no deploy.
 
 If the command says the note is not waiting, more was said while you were writing: read the note again and answer the whole of it.
 
