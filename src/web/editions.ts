@@ -52,7 +52,7 @@ const Tip = z.object({ tip: z.string(), why: z.string(), link: z.string().nullab
 // argument about it on top.
 //   where: which paragraph. One of: lede, thread:<id>:standfirst,
 //     thread:<id>:body:<n>, thread:<id>:voice:<n> (a line under "What was
-//     said"), tool:<n>, tip:<n>, opinion:<n>, radar:<n>, method:<n>
+//     said"), tool:<n>, tip:<n> (and tool:<n>:name, tip:<n>:name for the title), opinion:<n>, radar:<n>, method:<n>
 //     (n counts from 0).
 //   quote: the phrase, exactly as it reads on the page, once in that paragraph.
 const Note = z.object({
@@ -98,8 +98,9 @@ export function blockText(e: z.infer<typeof Edition>, where: string): string | n
     if (!t) return null;
     return b === "standfirst" ? t.standfirst : b === "body" ? at(t.body, c) : b === "voice" ? at(t.voices.map((v) => v.claim), c) : null;
   }
-  if (kind === "tool") return at(e.tools.map((x) => x.what), a);
-  if (kind === "tip") return at(e.tips.map((x) => x.why), a);
+  // tool:<n> and tip:<n> are the description; tool:<n>:name and tip:<n>:name the title, for a note on the whole entry.
+  if (kind === "tool") return b === "name" ? at(e.tools.map((x) => x.name), a) : b == null ? at(e.tools.map((x) => x.what), a) : null;
+  if (kind === "tip") return b === "name" ? at(e.tips.map((x) => x.tip), a) : b == null ? at(e.tips.map((x) => x.why), a) : null;
   if (kind === "opinion") return at(e.opinion?.body, a);
   if (kind === "radar") return at(e.radar.map((x) => x.note), a);
   if (kind === "method") return at(e.method, a);

@@ -67,6 +67,39 @@ const piece = (s: Seg) => {
     <a href={s.href} target="_blank" rel="noopener">{inner}</a>
   );
 };
+// The exchanges under a paragraph or a title: kept out of sight in the page, and shown in the note box (site.ts).
+const Exchanges: FC<{ notes: EditionNote[]; ctx: Ctx }> = ({ notes: mine, ctx }) => (
+  <>
+      {mine.map((note) => (
+        <aside class="rp-noted" id={`note-${note.id}`} data-n={ctx.n.get(note.id)} data-live={note.live ? "true" : undefined} data-waiting={note.turns.at(-1)?.who === "editor" ? "true" : undefined} hidden>
+          <p class="rp-noted-kicker">Jonathan pushed back</p>
+          <blockquote class="rp-noted-quote">{note.quote}</blockquote>
+          <ol class="rp-noted-turns">
+            {note.turns.map((t) => (
+              <li class={t.who === "editor" ? "is-editor" : "is-ai"}>
+                <span class="rp-noted-who">{t.who === "editor" ? EDITOR_NAME : AI_NAME}</span>
+                <p>{t.text}</p>
+                {ctx.editor && t.fixes && t.fixes.length > 0 && <small class="rp-noted-fixes">Typos fixed: {t.fixes.join(", ")}</small>}
+              </li>
+            ))}
+          </ol>
+        </aside>
+      ))}
+  </>
+);
+// A note on a whole tool or tip is on its title: the numbered bubble goes to the right of the title.
+// (The editor makes one from the title's own menu, a right press: site.ts.)
+const TitleBubble: FC<{ where: string; ctx: Ctx }> = ({ where, ctx }) => (
+  <>
+    {ctx.notes
+      .filter((x) => x.where === where)
+      .map((note) => (
+        <button type="button" class="rp-mark-n" data-note={note.id} aria-haspopup="dialog" aria-label={`Editor's note ${ctx.n.get(note.id) ?? ""}: show the exchange`}>
+          {ctx.n.get(note.id)}
+        </button>
+      ))}
+  </>
+);
 const Para: FC<{ text: string; where: string; ctx: Ctx; cls?: string }> = ({ text, where, ctx, cls }) => {
   const mine = ctx.notes.filter((x) => x.where === where);
   const { segs } = markNotes(text, mine);
@@ -84,21 +117,7 @@ const Para: FC<{ text: string; where: string; ctx: Ctx; cls?: string }> = ({ tex
           </>
         ))}
       </p>
-      {mine.map((note) => (
-        <aside class="rp-noted" id={`note-${note.id}`} data-n={ctx.n.get(note.id)} data-live={note.live ? "true" : undefined} data-waiting={note.turns.at(-1)?.who === "editor" ? "true" : undefined} hidden>
-          <p class="rp-noted-kicker">Jonathan pushed back</p>
-          <blockquote class="rp-noted-quote">{note.quote}</blockquote>
-          <ol class="rp-noted-turns">
-            {note.turns.map((t) => (
-              <li class={t.who === "editor" ? "is-editor" : "is-ai"}>
-                <span class="rp-noted-who">{t.who === "editor" ? EDITOR_NAME : AI_NAME}</span>
-                <p>{t.text}</p>
-                {ctx.editor && t.fixes && t.fixes.length > 0 && <small class="rp-noted-fixes">Typos fixed: {t.fixes.join(", ")}</small>}
-              </li>
-            ))}
-          </ol>
-        </aside>
-      ))}
+      <Exchanges notes={mine} ctx={ctx} />
     </>
   );
 };
@@ -128,7 +147,7 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
   const most = Math.max(1, ...e.threads.map((t) => t.channels));
   const followed = e.channels.length;
   // The notes are numbered in the order a reader meets them.
-  const order = ["lede", ...e.threads.flatMap((t) => [`thread:${t.id}:standfirst`, ...t.body.map((_, i) => `thread:${t.id}:body:${i}`), ...t.voices.map((_, i) => `thread:${t.id}:voice:${i}`)]), ...e.tools.map((_, i) => `tool:${i}`), ...e.tips.map((_, i) => `tip:${i}`), ...(e.opinion?.body ?? []).map((_, i) => `opinion:${i}`), ...e.radar.map((_, i) => `radar:${i}`), ...e.method.map((_, i) => `method:${i}`)];
+  const order = ["lede", ...e.threads.flatMap((t) => [`thread:${t.id}:standfirst`, ...t.body.map((_, i) => `thread:${t.id}:body:${i}`), ...t.voices.map((_, i) => `thread:${t.id}:voice:${i}`)]), ...e.tools.flatMap((_, i) => [`tool:${i}:name`, `tool:${i}`]), ...e.tips.flatMap((_, i) => [`tip:${i}:name`, `tip:${i}`]), ...(e.opinion?.body ?? []).map((_, i) => `opinion:${i}`), ...e.radar.map((_, i) => `radar:${i}`), ...e.method.map((_, i) => `method:${i}`)];
   const placed = [...e.notes].sort((a, b) => order.indexOf(a.where) - order.indexOf(b.where) || plainOf(blockText(e, a.where) ?? "").indexOf(a.quote) - plainOf(blockText(e, b.where) ?? "").indexOf(b.quote));
   const ctx: Ctx = { notes: e.notes, n: new Map(placed.map((x, i) => [x.id, i + 1])), editor: viewer?.admin === true };
   return (
@@ -295,11 +314,13 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
                 <li>
                   <span class="rp-pick-n">{two(i + 1)}</span>
                   <div class="rp-pick-main">
-                    <h3>
+                    <h3 data-where={`tool:${i}:name`}>
                       <a href={x.link ?? searchFor(x.name)} target="_blank" rel="noopener noreferrer">
                         {x.name}
                       </a>
+                      <TitleBubble where={`tool:${i}:name`} ctx={ctx} />
                     </h3>
+                    <Exchanges notes={ctx.notes.filter((n) => n.where === `tool:${i}:name`)} ctx={ctx} />
                     <Para text={x.what} where={`tool:${i}`} ctx={ctx} />
                   </div>
                   <span class="rp-pick-from">
@@ -330,11 +351,13 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
                 <li>
                   <span class="rp-pick-n">{two(i + 1)}</span>
                   <div class="rp-pick-main">
-                    <h3>
+                    <h3 data-where={`tip:${i}:name`}>
                       <a href={x.link ?? searchFor(x.tip)} target="_blank" rel="noopener noreferrer">
                         {x.tip}
                       </a>
+                      <TitleBubble where={`tip:${i}:name`} ctx={ctx} />
                     </h3>
+                    <Exchanges notes={ctx.notes.filter((n) => n.where === `tip:${i}:name`)} ctx={ctx} />
                     <Para text={x.why} where={`tip:${i}`} ctx={ctx} />
                   </div>
                   <span class="rp-pick-from">

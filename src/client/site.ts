@@ -1391,6 +1391,60 @@ if (noteBox) {
   toasts();
   if (owed() && !asking) asking = window.setTimeout(() => void sync(), 2500);
 
+  // A tool or a tip is noted as a whole, from its title. The editor presses the title with the
+  // right button (or holds it, on a touch screen) and is offered the note in a small menu of its
+  // own, in place of the browser's. Once there is a note its numbered bubble sits to the right of
+  // the title, and the menu offers to open it instead.
+  if (form) {
+    let menu: HTMLElement | null = null;
+    const shutMenu = () => {
+      menu?.remove();
+      menu = null;
+    };
+    document.addEventListener("contextmenu", (e) => {
+      const title = e.target instanceof Element ? e.target.closest<HTMLElement>(".rp-picks h3[data-where]") : null;
+      shutMenu();
+      const link = title?.querySelector<HTMLAnchorElement>("a");
+      const quote = link?.textContent?.trim() ?? "";
+      if (!title || !quote || noteBox.open) return;
+      e.preventDefault();
+      const where = title.dataset.where ?? "";
+      const noted = title.querySelector<HTMLElement>(".rp-mark-n")?.dataset.note;
+      const made = document.createElement("div");
+      made.className = "rp-menu";
+      made.setAttribute("role", "menu");
+      const item = (label: string, act: () => void) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("role", "menuitem");
+        b.textContent = label;
+        b.addEventListener("click", () => {
+          shutMenu();
+          act();
+        });
+        made.append(b);
+        return b;
+      };
+      const first = noted ? item("Open the discussion", () => show(notes.findIndex((n) => n.id === `note-${noted}`))) : item("Add a note", () => begin(where, quote));
+      // The browser's own menu is not shown here, so the one thing most wanted from it is.
+      if (link?.href) item("Open link in new tab", () => window.open(link.href, "_blank", "noopener"));
+      document.body.append(made);
+      const box = made.getBoundingClientRect();
+      made.style.left = `${Math.max(8, Math.min(e.clientX, window.innerWidth - box.width - 8))}px`;
+      made.style.top = `${Math.max(8, Math.min(e.clientY, window.innerHeight - box.height - 8))}px`;
+      menu = made;
+      first.focus();
+    });
+    document.addEventListener("pointerdown", (e) => {
+      if (menu && !(e.target instanceof Node && menu.contains(e.target))) shutMenu();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") shutMenu();
+    });
+    window.addEventListener("scroll", shutMenu, { passive: true });
+    window.addEventListener("blur", shutMenu);
+  }
+
   // The editor selects a phrase, within one paragraph, and is offered a note on it.
   if (form) {
     let offer: HTMLButtonElement | null = null;

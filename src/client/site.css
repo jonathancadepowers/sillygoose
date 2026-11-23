@@ -1926,6 +1926,12 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .rp-mark-n { display: inline-grid; place-items: center; min-width: 17px; height: 17px; margin: 0 1px 0 3px; padding: 0 4px; border: 0; border-radius: 9px; font: inherit; font-size: 10px; font-weight: 800; font-stretch: 100%; line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums; vertical-align: 0.42em; color: var(--ink); background: var(--yellow); cursor: pointer; }
 .rp-mark-n:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .rp-mark-n.is-open { color: var(--yellow); background: var(--ink); }
+/* A note on a whole tool or tip: its bubble, to the right of the title. */
+.rp-pick-main h3 .rp-mark-n { margin-left: 8px; vertical-align: 4px; }
+/* The editor's menu on a tool's or tip's title (a right press): one or two plain choices. */
+.rp-menu { position: fixed; z-index: 60; display: grid; min-width: 180px; padding: 4px; border: 1.5px solid var(--ink); border-radius: 7px; background: #f7f4ee; box-shadow: 0 8px 22px rgba(28, 28, 28, 0.2); }
+.rp-menu button { padding: 8px 10px 7px; border: 0; border-radius: 4px; background: none; font: inherit; font-size: 13px; font-weight: 700; line-height: 18px; color: var(--ink); text-align: left; cursor: pointer; }
+.rp-menu button:hover, .rp-menu button:focus-visible { background: var(--yellow); outline: 0; }
 /* The exchange is written into the page beside its paragraph and never shown
    there; the dialog shows a copy. */
 .rp-noted[hidden] { display: none; }

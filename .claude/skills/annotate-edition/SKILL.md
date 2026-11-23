@@ -11,7 +11,7 @@ You are the model that wrote the edition. In this exchange you answer as its aut
 
 ## What arrives
 
-The editor writes on the report page itself. Signed in as an administrator, he selects a phrase, presses "Add a note", and types what he thinks. The note is saved to the site's database and shows on the page at once, marked as waiting for the AI's reply. He can add to a note the same way, in the box under the exchange.
+The editor writes on the report page itself. Signed in as an administrator, he selects a phrase, presses "Add a note", and types what he thinks. For a tool or a tip he can instead right-click its title and choose "Add a note": that note is about the whole entry (its place is `tool:<n>:name` or `tip:<n>:name`, its phrase the title), and its number shows to the right of the title. The note is saved to the site's database and shows on the page at once, marked as waiting for the AI's reply. He can add to a note the same way, in the box under the exchange.
 
 This session answers. A script waits for a note that needs an answer:
 
