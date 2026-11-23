@@ -33,16 +33,20 @@ export const MarkButtons: FC<{ id: string; name: string; pinned: boolean; hidden
         </g>
       </svg>
     </button>
-    {hidden != null && (
-      <button type="button" class="mark mark-hide" data-mark="hide" data-item={id} aria-pressed={hidden ? "true" : "false"} aria-label={`Hide: ${name}`} title={tips ? undefined : "Hide"} data-tip={tips ? "Hide this from now on" : undefined} data-tip-on={tips ? "Hidden. Press to show" : undefined}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-            <path class="mark-shape" d={EYE} stroke-width="2.1" />
-            <circle class="mark-point" cx="12" cy="12" r="2.6" stroke-width="2.1" />
-            <path class="mark-point mark-strike" d="M4.6 19.6L19.4 4.4" stroke-width="2.1" />
-          </g>
-        </svg>
-      </button>
-    )}
+    {hidden != null && <HideMark id={id} name={name} hidden={hidden} tips={tips} />}
   </span>
+);
+
+// The hide switch by itself: for a row that is a thing and not one insight (the Trends page).
+// `id` is any insight about the thing; the server works out the thing from it.
+export const HideMark: FC<{ id: string; name: string; hidden: boolean; tips?: boolean }> = ({ id, name, hidden, tips }) => (
+  <button type="button" class="mark mark-hide" data-mark="hide" data-item={id} aria-pressed={hidden ? "true" : "false"} aria-label={`Hide: ${name}`} title={tips ? undefined : "Hide"} data-tip={tips ? "Hide this from now on" : undefined} data-tip-on={tips ? "Hidden. Press to show" : undefined}>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path class="mark-shape" d={EYE} stroke-width="2.1" />
+        <circle class="mark-point" cx="12" cy="12" r="2.6" stroke-width="2.1" />
+        <path class="mark-point mark-strike" d="M4.6 19.6L19.4 4.4" stroke-width="2.1" />
+      </g>
+    </svg>
+  </button>
 );

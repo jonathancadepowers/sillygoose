@@ -1,6 +1,7 @@
 import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
 import { itemAnchor } from "./Timeline.js";
+import { HideMark } from "./MarkButtons.js";
 import type { Viewer } from "../../auth/session.js";
 import type { TrendGroup, TrendRow, Trends } from "../../trends.js";
 
@@ -42,7 +43,7 @@ export const TrendsPage: FC<{ trends: Trends; viewer?: Viewer | null }> = ({ tre
               </div>
               <ol class="trend-list">
                 {trends.groups[g.key].map((r) => (
-                  <Row row={r} of={trends.videos} />
+                  <Row row={r} of={trends.videos} canHide={!!viewer} />
                 ))}
               </ol>
             </section>
@@ -53,7 +54,9 @@ export const TrendsPage: FC<{ trends: Trends; viewer?: Viewer | null }> = ({ tre
   </SiteLayout>
 );
 
-const Row: FC<{ row: TrendRow; of: number }> = ({ row, of }) => (
+// `canHide`: someone is signed in, so the row carries the hide switch (the same one, with the same
+// choices for an administrator, as on an analysis page; src/client/site.ts takes the row away).
+const Row: FC<{ row: TrendRow; of: number; canHide: boolean }> = ({ row, of, canHide }) => (
   <li class="trend-row">
     <details>
       <summary class="trend-sum">
@@ -64,6 +67,7 @@ const Row: FC<{ row: TrendRow; of: number }> = ({ row, of }) => (
         <span class="trend-count">
           {plural(row.videos, "video", "videos")} <span class="trend-dim">· {plural(row.channels, "channel", "channels")}</span>
         </span>
+        {canHide && row.in[0] && <HideMark id={row.in[0].itemId} name={row.name} hidden={false} tips />}
       </summary>
       <div class="trend-more">
         {row.link &&

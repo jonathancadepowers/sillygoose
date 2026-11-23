@@ -921,6 +921,8 @@ if (signedIn) {
     const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>(".mark[data-mark][data-item]") : null;
     if (!button) return;
     const item = button.dataset.item!;
+    // On the Trends page the switch sits in a row's heading, which a press would otherwise open.
+    if (button.closest("summary")) e.preventDefault();
     if (button.dataset.mark === "hide") {
       // Hide (or show again): the server says which rows that takes off this
       // page, since the same thing may be here under more than one name.
@@ -932,6 +934,8 @@ if (signedIn) {
           if (!ok) return;
           button.setAttribute("aria-pressed", String(hide));
           button.blur();
+          // A Trends row is the thing itself: hidden, it goes.
+          button.closest(".trend-row")?.remove();
           live?.refresh();
         });
       };

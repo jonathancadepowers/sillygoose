@@ -13,10 +13,12 @@ import { db } from "../db/client.js";
 
 export type TrendGroup = "tools" | "models" | "companies" | "terms";
 export type TrendVideo = { publicId: string; title: string; channel: string | null; itemId: string };
-export type TrendRow = { id: string; name: string; link: string | null; videos: number; channels: number; key: number; in: TrendVideo[] };
+// `things`: the thing (or, for a model known under several, things) the row counts, for hiding.
+export type TrendRow = { id: string; name: string; link: string | null; videos: number; channels: number; key: number; in: TrendVideo[]; things: string[] };
 export type Trends = { videos: number; channels: number; groups: Record<TrendGroup, TrendRow[]> };
 
-const MOST = 25; // rows a group
+const SHOWN = 25; // rows a group
+const MOST = 45; // worked out for each: spare, for when a person has hidden some
 const q = async <T>(s: ReturnType<typeof sql>): Promise<T[]> => ((await db.execute(s)) as unknown as { rows: T[] }).rows;
 
 // The newest finished analysis of each video.
@@ -56,15 +58,17 @@ export async function loadTrends(): Promise<Trends> {
 
   // The frontier labs' models are counted by the name the analysis settled on (it sets a
   // misheard "Soul" right to "Sol" as it goes), not by thing: one row a model.
-  const models = await q<{ name: string; lab: string; videos: number; channels: number; key: number }>(sql`
+  const models = await q<{ name: string; lab: string; videos: number; channels: number; key: number; things: string[] }>(sql`
     with ${LATEST}
     select mode() within group (order by i.name) as name, min(i.lab) as lab,
+      coalesce(array_agg(distinct coalesce(e.same_as, e.id)::text) filter (where e.id is not null), '{}') as things,
       count(distinct s.id)::int as videos,
       count(distinct coalesce(s.channel_name, s.id::text))::int as channels,
       count(distinct s.id) filter (where i.role = 'key')::int as key
     from analysis_items i
     join latest l on l.id = i.analysis_id
     join sources s on s.id = l.source_id
+    left join entities e on e.id = i.entity_id
     where i.lab is not null and i.role is distinct from 'sponsor'
     group by lower(regexp_replace(i.name, '[^a-zA-Z0-9.]', '', 'g'))
     order by 4 desc, 3 desc, 5 desc
@@ -109,7 +113,7 @@ export async function loadTrends(): Promise<Trends> {
   const shape = (g: Row[]): TrendRow[] =>
     g.flatMap((r) => {
       const n = nameOf.get(r.thing);
-      return n ? [{ id: r.thing, name: n.name, link: n.link, videos: r.videos, channels: r.channels, key: r.key, in: videosOf.get(r.thing) ?? [] }] : [];
+      return n ? [{ id: r.thing, name: n.name, link: n.link, videos: r.videos, channels: r.channels, key: r.key, in: videosOf.get(r.thing) ?? [], things: [r.thing] }] : [];
     });
   const modelRows: TrendRow[] = models.map((m) => ({
     id: `model-${modelKey(m.name)}`,
@@ -118,9 +122,19 @@ export async function loadTrends(): Promise<Trends> {
     videos: m.videos,
     channels: m.channels,
     key: m.key,
+    things: m.things ?? [],
     in: modelVideos.filter((v) => v.k === modelKey(m.name)).map((v) => ({ publicId: v.public_id, title: v.title, channel: v.channel, itemId: v.item })),
   }));
   const trends: Trends = { videos: totals?.videos ?? 0, channels: totals?.channels ?? 0, groups: { tools: shape(top.tools), models: modelRows, companies: shape(top.companies), terms: shape(top.terms) } };
   kept = { at: Date.now(), trends };
   return trends;
+}
+
+// Trends as one person sees them: without what the site hides for everyone
+// (asked afresh, so a thing an administrator has just hidden is gone at
+// once) and without what they have hidden for themselves.
+export async function trendsFor(hidden: Set<string>): Promise<Trends> {
+  const all = await loadTrends();
+  const cut = (rows: TrendRow[]) => rows.filter((r) => !r.things.some((t) => hidden.has(t))).slice(0, SHOWN);
+  return { ...all, groups: { tools: cut(all.groups.tools), models: cut(all.groups.models), companies: cut(all.groups.companies), terms: cut(all.groups.terms) } };
 }

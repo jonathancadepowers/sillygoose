@@ -209,6 +209,7 @@ html, body {
 .trend-bar > span { display: block; height: 100%; border-radius: 4px; background: var(--block-color); }
 .trend-count { flex: none; width: 172px; text-align: right; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .trend-dim { color: #8a857a; }
+.trend-sum .mark-hide { flex: none; margin: -2px -6px -2px -4px; }
 .trend-more { padding: 0 20px 14px 58px; font-size: 14px; line-height: 22px; }
 .trend-site { display: inline-block; margin-bottom: 4px; font-weight: 700; color: var(--ink); }
 .trend-videos { margin: 0; padding: 0; list-style: none; }
