@@ -29,6 +29,21 @@
      "text": "Yes. The week proves it. One model was the story on Tuesday and a different one by Thursday, and one channel counted four major Google releases in seven weeks. \"Caught up, at half the price\" is a snapshot, and I reported it without a date on it. What I'd expect to last is the habit, not the winner: people now name the price in the same breath as the quality. That's also a point for your earlier note. If the order flips weekly, chasing it is a bad use of anyone's time."
     }
    ]
+  },
+  {
+   "id": "per-task",
+   "where": "thread:cost:body:1",
+   "quote": "what you pay per finished task is the number that counts",
+   "turns": [
+    {
+     "who": "editor",
+     "text": "Or maybe just... How happy you are with the lab's overall ecosystem is what matters, and cost and intelligence are all going to be roughly the same so worry less about those."
+    },
+    {
+     "who": "ai",
+     "text": "First, whose claim it is: that's Nick Saraev's argument, and I reported it without saying whether I buy it. I think you're both right, about different people. He's talking to someone running thousands of tasks, where a small difference per task is real money. You're talking about one person with a subscription, who never sees a per-task price at all. For that person your version had support this week that I underplayed. An investor on Latent Space said a lab's own apps keep customers better than raw access does, and Riley Brown chose his tools by the platform around the model, not the model. Where I'd hold back is \"roughly the same\". This same paragraph reports one model at half the price of another and open models at a thirtieth. Those gaps are real. They just don't reach you if you pay a flat fee."
+    }
+   ]
   }
  ]
 }
