@@ -32,14 +32,14 @@ const baseItem = {
 
 // How much an item matters to the video. The page puts what is "key" first.
 const ROLE_WHAT =
-  "key: the video is about it, shows it in use, or spends real time on it. mention: named in passing, as a comparison or an example.";
+  "key: the video is about it, shows it in use, or spends real time on it. mention: named in passing, as a comparison or an example. Most items are mentions.";
 
 export const ToolItem = z.object({
   ...baseItem,
   role: z
     .enum(["key", "mention", "sponsor", "aside"])
     .describe(
-      `${ROLE_WHAT} sponsor: it is there because it paid to be: the video's sponsor, an advert read, the maker's own course or newsletter being sold. aside: an everyday thing that only turns up in a story or an example and has nothing to do with the subject (a news outlet, a bank, a phone, a game).`,
+      `${ROLE_WHAT} sponsor: it is there because it paid to be: the video's sponsor and the sponsor's own products, or the maker's own course, community or newsletter being sold. Only those: something else that merely comes up during the advert (the tools a sponsor's product works with, a customer it names) is a mention or an aside, and a company the maker simply works for or praises is not a sponsor. aside: an everyday thing that only turns up in a story or an example and has nothing to do with the subject (a news outlet, a bank, a phone, a game).`,
     ),
   company: z.boolean().describe("True when this names a company, lab or organization itself (Anthropic, NVIDIA, a university). False for a product, tool, model, library or anything else a person uses."),
   lab: z
