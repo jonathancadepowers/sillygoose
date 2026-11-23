@@ -6,8 +6,9 @@
 // `since`: the day it was first followed, when that is not the day the list began (FOLLOWED_FROM).
 // A channel's videos from before that day are never taken, and are no part of a report.
 export type Channel = { name: string; handle: string; id: string; group: "news" | "builders" | "practical" | "depth" | "interviews"; since?: string };
-// The day the site began following channels.
-export const FOLLOWED_FROM = "2026-11-16";
+// The first day of the first report's window. (The site began following channels on
+// 2026-11-16; the ten days before that were filled in afterwards: src/worker/backfill.ts.)
+export const FOLLOWED_FROM = "2026-11-06";
 export const followedFrom = (c: Channel): Date => new Date(`${c.since ?? FOLLOWED_FROM}T00:00:00Z`);
 
 export const CHANNELS: Channel[] = [
