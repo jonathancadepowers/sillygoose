@@ -9,6 +9,8 @@ import { AnalysisPage, NotFoundPage } from "./pages/site/AnalysisPage.js";
 import { health } from "./routes/health.js";
 import { analysesApi, loadLibrary, loadPublicAnalysis } from "./routes/analyses.js";
 import { LibraryPage } from "./pages/site/LibraryPage.js";
+import { TrendsPage } from "./pages/site/TrendsPage.js";
+import { loadTrends } from "./trends.js";
 import { ModelsPage } from "./pages/site/ModelsPage.js";
 import { PrivacyPage } from "./pages/site/PrivacyPage.js";
 import { refreshSourceStats } from "../analysis/sourceStats.js";
@@ -49,6 +51,8 @@ app.route("/", adminRoutes);
 app.get("/", async (c) => c.html(<HomePage viewer={await viewerFrom(c)} />));
 app.get("/privacy", async (c) => c.html(<PrivacyPage viewer={await viewerFrom(c)} />));
 app.get("/library", async (c) => c.html(<LibraryPage rows={await loadLibrary()} viewer={await viewerFrom(c)} />));
+// Trends: what all the analysed videos, taken together, talk about (trends.ts).
+app.get("/trends", async (c) => c.html(<TrendsPage trends={await loadTrends()} viewer={await viewerFrom(c)} />));
 // Frontier Models: the big labs' current models, kept by hand (frontierModels.ts).
 app.get("/models", async (c) => c.html(<ModelsPage viewer={await viewerFrom(c)} />));
 

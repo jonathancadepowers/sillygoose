@@ -176,6 +176,46 @@ html, body {
 .chips > li:hover, .chips > li:focus-within { z-index: 5; }
 @media (max-width: 640px) { .chips [data-tip]::after { max-width: 200px; } }
 
+/* Trends: ranked lists of what the videos talk about. Each list is a panel
+   under a charcoal band, like a section of an analysis page; a row is a
+   thing: its name, a bar for its share of the videos, and the count. A
+   press opens the row to the videos it is in. */
+.trend-block { margin-top: 20px; background: var(--block-bg); border-radius: 6px; overflow: hidden; }
+.trend-head { padding: 12px 20px 11px; color: var(--block-head-ink); background: var(--block-head-bg); border-right: 44px solid var(--block-color); }
+.trend-title { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: 0.12em; line-height: 20px; text-transform: uppercase; }
+.trend-what { margin: 1px 0 0; font-size: 12px; line-height: 16px; opacity: 0.72; }
+.trend-list { margin: 0; padding: 0; list-style: none; counter-reset: trend; }
+.trend-row { counter-increment: trend; }
+.trend-row + .trend-row { border-top: 1px solid var(--rule); }
+.trend-row:nth-child(even) { background-color: var(--band); }
+.trend-sum { display: flex; align-items: center; gap: 16px; padding: 11px 20px 10px; cursor: pointer; list-style: none; }
+.trend-sum::-webkit-details-marker { display: none; }
+.trend-sum::before {
+  content: counter(trend);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--block-head-ink);
+  background: var(--block-head-bg);
+}
+.trend-name { flex: 0 1 260px; min-width: 0; font-size: 17px; font-weight: 800; font-stretch: 88%; line-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trend-bar { flex: 1 1 auto; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--block-color) 16%, transparent); overflow: hidden; }
+.trend-bar > span { display: block; height: 100%; border-radius: 4px; background: var(--block-color); }
+.trend-count { flex: none; width: 172px; text-align: right; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trend-dim { color: #8a857a; }
+.trend-more { padding: 0 20px 14px 58px; font-size: 14px; line-height: 22px; }
+.trend-site { display: inline-block; margin-bottom: 4px; font-weight: 700; color: var(--ink); }
+.trend-videos { margin: 0; padding: 0; list-style: none; }
+.trend-videos a { color: var(--ink); text-decoration-color: #b9b3a6; text-underline-offset: 3px; }
+.trend-videos a:hover { text-decoration-color: currentColor; }
+@media (max-width: 640px) { .trend-bar { display: none; } .trend-name { flex: 1 1 auto; } .trend-count { width: auto; } .trend-more { padding-left: 20px; } }
+
 /* The library: every analysed video in one quiet panel, a row a video. A
    row is one link. Its title is set like an entry's name on an analysis
    page; under it, in small tracked capitals, who made it, how long it is and
