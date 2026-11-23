@@ -45,18 +45,47 @@ export async function loadTrends(): Promise<Trends> {
     join sources s on s.id = l.source_id
     join entities e on e.id = i.entity_id
     where i.section in ('tool', 'term')
+      and i.lab is null
       and i.role is distinct from 'sponsor'
       and coalesce(e.same_as, e.id) not in (
         select coalesce(h.same_as, h.id) from default_hidden d join entities h on h.id = d.entity_id where d.active)
-    group by 1, 2`);
+    group by 1, 2
+    -- Only what at least one video is actually about. A thing every video names in passing
+    -- (the site a clip was posted on) is not what the videos are talking about.
+    having count(*) filter (where i.role = 'key') > 0`);
 
-  const groupOf = (r: Row): TrendGroup => (r.section === "term" ? "terms" : r.lab ? "models" : r.company ? "companies" : "tools");
+  // The frontier labs' models are counted by the name the analysis settled on (it sets a
+  // misheard "Soul" right to "Sol" as it goes), not by thing: one row a model.
+  const models = await q<{ name: string; lab: string; videos: number; channels: number; key: number }>(sql`
+    with ${LATEST}
+    select mode() within group (order by i.name) as name, min(i.lab) as lab,
+      count(distinct s.id)::int as videos,
+      count(distinct coalesce(s.channel_name, s.id::text))::int as channels,
+      count(distinct s.id) filter (where i.role = 'key')::int as key
+    from analysis_items i
+    join latest l on l.id = i.analysis_id
+    join sources s on s.id = l.source_id
+    where i.lab is not null and i.role is distinct from 'sponsor'
+    group by lower(regexp_replace(i.name, '[^a-zA-Z0-9.]', '', 'g'))
+    order by 4 desc, 3 desc, 5 desc
+    limit ${MOST}`);
+  const modelVideos = models.length
+    ? await q<{ k: string; public_id: string; title: string; channel: string | null; item: string }>(sql`
+        with ${LATEST}
+        select distinct on (1, s.id) lower(regexp_replace(i.name, '[^a-zA-Z0-9.]', '', 'g')) as k, s.public_id, s.title, s.channel_name as channel, i.id as item
+        from analysis_items i join latest l on l.id = i.analysis_id join sources s on s.id = l.source_id
+        where i.lab is not null and i.role is distinct from 'sponsor' and s.title is not null
+        order by 1, s.id, i.timestamp_seconds`)
+    : [];
+  const modelKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9.]/g, "");
+
+  const groupOf = (r: Row): TrendGroup => (r.section === "term" ? "terms" : r.company ? "companies" : "tools");
   const ranked = (g: TrendGroup) =>
     rows
       .filter((r) => groupOf(r) === g)
       .sort((a, b) => b.channels - a.channels || b.videos - a.videos || b.key - a.key)
       .slice(0, MOST);
-  const top: Record<TrendGroup, Row[]> = { tools: ranked("tools"), models: ranked("models"), companies: ranked("companies"), terms: ranked("terms") };
+  const top: Record<Exclude<TrendGroup, "models">, Row[]> = { tools: ranked("tools"), companies: ranked("companies"), terms: ranked("terms") };
   const ids = Object.values(top).flatMap((g) => g.map((r) => r.thing));
 
   const names = ids.length ? await q<{ id: string; name: string; link: string | null }>(sql`select id, name, link from entities where id in (${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)})`) : [];
@@ -82,7 +111,16 @@ export async function loadTrends(): Promise<Trends> {
       const n = nameOf.get(r.thing);
       return n ? [{ id: r.thing, name: n.name, link: n.link, videos: r.videos, channels: r.channels, key: r.key, in: videosOf.get(r.thing) ?? [] }] : [];
     });
-  const trends: Trends = { videos: totals?.videos ?? 0, channels: totals?.channels ?? 0, groups: { tools: shape(top.tools), models: shape(top.models), companies: shape(top.companies), terms: shape(top.terms) } };
+  const modelRows: TrendRow[] = models.map((m) => ({
+    id: `model-${modelKey(m.name)}`,
+    name: m.name,
+    link: `/models#${m.lab}`,
+    videos: m.videos,
+    channels: m.channels,
+    key: m.key,
+    in: modelVideos.filter((v) => v.k === modelKey(m.name)).map((v) => ({ publicId: v.public_id, title: v.title, channel: v.channel, itemId: v.item })),
+  }));
+  const trends: Trends = { videos: totals?.videos ?? 0, channels: totals?.channels ?? 0, groups: { tools: shape(top.tools), models: modelRows, companies: shape(top.companies), terms: shape(top.terms) } };
   kept = { at: Date.now(), trends };
   return trends;
 }

@@ -32,7 +32,7 @@ export const TrendsPage: FC<{ trends: Trends; viewer?: Viewer | null }> = ({ tre
       ) : (
         <>
           <p class="analysis-summary">
-            What {plural(trends.videos, "analysed video", "analysed videos")} from {plural(trends.channels, "channel", "channels")} talk about, ranked by how many different channels bring each thing up.
+            What {plural(trends.videos, "analysed video", "analysed videos")} from {plural(trends.channels, "channel", "channels")} talk about, ranked by how many different channels bring each thing up. Only what at least one video is really about is listed.
           </p>
           {GROUPS.filter((g) => trends.groups[g.key].length > 0).map((g) => (
             <section class="block trend-block" id={g.key} style={`--block-color: var(--${g.color})`}>
@@ -66,11 +66,16 @@ const Row: FC<{ row: TrendRow; of: number }> = ({ row, of }) => (
         </span>
       </summary>
       <div class="trend-more">
-        {row.link && (
-          <a class="trend-site" href={row.link} target="_blank" rel="noopener noreferrer">
-            {row.link.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "")}
-          </a>
-        )}
+        {row.link &&
+          (row.link.startsWith("/") ? (
+            <a class="trend-site" href={row.link}>
+              Frontier Models
+            </a>
+          ) : (
+            <a class="trend-site" href={row.link} target="_blank" rel="noopener noreferrer">
+              {row.link.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "")}
+            </a>
+          ))}
         <ul class="trend-videos">
           {row.in.map((v) => (
             <li>
