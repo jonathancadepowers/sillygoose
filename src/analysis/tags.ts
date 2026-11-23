@@ -141,23 +141,9 @@ export async function tagAnalysis(analysisId: string, llm: LlmProvider, videoTit
   const idOf = await vocabularyIds();
   const current = new Set(idOf.values());
 
-  // A tool or term that another video has already tagged keeps those tags.
-  for (const row of todo.filter((r) => r.section === "tool" || r.section === "term")) {
-    const entity = await db.query.entities.findFirst({ where: and(eq(entities.kind, row.section as EntityKind), eq(entities.key, entityKey(row.name))), columns: { id: true } });
-    if (!entity) continue;
-    const earlier = await db
-      .select({ itemId: itemTags.itemId })
-      .from(itemTags)
-      .innerJoin(analysisItems, eq(itemTags.itemId, analysisItems.id))
-      .where(and(eq(analysisItems.entityId, entity.id), ne(analysisItems.analysisId, analysisId), isNotNull(analysisItems.entityId)))
-      .limit(1);
-    if (!earlier[0]) continue;
-    const theirs = (await db.select({ tagId: itemTags.tagId, position: itemTags.position }).from(itemTags).where(eq(itemTags.itemId, earlier[0].itemId))).filter((t) => current.has(t.tagId));
-    if (!theirs.length) continue;
-    await db.insert(itemTags).values(theirs.map((t) => ({ itemId: row.id, ...t }))).onConflictDoNothing();
-    has.add(row.id);
-    result.reused++;
-  }
+  // Every insight is tagged from what this video says of it. (A tool used to keep the tags
+  // another video gave it, so one wrong first tag was copied to every video after: OpenClaw,
+  // an agent, was "text" everywhere. Pages that add videos up take the tag most videos give.)
   todo = todo.filter((r) => !has.has(r.id));
 
   // Ask the model, a batch at a time, and once more for any insight whose answer did not hold.
