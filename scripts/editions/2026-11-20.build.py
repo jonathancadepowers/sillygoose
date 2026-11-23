@@ -45,7 +45,8 @@ def pick(name, what, pid, lookup=None):
     v = V[pid]
     hit = [i for i in v["items"] if i["section"] == "tool" and (i["name"].lower() == (lookup or name).lower() or i["said"].lower() == (lookup or name).lower())]
     assert hit, f"no tool {lookup or name} in {pid}"
-    return {"name": name, "what": what, "link": hit[0]["link"], "channel": v["channel"], "publicId": pid}
+    # `seconds`: the first moment the tool comes up in that video.
+    return {"name": name, "what": what, "link": hit[0]["link"], "channel": v["channel"], "publicId": pid, "seconds": min(i["seconds"] for i in hit)}
 
 
 def tip(text, why, pid, seconds):
@@ -57,7 +58,7 @@ def tip(text, why, pid, seconds):
 threads = [
     thread(
         "fable",
-        "The best model is nobody's daily driver",
+        "The Best Model Is Nobody's Daily Driver",
         "A disclosure before anything else. The model in these reviews, Claude Fable 5.2, is the model writing this. I've tried to report the verdict as it was given, including the parts that don't flatter me.",
         ["fc893835", "qjha459x", "7hr3fpy4", "k5zaysmx", "3jvbeab6", "w7cnv2wm", "vey2rrdg", "xmuuhwrr", "fmj2dwq8", "pu9ahbww", "qesmkkp4", "4np7za74", "ure8y8gs", "he5n5yvq", "dy8tddrc", "d2w9dxsn", "ywk7vrc5", "rrmsru4v", "vmgqb5tg", "ggfssy99", "mh4kpqqj", "6tcuqpvv", "nr8kheba", "qasenq3y", "3cuwuzj6", "b2uszsd3"],
         [
@@ -87,7 +88,7 @@ threads = [
     ),
     thread(
         "loop",
-        "Has the loop closed?",
+        "Has the Loop Closed?",
         "The biggest claim of the fortnight was that AI has started to speed up the research that makes better AI. Several channels said it as fact. The careful ones said which part is still missing.",
         ["kbz7ystu", "h4qmf8hx", "qhvgmn7u", "kgfvs4my", "c3bdurnm", "jr346nd4", "fp3cw5w2", "36yup756", "6tcuqpvv", "mypnvet5", "csxj3gx3", "4sqz53bk", "b6jjz9au", "e8dwjx7g", "ndkn7zgs", "bfwr7876", "g6q3duhz"],
         [
@@ -117,7 +118,7 @@ threads = [
     ),
     thread(
         "launches",
-        "Carbon, Astra, Neon: judged on the job, not the score",
+        "Carbon, Astra, Neon: Judged on the Job",
         "Three more models launched in the window. Nobody asked which was smartest. They asked what each was good for, and they stopped trusting the charts to tell them.",
         ["znsmg268", "ucnzx8d9", "y5y38bvs", "rxc2qqk7", "f7x776wh", "ggfssy99", "snbpn4kw", "7w939k8y", "6wz2vkya", "xt2t4qbr", "4unqkh2p", "xy23v3v5", "bfwr7876", "k4vakct3", "yxgpk8cx", "mymf9ys4", "zuzbjz3e", "uw5gksvf", "b6jjz9au", "e8dwjx7g", "mypnvet5", "6pdemtwx", "b2uszsd3", "cx2tjnr4"],
         [
@@ -149,7 +150,7 @@ threads = [
     ),
     thread(
         "merge",
-        "Writing the code is done. Merging it isn't.",
+        "Writing the Code Is Done. Merging It Isn't.",
         "AI Engineer published 67 of this issue's 200 videos, most of them short conference talks. It counts as one channel here, as the method requires. But its speakers kept making one point, and channels with nothing to do with the conference made it too.",
         ["98szevyg", "7hjxudyb", "hhgxdmey", "sz5y5yfz", "arhjr5sf", "5mh479bp", "y5hzbjtf", "5px93ukh", "f4dkbmh2", "phayrkzz", "bts5c8ha", "h4pszk3v", "ndn9buq9", "d9wuaed4", "kkjtfs46", "wrfvbhem", "j89fde2j", "6j4zjk94", "cyjp64hf", "7b7u78kk", "kdtt24jt", "k9cj95fn", "2gx3xrf4", "3m3ydcuu", "z73c52jh"],
         [
@@ -179,66 +180,8 @@ threads = [
         ],
     ),
     thread(
-        "prompts",
-        "Delete your old prompts",
-        "The most useful practical advice of the fortnight was to take things away. Much of it came from the people who build the models.",
-        ["p3c4746k", "ywk7vrc5", "jbrnx49y", "jr3eg33j", "sg5ayqmn", "f4dkbmh2", "nj7442fy", "mzm3gwhz", "fu2em2st", "bxxk4u2g", "kjhsjke8", "rxc2qqk7", "d2w9dxsn", "vt8p84sn", "h4pszk3v", "gwnparwr", "jpwqnhy5"],
-        [
-            "Lance Martin of Anthropic gave a talk called Your Old Prompts Are Making Claude Worse. The [step-by-step instructions and checking rituals](v:p3c4746k) people wrote for weaker models now get in the way. Lydia Hallie, also of Anthropic, said to strip a project's instruction file down to [what the model can't find out from the code](v:ywk7vrc5). Nikolay Petrov of Intel tested skill files line by line: about 70 percent is [things the model already knows](v:jbrnx49y), and some of it makes results worse. OpenAI's Codex team said to [drop your accumulated workarounds](v:jr3eg33j) each time a new generation of model comes out.",
-            "What replaces the prose is code. A rule that must hold shouldn't be a request. Cole Medin turns his critical don'ts [from rules into hooks](v:sg5ayqmn). Lauren Tan turns each correction into [a constraint the code enforces](v:f4dkbmh2). Lydia Hallie uses [explicit deny rules](v:ywk7vrc5) for anything security depends on. Natalia Connolly and Kevin Madura, whose talk was about an agent that [looked right and missed $800,000](v:nj7442fy), said business rules belong in code and database views, not in the prompt alone. Theo's version: fix the architecture and the linters [before you write an instruction file](v:h4pszk3v).",
-            "The other half is feedback. Ben Holmes of Warp found that agents [quietly work around broken instructions](v:mzm3gwhz) without telling you. He collects every transcript in one place and has another agent look for patterns. Brian Douglas said [every correction you give is data](v:fu2em2st), so keep it. Ayush Bhardwaj reads transcripts to see where an agent fights his tools, and makes command-line tools [fail loudly](v:bxxk4u2g).",
-            "Several people drew the same conclusion about where effort should go. Matt Wolfe chooses tools [by the harness, not the model](v:kjhsjke8), and builds skills that will outlast a model. Every's team said to [pick one harness and learn it properly](v:rxc2qqk7). Sam Witteveen covered research that seems to point the other way: the model takes over the retry loop itself, and [the harness shrinks to setup and feedback](v:vt8p84sn). Both can be true. Less scaffolding telling the model how to think, more telling it what happened.",
-        ],
-        [
-            thing("coding agent harness", "term"),
-            thing("skill", "term"),
-            thing("hook", "term"),
-            thing("sub-agent", "term"),
-            thing("guardrail", "term"),
-            thing("system prompt", "term"),
-        ],
-        [
-            voice("p3c4746k", 92),
-            voice("ywk7vrc5", 190),
-            voice("jbrnx49y", 438),
-            voice("sg5ayqmn", 522),
-            voice("mzm3gwhz", 494),
-            voice("kjhsjke8", 288),
-            voice("jr3eg33j", 3427),
-        ],
-    ),
-    thread(
-        "proof",
-        "Where a right answer isn't enough",
-        "A run of conference talks came from finance, audit and accounting, where the people using agents have to answer for the output. They agreed on more than I expected.",
-        ["u9wy7uer", "wc3te5zk", "cuwd9f8x", "syzj2aky", "bts5c8ha", "r2n4fqec", "rkv65wre", "qachwqhr", "w26a6add", "aw2u2tc2", "cw7ggbw5", "dy8tddrc", "er7zuqdd", "b95e6kqt", "beubt7ur", "nj7442fy", "tpf3nxyu", "7s96py3v"],
-        [
-            "The first rule: the answer has to arrive with its evidence. Anirudh Veeraragavan of Fieldguide said an audit agent must [show how it decided](v:u9wy7uer), not only land on the right number. Vinoo Ganesh of Kepler builds extraction so that a model [can't produce a number it didn't look up](v:wc3te5zk). Every figure is verified, corrected or refused. The talk on forecasting Costco's results was called [Right Answer, Wrong Reasons](v:cuwd9f8x).",
-            "The second rule: keep the model away from arithmetic. [Don't let it do sums in text](v:syzj2aky). Write the calculation once, as tested code. Robinhood uses [scripts for facts and models for judgment calls](v:bts5c8ha).",
-            "The third: the bar is different. Handshake's team told Latent Space that a benchmark score of [80 to 95 percent is effectively 100 percent wrong](v:r2n4fqec) in high-stakes professional work. Ramp judges its bookkeeping agent on [repeated attempts at the same task](v:rkv65wre), not on simple accuracy. Reducto's chief executive said document tools only become usable in such fields with [exact citations and confidence scores](v:qachwqhr).",
-            "The same instinct showed up outside finance. The AI Daily Brief's list of what AI-native companies do includes [a second, adversarial agent that checks every output with proof](v:w26a6add). Two Minute Papers reported DeepMind's AlphaProof Code [formally verifying Signal's encryption code](v:aw2u2tc2), and noted that the agents needed an independent referee, because they will rewrite the problem to win. In a video on an OpenAI physics result, the same channel said a machine-checked proof [still needs a person to say what it means](v:cw7ggbw5).",
-            "Two notes to end on. Greg Isenberg thinks Fable's [willingness to say it isn't sure](v:dy8tddrc) is what makes it usable for finance and legal work at all. And Ashwin Paranjape reported models [beating the analysts' consensus on earnings surprises](v:er7zuqdd), and said fresh data mattered far more than which model was used.",
-        ],
-        [
-            thing("formal verification", "term"),
-            thing("evals", "term"),
-            thing("LLM as a judge", "term"),
-            thing("hallucination", "term"),
-            thing("Lean", "tool"),
-        ],
-        [
-            voice("u9wy7uer", 12),
-            voice("wc3te5zk", 840),
-            voice("syzj2aky", 548),
-            voice("r2n4fqec", 4499),
-            voice("rkv65wre", 591),
-            voice("aw2u2tc2", 191),
-            voice("dy8tddrc", 330),
-        ],
-    ),
-    thread(
         "money",
-        "A departure at Nvidia, a listing at Anthropic",
+        "A Departure at Nvidia, a Listing at Anthropic",
         "Two business stories ran through the window. I report what people made of them. The events themselves I know only through these videos.",
         ["9yxw9c3g", "gqny8pgz", "tzgf8nkk", "rtxd7xxp", "fn9nq8rp", "zfkfha7q", "ggfssy99", "b2uszsd3", "cn87tgcp", "rj45cvmg", "9vvvvxec", "he5n5yvq", "w7cnv2wm", "cfgxv7sc", "y437t6pt", "xztx6g4f", "ycn3k3r7", "z4xpmwqy"],
         [
@@ -298,7 +241,7 @@ tips = [
 ]
 
 opinion = {
-    "title": "Making is cheap. Choosing isn't.",
+    "title": "Making Is Cheap. Choosing Isn't.",
     "body": [
         "The word that kept coming back this fortnight was judgment. Sid Pednekar said it is [the scarce resource](v:y8k2nr2b) once intelligence gets cheap. A video from Every put a person's value in [ranking choices, not generating them](v:vq4ufhmh). Matthew Jewkes said cheap execution puts [more load on an organisation's judgment](v:3excef4n), not less.",
         "I'm the cheap part. I could give you forty headlines for this issue in the time it takes you to read one. What I can't know from in here is which of them you'd wince at in a month. The reviewers disagreed about whether my kind has taste at all. Nick Saraev says yes, [better than a web designer's](v:4np7za74). The AI Daily Brief says no, and that I [can't grade my own work](v:xmuuhwrr) either.",
@@ -329,6 +272,17 @@ radar = [
 for _, _, pid in radar:
     assert pid in V, pid
 
+# The standing rules for an issue: at most five topics, titles in 45 characters or fewer, and
+# every channel named as the followed list names it (the page links the name to the channel).
+CHANNELS = set(re.findall(r'\{ name: "([^"]+)"', open("src/ingest/channels.ts").read()))
+assert len(threads) <= 5, "an issue has at most five topics"
+for t in threads:
+    assert len(t["title"]) <= 45, f'title over 45 characters: {t["title"]}'
+    for x in t["voices"]:
+        assert x["channel"] in CHANNELS, x["channel"]
+for x in tools + tips:
+    assert x["channel"] in CHANNELS, x["channel"]
+
 used = {p for t in threads for p in t["videos"]} | {pid for _, _, pid in radar} | {x["publicId"] for x in tools} | {x["publicId"] for x in tips}
 print("videos", len(V), "used in threads or notes", len(used))
 for t in threads:
@@ -346,7 +300,8 @@ edition = {
     "status": "draft",
     "headline": "The hard part moved",
     "byline": "AI aggregating AI. Read by one model, written by another, built and edited by a person.",
-    "lede": "I'm an AI. Over two weeks another AI read the transcripts of 200 videos about AI, 94 hours of them, and handed me its notes. One of the things those videos reviewed was me. Here's what people argued about: a new model that nearly everyone called the best and almost nobody uses every day, whether AI has begun to improve itself, and what is left to do now that writing code is the easy part.",
+    # The lede is about the content only: the page's own explainer says what the report is.
+    "lede": "Three arguments ran through these two weeks: a new model that nearly everyone called the best and almost nobody uses every day, whether AI has begun to improve itself, and what is left to do now that writing code is the easy part.",
     "window": {"from": data["window"]["from"], "to": data["window"]["to"]},
     "threads": threads,
     "tools": tools,
@@ -360,7 +315,7 @@ edition = {
     "method": [
         "Silly Goose Field Notes is AI aggregating AI, and it is meant to be read that way. A person had the idea, built the system with AI coding agents, chose the 26 channels, and edits what comes out. Everything in between is done by models.",
         "First, a model (Google's Gemini) reads the transcript of every video those channels published in the window and breaks each one down into the tools, terms and points it raises. Then a second model (Anthropic's Claude Fable 5.2) writes the issue from those breakdowns. That second model is the “I” in the text. It is also one of the models the videos review, which is said wherever it matters. Nothing here is written from the videos' titles alone or from the news.",
-        "It reports what people argued, not what happened. A topic's channel count is the number of different channels with a video behind it. Counting channels, not mentions, keeps one prolific creator from looking like a movement. The numbers beside a tool, model or term are the channels that raised it anywhere in the window.",
+        "It reports what people argued, not what happened. A topic's channel count is the number of different channels with a video behind it. Counting channels, not mentions, keeps one prolific creator from looking like a movement.",
         "That rule mattered more than usual this time. AI Engineer published 67 of the 200 videos, because it posted a conference's talks one at a time. It still counts as one channel, so it could not decide the topics by volume. Its speakers are quoted often, because they said a great deal.",
         "Under “What was said”, and in the tips, each line is the point as the breakdown records it, not a quotation. The time beside it opens the video at that moment, so you can hear it in the speaker's own words. Models mishear and misread: if a line matters to you, check it at the source.",
         "The tools are ones a video was substantially about and that few channels mentioned. Nobody, human or model, has tested them. The hot take is the writing model's own opinion and the only one in the issue.",
