@@ -38,9 +38,11 @@ const Thread = z.object({
   voices: z.array(Voice),
 });
 // A tool worth trying: not the ones everyone already knows.
-const Pick = z.object({ name: z.string(), what: z.string(), link: z.string().nullable(), channel: z.string(), publicId: z.string() });
+// `seconds`: where in its video the tool comes up (shown as a timestamp when given).
+const Pick = z.object({ name: z.string(), what: z.string(), link: z.string().nullable(), channel: z.string(), publicId: z.string(), seconds: z.number().nullable().optional() });
 // A piece of advice from a video, with the moment it is given.
-const Tip = z.object({ tip: z.string(), why: z.string(), channel: z.string(), publicId: z.string(), youtubeId: z.string(), seconds: z.number() });
+// `link`: where the tip's heading points (the page falls back to a web search for it).
+const Tip = z.object({ tip: z.string(), why: z.string(), link: z.string().nullable().optional(), channel: z.string(), publicId: z.string(), youtubeId: z.string(), seconds: z.number() });
 // An editor's note: a phrase of the edition the editor took issue with, and
 // the exchange with the model that wrote it that followed. Notes are kept in
 // a file of their own beside the edition (<slug>.notes.json), so the draft is

@@ -1,4 +1,5 @@
 import type { FC } from "hono/jsx";
+import { Subscribe } from "./Subscribe.js";
 import { SiteLayout } from "./SiteLayout.js";
 import type { Viewer } from "../../auth/session.js";
 import type { ChannelList } from "../../channelList.js";
@@ -22,7 +23,7 @@ export const ChannelsPage: FC<{ list: ChannelList; viewer?: Viewer | null }> = (
       </p>
 
       <p>
-        <a href="/report">The Fortnight</a> is written from every video published by the {list.total} YouTube channels below, and from nothing else. This page lists them and says how a video becomes a line in a report. Which channels are read decides what the
+        <a href="/report">Silly Goose Field Notes</a> is written from every video published by the {list.total} YouTube channels below, and from nothing else. This page lists them and says how a video becomes a line in a report. Which channels are read decides what the
         report can say, so the list is published.
       </p>
 
@@ -42,8 +43,11 @@ export const ChannelsPage: FC<{ list: ChannelList; viewer?: Viewer | null }> = (
                 <a href={`https://www.youtube.com/@${c.handle}`} target="_blank" rel="noopener noreferrer">
                   {c.name}
                 </a>
-                <span class="ch-dim" title={`${c.videos} ${c.videos === 1 ? "video" : "videos"} analysed since ${day(c.since)}`}>
-                  {c.videos}
+                <span class="ch-end">
+                  <span class="ch-dim" title={`${c.videos} ${c.videos === 1 ? "video" : "videos"} analysed since ${day(c.since)}`}>
+                    {c.videos}
+                  </span>
+                  <Subscribe id={c.id} name={c.name} />
                 </span>
               </li>
             ))}
@@ -54,7 +58,7 @@ export const ChannelsPage: FC<{ list: ChannelList; viewer?: Viewer | null }> = (
       <h2>How a video gets in</h2>
       <ul>
         <li>Every three hours Silly Goose looks at each channel's public feed on YouTube and takes every video published since the channel was first followed that it does not already have.</li>
-        <li>Shorts are passed over. Everything else is taken, whatever its subject or length: nobody picks which videos count.</li>
+        <li>Shorts are passed over, and so are videos longer than three hours. Everything else is taken, whatever its subject: nobody picks which videos count.</li>
         <li>A video needs a transcript. If its captions are not ready, it is tried again for two days after it was published. A video that still cannot be read is named under the sources of the report it would have been in.</li>
         <li>YouTube's feed shows only a channel's 15 newest uploads. Looking every three hours is meant to stay ahead of that.</li>
         <li>A channel added later is followed from that day on. Its earlier videos are never taken and are no part of any report.</li>

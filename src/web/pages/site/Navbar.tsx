@@ -29,7 +29,7 @@ export type SitePage = "home" | "report" | "channels" | "library" | "trends" | "
 // only to an administrator.
 const MENU: { key: SitePage; href: string; label: string; mine?: boolean; admin?: boolean }[] = [
   { key: "home", href: "/", label: "Home Page" },
-  { key: "report", href: "/report", label: "The Fortnight" },
+  { key: "report", href: "/report", label: "Field Notes" },
   { key: "channels", href: "/channels", label: "Channels & Method" },
   { key: "library", href: "/library", label: "Analysis Library" },
   { key: "trends", href: "/trends", label: "Trends" },

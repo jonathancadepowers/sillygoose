@@ -1,7 +1,10 @@
+import { Goose } from "./Goose.js";
+import { Subscribe } from "./Subscribe.js";
+import { CHANNELS } from "../../../ingest/channels.js";
 import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
 import type { Viewer } from "../../auth/session.js";
-import { blockText, type Edition, type EditionNote, type EditionThread } from "../../editions.js";
+import { blockText, type Edition, type EditionNote } from "../../editions.js";
 import { markNotes, plainOf, type Seg } from "../../editionText.js";
 
 // The report: one edition of "where AI was focused", as a page to read. It
@@ -61,7 +64,7 @@ const piece = (s: Seg) => {
       {inner}
     </a>
   ) : (
-    <a href={s.href}>{inner}</a>
+    <a href={s.href} target="_blank" rel="noopener">{inner}</a>
   );
 };
 const Para: FC<{ text: string; where: string; ctx: Ctx; cls?: string }> = ({ text, where, ctx, cls }) => {
@@ -83,12 +86,12 @@ const Para: FC<{ text: string; where: string; ctx: Ctx; cls?: string }> = ({ tex
       </p>
       {mine.map((note) => (
         <aside class="rp-noted" id={`note-${note.id}`} data-n={ctx.n.get(note.id)} data-live={note.live ? "true" : undefined} data-waiting={note.turns.at(-1)?.who === "editor" ? "true" : undefined} hidden>
-          <p class="rp-noted-kicker">The editor pushed back</p>
+          <p class="rp-noted-kicker">Jonathan pushed back</p>
           <blockquote class="rp-noted-quote">{note.quote}</blockquote>
           <ol class="rp-noted-turns">
             {note.turns.map((t) => (
               <li class={t.who === "editor" ? "is-editor" : "is-ai"}>
-                <span class="rp-noted-who">{t.who === "editor" ? "Editor" : "AI"}</span>
+                <span class="rp-noted-who">{t.who === "editor" ? EDITOR_NAME : AI_NAME}</span>
                 <p>{t.text}</p>
                 {ctx.editor && t.fixes && t.fixes.length > 0 && <small class="rp-noted-fixes">Typos fixed: {t.fixes.join(", ")}</small>}
               </li>
@@ -100,7 +103,25 @@ const Para: FC<{ text: string; where: string; ctx: Ctx; cls?: string }> = ({ tex
   );
 };
 
-const KIND_WORD: Record<EditionThread["things"][number]["kind"], string> = { tool: "Tool", model: "Model", company: "Company", term: "Term" };
+// A followed channel's page on YouTube, by its name as the edition gives it (null if it is not
+// one of ours). Addressed by the channel's id, which does not change when it renames itself.
+const channelIds = new Map(CHANNELS.map((c) => [c.name, c.id]));
+const channelUrl = (name: string): string | null => {
+  const id = channelIds.get(name);
+  return id ? `https://www.youtube.com/channel/${id}` : null;
+};
+// Where a tool or tip with no link of its own points: a web search for it, in a new tab.
+const searchFor = (q: string): string => `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+
+// A moment of a video, played in the site's own player on that video's page (site.ts reads #t=).
+const momentHere = (publicId: string, seconds: number): string => `/a/${publicId}#t=${Math.floor(seconds)}`;
+
+// An issue's number as the nameplate prints it: two digits at least (Issue 01).
+// Who speaks in an editor's note: the human editor, and the model that wrote the issue.
+const EDITOR_NAME = "Jonathan";
+const AI_NAME = "AI";
+
+const issueNo = (n: number): string => String(n).padStart(2, "0");
 
 export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ edition: e, viewer }) => {
   const titleOf = new Map(e.corpus.map((v) => [v.publicId, v]));
@@ -111,21 +132,27 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
   const placed = [...e.notes].sort((a, b) => order.indexOf(a.where) - order.indexOf(b.where) || plainOf(blockText(e, a.where) ?? "").indexOf(a.quote) - plainOf(blockText(e, b.where) ?? "").indexOf(b.quote));
   const ctx: Ctx = { notes: e.notes, n: new Map(placed.map((x, i) => [x.id, i + 1])), editor: viewer?.admin === true };
   return (
-    <SiteLayout title={`${e.headline} · The Fortnight No. ${e.number}`} current="report" viewer={viewer}>
+    <SiteLayout title={`${e.headline} · Silly Goose Field Notes, Issue ${issueNo(e.number)}`} current="report" viewer={viewer}>
       <article class="report" data-edition={e.slug}>
         {/* The nameplate: what this is, which one, and when. */}
         <header class="rp-top">
           <div class="rp-plate">
-            <span class="rp-name">The Fortnight</span>
-            <span class="rp-issue">
-              No. {e.number}
-              <i aria-hidden="true">·</i>
-              {span(e.window.from, e.window.to)}
-            </span>
+            <span class="rp-name">Field Notes</span>
+            <span class="rp-issue">Issue {issueNo(e.number)}</span>
+            <span class="rp-dates">{span(e.window.from, e.window.to)}</span>
           </div>
-          <p class="rp-kicker">Where AI was focused</p>
+          <p class="rp-kicker">
+            {/* A hand-drawn arrow from this line, curving out to the left, to the headline. */}
+            <svg class="rp-kicker-arrow" viewBox="0 0 48 70" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path d="M44 16 C31 9, 11 13, 8 31 C5 49, 19 67, 45 70" />
+              <path d="M37.5 63.5 Q42 67 46 70 Q41 73.5 38.5 77" />
+            </svg>
+            An AI summary... Of humans talking about AI... And then a human critiques the AI summary.{"\u202f"}
+            <button type="button" class="rp-huh" aria-haspopup="dialog">
+              Huh?
+            </button>
+          </p>
           <h1 class="rp-headline">{e.headline}</h1>
-          {e.byline && <p class="rp-byline">{e.byline}</p>}
           <Para text={e.lede} where="lede" ctx={ctx} cls="rp-lede" />
           <ul class="chips rp-facts">
             <li class="chip chip-pink">
@@ -134,9 +161,29 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
             <li class="chip chip-blue">
               {e.channels.filter((c) => c.videos > 0).length} channels
             </li>
-            <li class="chip chip-yellow">{hours(e)} hours of video</li>
-            <li class="chip chip-green">{e.threads.length} topics</li>
-            {e.status === "draft" && <li class="chip rp-draft">Draft</li>}
+            <li class="chip chip-yellow">{hours(e)} hours of video analyzed</li>
+            {/* A contents line for the sections after the topics: each chip jumps to its section. */}
+            {e.tools.length > 0 && (
+              <li class="chip chip-green">
+                <a class="chip-link" href="#tools">
+                  {e.tools.length} {e.tools.length === 1 ? "tool" : "tools"}
+                </a>
+              </li>
+            )}
+            {e.tips.length > 0 && (
+              <li class="chip chip-purple">
+                <a class="chip-link" href="#tips">
+                  {e.tips.length} {e.tips.length === 1 ? "tip" : "tips"}
+                </a>
+              </li>
+            )}
+            {e.opinion && (
+              <li class="chip chip-orange">
+                <a class="chip-link" href="#take">
+                  1 hot robot take
+                </a>
+              </li>
+            )}
             {e.notes.length > 0 && (
               <li class="chip rp-notes-chip">
                 <button type="button" class="chip-link" data-notes-first aria-haspopup="dialog">
@@ -148,8 +195,8 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
         </header>
 
         {/* The whole fortnight at a glance: each thread, and how many of the channels it ran through. */}
-        <nav class="rp-brief" aria-label="In this edition">
-          <h2 class="rp-label">In this edition</h2>
+        <nav class="rp-brief" aria-label="The loudest topics these past two weeks">
+          <h2 class="rp-label">The <strong>loudest</strong> topics these past two weeks</h2>
           <ol class="rp-brief-list">
             {e.threads.map((t, i) => (
               <li>
@@ -174,7 +221,7 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
               <span class="rp-thread-n" aria-hidden="true">
                 {two(i + 1)}
               </span>
-              <div>
+              <div class="rp-thread-words">
                 <h2 class="rp-thread-title">{t.title}</h2>
                 <p class="rp-thread-meta">
                   {t.videos.length} videos
@@ -199,7 +246,7 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
                       const v = titleOf.get(id);
                       return v ? (
                         <li>
-                          <a href={`/a/${id}`}>{v.title}</a>
+                          <a href={`/a/${id}`} target="_blank" rel="noopener">{v.title}</a>
                           <span class="rp-dim">
                             {" "}
                             · {v.channel} · {day(v.publishedAt)}
@@ -211,41 +258,16 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
                 </details>
               </div>
               <aside class="rp-side">
-                {t.things.length > 0 && (
-                  <div class="rp-card">
-                    <h3 class="rp-label">In focus</h3>
-                    <ul class="rp-things">
-                      {t.things.map((x) => (
-                        <li>
-                          <span class="rp-thing-name">
-                            {x.link ? (
-                              <a href={x.link} target="_blank" rel="noopener noreferrer">
-                                {x.name}
-                              </a>
-                            ) : (
-                              x.name
-                            )}
-                          </span>
-                          <span class="rp-thing-kind">{KIND_WORD[x.kind]}</span>
-                          <span class="rp-thing-n" title={`Raised by ${x.channels} channels`}>
-                            {x.channels}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                    <p class="rp-note">The number is how many channels raised it.</p>
-                  </div>
-                )}
                 {t.voices.length > 0 && (
                   <div class="rp-card">
-                    <h3 class="rp-label">What was said</h3>
+                    <h3 class="rp-label">What was said <span class="rp-nowrap">(as paraphrased by a robot)</span></h3>
                     <ul class="rp-voices">
                       {t.voices.map((v, k) => (
                         <li>
                           <Para text={v.claim} where={`thread:${t.id}:voice:${k}`} ctx={ctx} cls="rp-claim" />
                           <p class="rp-who">
-                            <a href={`/a/${v.publicId}`}>{v.channel}</a>
-                            <a class="rp-moment" href={`https://www.youtube.com/watch?v=${v.youtubeId}&t=${Math.floor(v.seconds)}s`} target="_blank" rel="noopener noreferrer" aria-label={`Watch this moment at ${clock(v.seconds)}`}>
+                            <a href={channelUrl(v.channel) ?? `/a/${v.publicId}`} target="_blank" rel="noopener noreferrer">{v.channel}</a>
+                            <a class="rp-moment" href={momentHere(v.publicId, v.seconds)} target="_blank" rel="noopener" aria-label={`Watch this moment at ${clock(v.seconds)}`}>
                               <svg viewBox="0 0 10 10" aria-hidden="true">
                                 <path d="M2 1l7 4-7 4z" fill="currentColor" />
                               </svg>
@@ -265,28 +287,32 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
         {e.tools.length > 0 && (
           <section class="rp-list" id="tools" style="--thread: var(--blue)">
             <h2 class="rp-section-title">
-              {e.tools.length} tools worth a look
+              {e.tools.length} Tools Worth a Look
             </h2>
-            <p class="rp-section-what">Lesser-known things that a video in this edition was actually about. Nobody here has tested them: each is what its video showed.</p>
+            <p class="rp-section-what">Lesser-known things that a video in this issue mentioned that seemed cool-ish.</p>
             <ol class="rp-picks">
               {e.tools.map((x, i) => (
                 <li>
                   <span class="rp-pick-n">{two(i + 1)}</span>
                   <div class="rp-pick-main">
                     <h3>
-                      {x.link ? (
-                        <a href={x.link} target="_blank" rel="noopener noreferrer">
-                          {x.name}
-                        </a>
-                      ) : (
-                        x.name
-                      )}
+                      <a href={x.link ?? searchFor(x.name)} target="_blank" rel="noopener noreferrer">
+                        {x.name}
+                      </a>
                     </h3>
                     <Para text={x.what} where={`tool:${i}`} ctx={ctx} />
                   </div>
-                  <a class="rp-pick-from" href={`/a/${x.publicId}`}>
-                    {x.channel}
-                  </a>
+                  <span class="rp-pick-from">
+                    <a href={channelUrl(x.channel) ?? `/a/${x.publicId}`} target="_blank" rel="noopener noreferrer">{x.channel}</a>
+                    {x.seconds != null && (
+                      <a class="rp-moment" href={momentHere(x.publicId, x.seconds)} target="_blank" rel="noopener" aria-label={`Watch this moment at ${clock(x.seconds)}`}>
+                        <svg viewBox="0 0 10 10" aria-hidden="true">
+                          <path d="M2 1l7 4-7 4z" fill="currentColor" />
+                        </svg>
+                        {clock(x.seconds)}
+                      </a>
+                    )}
+                  </span>
                 </li>
               ))}
             </ol>
@@ -296,20 +322,24 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
         {e.tips.length > 0 && (
           <section class="rp-list" id="tips" style="--thread: var(--green)">
             <h2 class="rp-section-title">
-              {e.tips.length} tips worth stealing
+              {e.tips.length} Tips Worth Stealing
             </h2>
-            <p class="rp-section-what">Specific advice from people doing the work, chosen for being less obvious than the usual. The time opens the video where it is said.</p>
+            <p class="rp-section-what">Tips and takes offered in a video that seemed worth thinking about.</p>
             <ol class="rp-picks">
               {e.tips.map((x, i) => (
                 <li>
                   <span class="rp-pick-n">{two(i + 1)}</span>
                   <div class="rp-pick-main">
-                    <h3>{x.tip}</h3>
+                    <h3>
+                      <a href={x.link ?? searchFor(x.tip)} target="_blank" rel="noopener noreferrer">
+                        {x.tip}
+                      </a>
+                    </h3>
                     <Para text={x.why} where={`tip:${i}`} ctx={ctx} />
                   </div>
                   <span class="rp-pick-from">
-                    <a href={`/a/${x.publicId}`}>{x.channel}</a>
-                    <a class="rp-moment" href={`https://www.youtube.com/watch?v=${x.youtubeId}&t=${Math.floor(x.seconds)}s`} target="_blank" rel="noopener noreferrer" aria-label={`Watch this moment at ${clock(x.seconds)}`}>
+                    <a href={channelUrl(x.channel) ?? `/a/${x.publicId}`} target="_blank" rel="noopener noreferrer">{x.channel}</a>
+                    <a class="rp-moment" href={momentHere(x.publicId, x.seconds)} target="_blank" rel="noopener" aria-label={`Watch this moment at ${clock(x.seconds)}`}>
                       <svg viewBox="0 0 10 10" aria-hidden="true">
                         <path d="M2 1l7 4-7 4z" fill="currentColor" />
                       </svg>
@@ -324,22 +354,22 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
 
         {e.opinion && (
           <section class="rp-opinion" id="take">
-            <p class="rp-opinion-kicker">Hot take</p>
+            <p class="rp-opinion-kicker">A hot take from a robot about the current state of AI</p>
             <h2 class="rp-opinion-title">{e.opinion.title}</h2>
             {e.opinion.body.map((p, k) => (
               <Para text={p} where={`opinion:${k}`} ctx={ctx} />
             ))}
-            <p class="rp-opinion-sign">An opinion, from the AI that wrote this edition. Everything else reports what others said.</p>
+            <p class="rp-opinion-sign">An opinion, from the AI that wrote this issue. Everything else on this page reports what others said.</p>
           </section>
         )}
 
         {e.radar.length > 0 && (
           <section class="rp-radar" id="radar">
-            <h2 class="rp-section-title">Also talked about</h2>
+            <h2 class="rp-section-title">Also Talked About</h2>
             <ul class="rp-radar-grid">
               {e.radar.map((r, k) => (
                 <li>
-                  <h3>{r.publicId ? <a href={`/a/${r.publicId}`}>{r.title}</a> : r.title}</h3>
+                  <h3>{r.publicId ? <a href={`/a/${r.publicId}`} target="_blank" rel="noopener">{r.title}</a> : r.title}</h3>
                   <Para text={r.note} where={`radar:${k}`} ctx={ctx} />
                 </li>
               ))}
@@ -347,15 +377,96 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
           </section>
         )}
 
+        {/* "Huh?" in the line above the headline opens this: what the page is. */}
+        <dialog class="prompt rp-huh-box" aria-labelledby="rp-huh-title">
+          <div class="rp-huh-hero">
+            <Goose class="rp-huh-logo" />
+            <h2 class="rp-huh-title" id="rp-huh-title">
+              Yeah, it's a bit weird. Can I explain?
+            </h2>
+            <button type="button" class="pip-min prompt-close rp-huh-close" aria-label="Close" title="Close">
+              <svg viewBox="0 0 10 10" aria-hidden="true">
+                <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+          {/* In the page's own face; the one sentence in the handwritten face shows what the
+              editor's writing looks like. */}
+          <div class="about-body rp-huh-body">
+            <p>So here's how it works:</p>
+            <ol>
+              <li>
+                Every other week, Silly Goose grabs the transcript of new videos from a{" "}
+                <a href="/channels" target="_blank" rel="noopener">curated list of YouTubers</a> who (I think) say the smartest, most interesting things about AI.
+                That's 200-ish videos.
+              </li>
+              <li>
+                For each video, Gemini 3.8 Flash extracts what's being discussed and organizes it into a{" "}
+                <a href="/library" target="_blank" rel="noopener">nice little summary</a>.
+              </li>
+              <li>
+                Fable 5.2 reviews every summary, then writes up where the AI world's focus was over the past two weeks. It's less
+                about news, more about where people's attention went and why.
+              </li>
+              <li>
+                I (<a href="https://jpowers.io/" target="_blank" rel="noopener">a real live human</a>)
+                read the report and push back on Fable wherever it's confusing, boring, bullshit or just lazy AI slop.
+              </li>
+            </ol>
+            {/* A key to the page: the two voices, and the marks where the editor pushed back. */}
+            <div class="rp-huh-key">
+              <p class="rp-huh-hand">
+                <span>Anything in this font is written by a human.</span>
+              </p>
+              <p>
+                <span>Anything in this font is written by AI.</span>
+              </p>
+              <p>
+                <span>
+                Anything{" "}
+                <button type="button" class="rp-huh-demo" aria-haspopup="dialog" aria-label="Marked like this: show an example note">
+                  <span class="rp-huh-mark">marked like this</span>
+                  <span class="rp-huh-n" aria-hidden="true">1</span>
+                </button>{" "}
+                is where I chimed in. Click it to read our conversation.
+                </span>
+              </p>
+            </div>
+            <p>The feedback I give Fable in our conversations is taken into account when the next issue is written. Maybe it gets better and better?</p>
+            <p>I do this mostly to keep myself up-to-date, but maybe other humans will enjoy it. 🤷🏻‍♂️</p>
+          </div>
+        </dialog>
+
         {/* Where an editor's note is read: the phrase, then the exchange about it. For the editor
             it is also where a note is written and argued on: what is typed here is answered, on
             this page, by the model that wrote the edition (src/web/editionNotes.ts). */}
-        {(e.notes.length > 0 || ctx.editor) && (
-          <dialog class="prompt rp-note-box" aria-labelledby="rp-note-title">
+        {/* A made-up exchange, shown when the example mark in the "Huh?" key is clicked. */}
+        <aside class="rp-noted rp-noted-demo" hidden>
+          <blockquote class="rp-noted-quote">a quote from the report, as written by AI</blockquote>
+          <ol class="rp-noted-turns">
+            <li class="is-editor">
+              <span class="rp-noted-who">{EDITOR_NAME}</span>
+              <p>Slop slop slop.</p>
+            </li>
+            <li class="is-ai">
+              <span class="rp-noted-who">{AI_NAME}</span>
+              <p>
+                You're absolutely right — and honestly? That's — a great question. Let's — delve in. At its core — this isn't just a shift —
+                it's a testament — to the ever-evolving tapestry — of the AI landscape. It's not — about the models — it's about the —
+                journey. Let me know — if you'd like me — to elaborate — further. — 🚀
+              </p>
+            </li>
+            <li class="is-editor">
+              <span class="rp-noted-who">{EDITOR_NAME}</span>
+              <p>Ugh. 😒 (Also tho... I love you!)</p>
+            </li>
+          </ol>
+        </aside>
+                  <dialog class="prompt rp-note-box" aria-labelledby="rp-note-title">
             <div class="prompt-head">
               <div>
                 <h2 class="prompt-title" id="rp-note-title">
-                  Editor's note <span class="rp-note-num"></span>
+                  <span class="rp-note-num"></span>
                 </h2>
               </div>
               <button type="button" class="pip-min prompt-close" aria-label="Close" title="Close">
@@ -395,29 +506,35 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
               </span>
             </div>
           </dialog>
-        )}
 
         {/* Everything it was drawn from, and how it was made. */}
         <section class="rp-sources" id="sources">
-          <h2 class="rp-section-title">The sources</h2>
-          <p class="rp-sources-what">
-            Every video the followed channels published from {day(e.window.from)} to {day(e.window.to)} that Silly Goose could analyse: {e.corpus.length} videos from{" "}
-            {e.channels.filter((c) => c.videos > 0).length} channels. Each links to its full breakdown.
-          </p>
+          <h2 class="rp-section-title">The Sources</h2>
+          <p class="rp-sources-what">Virtually everything in this report came from the YouTube creators and videos below.</p>
           <div class="rp-source-cols">
             {e.channels
               .filter((c) => c.videos > 0)
               .map((c) => (
                 <div class="rp-source">
                   <h3>
-                    {c.name} <span class="rp-dim">{c.videos}</span>
+                    {channelUrl(c.name) ? (
+                      <a href={channelUrl(c.name)!} target="_blank" rel="noopener noreferrer">
+                        {c.name}
+                      </a>
+                    ) : (
+                      c.name
+                    )}{" "}
+                    <span class="rp-dim">
+                      {c.videos} {c.videos === 1 ? "video" : "videos"}
+                    </span>
+                    {channelIds.get(c.name) && <Subscribe id={channelIds.get(c.name)!} name={c.name} />}
                   </h3>
                   <ul>
                     {e.corpus
                       .filter((v) => v.channel === c.name)
                       .map((v) => (
                         <li>
-                          <a href={`/a/${v.publicId}`}>{v.title}</a>
+                          <a href={`/a/${v.publicId}`} target="_blank" rel="noopener">{v.title}</a>
                           <span class="rp-dim"> {day(v.publishedAt)}</span>
                         </li>
                       ))}
@@ -443,15 +560,6 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
               </ul>
             </details>
           )}
-          <div class="rp-method">
-            <h3 class="rp-label">How this was made</h3>
-            {e.method.map((p, k) => (
-              <Para text={p} where={`method:${k}`} ctx={ctx} />
-            ))}
-            <p class="rp-method-more">
-              <a href="/channels">The channels it reads, and the method in full</a>
-            </p>
-          </div>
         </section>
       </article>
     </SiteLayout>

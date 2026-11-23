@@ -561,6 +561,23 @@ if (pip && frame) {
     e.preventDefault();
     playFrom(Number(chip.dataset.t), chip, e.detail === 0);
   });
+
+  // A link from elsewhere on the site can name a moment of this video: /a/<id>#t=71 (the
+  // report's timestamps do). The player comes forward there as if its chip had been pressed,
+  // the band naming the video. There was no press here, so the browser may refuse sound: the
+  // player then starts silently and says how to get it (playAloud).
+  const linked = /^#t=(\d+)$/.exec(location.hash);
+  if (linked) {
+    opener = null;
+    startAt = Number(linked[1]);
+    if (barName) barName.textContent = document.querySelector(".analysis-title")?.textContent ?? "";
+    if (barText) barText.textContent = "";
+    if (barAt) barAt.hidden = false;
+    if (barSite) barSite.hidden = true;
+    load(Math.max(0, startAt - LEAD_IN));
+    pip.classList.add("pip-open");
+    cue();
+  }
 }
 
 // The AI prompt: its chip opens a panel in the middle of the window with a
@@ -805,6 +822,16 @@ if (settingsBox) {
   });
 }
 
+// The report's "Huh?" (in the line above the headline) opens a panel on what the page is.
+const huhBox = document.querySelector<HTMLDialogElement>(".rp-huh-box");
+if (huhBox) {
+  document.querySelector(".rp-huh")?.addEventListener("click", () => huhBox.showModal());
+  huhBox.querySelector(".prompt-close")?.addEventListener("click", () => huhBox.close());
+  huhBox.addEventListener("click", (e) => {
+    if (e.target === huhBox) huhBox.close();
+  });
+}
+
 const aboutBox = document.querySelector<HTMLDialogElement>(".about:not(.settings)");
 if (aboutBox) {
   document.querySelector(".nav-help")?.addEventListener("click", () => aboutBox.showModal());
@@ -1029,7 +1056,7 @@ if (noteBox) {
   type Turn = { who: "editor" | "ai"; text: string; fixes?: string[] };
   type Told = { id: string; waiting: boolean; turns: Turn[] };
   const base = `/report/${encodeURIComponent(document.querySelector<HTMLElement>(".report")?.dataset.edition ?? "")}/notes`;
-  const notes = Array.from(document.querySelectorAll<HTMLElement>(".rp-noted")).sort((a, b) => Number(a.dataset.n) - Number(b.dataset.n));
+  const notes = Array.from(document.querySelectorAll<HTMLElement>(".rp-noted:not(.rp-noted-demo)")).sort((a, b) => Number(a.dataset.n) - Number(b.dataset.n));
   const body = noteBox.querySelector<HTMLElement>(".rp-note-body")!;
   const wait = noteBox.querySelector<HTMLElement>(".rp-note-wait")!;
   const foot = noteBox.querySelector<HTMLElement>(".rp-note-foot")!;
@@ -1053,7 +1080,7 @@ if (noteBox) {
     li.className = t.who === "editor" ? "is-editor" : "is-ai";
     const who = document.createElement("span");
     who.className = "rp-noted-who";
-    who.textContent = t.who === "editor" ? "Editor" : "AI";
+    who.textContent = t.who === "editor" ? "Jonathan" : "AI";
     const p = document.createElement("p");
     p.textContent = t.text;
     li.append(who, p);
@@ -1112,12 +1139,13 @@ if (noteBox) {
     copy.removeAttribute("id");
     body.replaceChildren(copy);
     body.scrollTop = end ? body.scrollHeight : 0;
-    set(".rp-note-num", note.dataset.n ?? "");
+    set(".rp-note-num", `Discussion #${note.dataset.n ?? ""}`);
     set(".rp-note-pos", notes.length > 1 ? `${index + 1} of ${notes.length}` : "");
     noteBox!.querySelector<HTMLButtonElement>('[data-step="-1"]')!.disabled = index <= 0;
     noteBox!.querySelector<HTMLButtonElement>('[data-step="1"]')!.disabled = index >= notes.length - 1;
     noteBox!.querySelector<HTMLElement>(".rp-note-steps")!.hidden = notes.length < 2;
     foot.hidden = false;
+    if (form) form.hidden = false;
     lit(true);
     dress(note);
     if (!noteBox!.open) noteBox!.showModal();
@@ -1138,13 +1166,35 @@ if (noteBox) {
     said.textContent = quote;
     aside.append(kicker, said);
     body.replaceChildren(aside);
-    set(".rp-note-num", "");
+    set(".rp-note-num", "New discussion");
     set(".rp-note-pos", "");
     foot.hidden = true;
+    if (form) form.hidden = false;
     dress(null);
     if (!noteBox.open) noteBox.showModal();
     field?.focus();
   };
+  // The made-up exchange behind the example mark in the "Huh?" key: read-only, and
+  // opened on top of the "Huh?" box, which stays open beneath it.
+  const huh = document.querySelector<HTMLDialogElement>(".rp-huh-box");
+  const demo = document.querySelector<HTMLElement>(".rp-noted-demo");
+  huh?.querySelector(".rp-huh-demo")?.addEventListener("click", () => {
+    if (!demo) return;
+    lit(false);
+    stop();
+    at = -1;
+    fresh = null;
+    const copy = demo.cloneNode(true) as HTMLElement;
+    copy.hidden = false;
+    body.replaceChildren(copy);
+    body.scrollTop = 0;
+    set(".rp-note-num", "Discussion #1");
+    set(".rp-note-pos", "");
+    foot.hidden = true;
+    if (form) form.hidden = true;
+    dress(null);
+    noteBox.showModal();
+  });
   document.addEventListener("click", (e) => {
     if (!(e.target instanceof Element)) return;
     if (e.target.closest("[data-notes-first]")) return show(0);

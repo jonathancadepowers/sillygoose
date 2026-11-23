@@ -7,7 +7,7 @@ import { CHANNELS, FOLLOWED_FROM, type Channel } from "../ingest/channels.js";
 // the site has analysed since it was first followed. A video counts once,
 // however many times it was analysed.
 
-export type ListedChannel = { name: string; handle: string; since: string; videos: number };
+export type ListedChannel = { id: string; name: string; handle: string; since: string; videos: number };
 export type ChannelGroup = { key: Channel["group"]; label: string; channels: ListedChannel[] };
 export type ChannelList = { total: number; videos: number; from: string; groups: ChannelGroup[] };
 
@@ -34,7 +34,7 @@ export async function loadChannelList(): Promise<ChannelList> {
   const counts = new Map(res.rows.map((r) => [r.id, r.videos]));
   const groups = GROUPS.map((g) => ({
     ...g,
-    channels: CHANNELS.filter((c) => c.group === g.key).map((c) => ({ name: c.name, handle: c.handle, since: c.since ?? FOLLOWED_FROM, videos: counts.get(c.id) ?? 0 })),
+    channels: CHANNELS.filter((c) => c.group === g.key).map((c) => ({ id: c.id, name: c.name, handle: c.handle, since: c.since ?? FOLLOWED_FROM, videos: counts.get(c.id) ?? 0 })),
   }));
   const list: ChannelList = { total: CHANNELS.length, videos: groups.reduce((n, g) => n + g.channels.reduce((m, c) => m + c.videos, 0), 0), from: FOLLOWED_FROM, groups };
   kept = { at: Date.now(), list };
