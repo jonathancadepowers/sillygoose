@@ -94,7 +94,7 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
               {e.channels.filter((c) => c.videos > 0).length} channels
             </li>
             <li class="chip chip-yellow">{hours(e)} hours watched</li>
-            <li class="chip chip-green">{e.threads.length} threads</li>
+            <li class="chip chip-green">{e.threads.length} topics</li>
             {e.status === "draft" && <li class="chip rp-draft">Draft</li>}
           </ul>
         </header>
@@ -218,9 +218,86 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
           </section>
         ))}
 
+        {e.tools.length > 0 && (
+          <section class="rp-list" id="tools" style="--thread: var(--blue)">
+            <h2 class="rp-section-title">
+              {e.tools.length} tools worth a look
+            </h2>
+            <p class="rp-section-what">Lesser-known things that a video in this edition was actually about. Nothing here is a recommendation we have tested: each is what its video showed.</p>
+            <ol class="rp-picks">
+              {e.tools.map((x, i) => (
+                <li>
+                  <span class="rp-pick-n">{two(i + 1)}</span>
+                  <div class="rp-pick-main">
+                    <h3>
+                      {x.link ? (
+                        <a href={x.link} target="_blank" rel="noopener noreferrer">
+                          {x.name}
+                        </a>
+                      ) : (
+                        x.name
+                      )}
+                    </h3>
+                    <p>
+                      <Prose text={x.what} />
+                    </p>
+                  </div>
+                  <a class="rp-pick-from" href={`/a/${x.publicId}`}>
+                    {x.channel}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {e.tips.length > 0 && (
+          <section class="rp-list" id="tips" style="--thread: var(--green)">
+            <h2 class="rp-section-title">
+              {e.tips.length} tips worth stealing
+            </h2>
+            <p class="rp-section-what">Specific advice from people doing the work, chosen for being less obvious than the usual. The time opens the video where it is said.</p>
+            <ol class="rp-picks">
+              {e.tips.map((x, i) => (
+                <li>
+                  <span class="rp-pick-n">{two(i + 1)}</span>
+                  <div class="rp-pick-main">
+                    <h3>{x.tip}</h3>
+                    <p>
+                      <Prose text={x.why} />
+                    </p>
+                  </div>
+                  <span class="rp-pick-from">
+                    <a href={`/a/${x.publicId}`}>{x.channel}</a>
+                    <a class="rp-moment" href={`https://www.youtube.com/watch?v=${x.youtubeId}&t=${Math.floor(x.seconds)}s`} target="_blank" rel="noopener noreferrer" aria-label={`Watch this moment at ${clock(x.seconds)}`}>
+                      <svg viewBox="0 0 10 10" aria-hidden="true">
+                        <path d="M2 1l7 4-7 4z" fill="currentColor" />
+                      </svg>
+                      {clock(x.seconds)}
+                    </a>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {e.opinion && (
+          <section class="rp-opinion" id="take">
+            <p class="rp-opinion-kicker">Hot take</p>
+            <h2 class="rp-opinion-title">{e.opinion.title}</h2>
+            {e.opinion.body.map((p) => (
+              <p>
+                <Prose text={p} />
+              </p>
+            ))}
+            <p class="rp-opinion-sign">An opinion, from Silly Goose. Everything else in this edition reports what others said.</p>
+          </section>
+        )}
+
         {e.radar.length > 0 && (
           <section class="rp-radar" id="radar">
-            <h2 class="rp-section-title">Also on the radar</h2>
+            <h2 class="rp-section-title">Also talked about</h2>
             <ul class="rp-radar-grid">
               {e.radar.map((r) => (
                 <li>

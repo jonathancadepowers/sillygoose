@@ -1739,8 +1739,8 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .rp-issue { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
 .rp-issue i, .rp-thread-meta i { margin: 0 8px; font-style: normal; color: #a39d90; }
 .rp-kicker { margin: 44px 0 0; font-family: var(--hand); font-size: 26px; line-height: 1; color: #6d685e; transform: rotate(-1.2deg); transform-origin: left center; }
-.rp-headline { max-width: 15ch; margin: 10px 0 0; font-size: clamp(40px, 7.4vw, 88px); font-weight: 800; font-stretch: 80%; line-height: 0.96; letter-spacing: -0.02em; text-wrap: balance; }
-.rp-lede { max-width: 62ch; margin: 26px 0 0; font-size: clamp(18px, 1.9vw, 22px); line-height: 1.45; text-wrap: pretty; }
+.rp-headline { margin: 10px 0 0; font-size: clamp(36px, 6vw, 64px); font-weight: 800; font-stretch: 80%; line-height: 0.96; letter-spacing: -0.02em; }
+.rp-lede { margin: 26px 0 0; font-size: clamp(18px, 1.9vw, 22px); line-height: 1.45; }
 .rp-facts { margin-top: 24px; }
 .rp-draft { color: var(--paper); background: var(--ink); }
 
@@ -1750,8 +1750,8 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .rp-brief-list li + li { border-top: 1px solid var(--rule); }
 .report .rp-brief-row { display: flex; align-items: center; gap: 18px; padding: 13px 0 12px; text-decoration: none; }
 .rp-brief-n { flex: none; width: 30px; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; color: #8a857a; transition: color 0.15s ease; }
-.rp-brief-title { flex: 0 1 500px; min-width: 0; font-size: 20px; font-weight: 800; font-stretch: 88%; line-height: 24px; letter-spacing: -0.005em; }
-.rp-brief-bar { flex: 1 1 auto; height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--thread) 18%, transparent); overflow: hidden; }
+.rp-brief-title { flex: 1 1 auto; min-width: 0; font-size: 20px; font-weight: 800; font-stretch: 88%; line-height: 24px; letter-spacing: -0.005em; }
+.rp-brief-bar { flex: none; width: 220px; height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--thread) 18%, transparent); overflow: hidden; }
 .rp-brief-bar > span { display: block; height: 100%; border-radius: 5px; background: var(--thread); transform-origin: left; }
 .rp-brief-count { flex: none; width: 138px; text-align: right; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; font-variant-numeric: tabular-nums; color: #6d685e; }
 @media (hover: hover) { .rp-brief-row:hover .rp-brief-n { color: var(--ink); } .rp-brief-row:hover .rp-brief-title { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; } }
@@ -1769,11 +1769,11 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .rp-thread { margin: 96px 0 0; scroll-margin-top: 24px; }
 .rp-thread-head { display: flex; align-items: flex-start; gap: 22px; padding-top: 20px; border-top: 4px solid var(--ink); }
 .rp-thread-n { flex: none; min-width: 78px; padding: 6px 12px 3px; font-size: 52px; font-weight: 800; font-stretch: 80%; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; text-align: center; background: var(--thread); }
-.rp-thread-title { max-width: 22ch; margin: 0; font-size: clamp(28px, 4vw, 46px); font-weight: 800; font-stretch: 84%; line-height: 1.02; letter-spacing: -0.012em; text-wrap: balance; }
+.rp-thread-title { margin: 0; font-size: clamp(28px, 4vw, 46px); font-weight: 800; font-stretch: 84%; line-height: 1.02; letter-spacing: -0.012em; }
 .rp-thread-meta { margin: 10px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6d685e; font-variant-numeric: tabular-nums; }
 .rp-cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 56px; margin-top: 30px; align-items: start; }
-.rp-prose { max-width: 64ch; }
-.rp-prose p { margin: 0 0 1.05em; font-size: 18px; line-height: 1.62; text-wrap: pretty; }
+.rp-prose { min-width: 0; }
+.rp-prose p { margin: 0 0 1.05em; font-size: 18px; line-height: 1.62; }
 .rp-prose .rp-standfirst { margin-bottom: 1.1em; font-size: 23px; font-weight: 600; font-stretch: 94%; line-height: 1.36; letter-spacing: -0.003em; }
 .rp-prose strong { font-weight: 700; }
 .rp-from { margin-top: 26px; border-top: 1px solid var(--rule); }
@@ -1804,7 +1804,7 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .rp-note { margin: 9px 0 0; font-size: 11px; line-height: 15px; color: #8a857a; }
 .rp-voices { margin: 10px 0 0; padding: 0; list-style: none; }
 .rp-voices li { padding: 11px 0 10px; border-top: 1px solid var(--rule); }
-.rp-claim { margin: 0; font-size: 15.5px; font-weight: 600; font-stretch: 94%; line-height: 21px; text-wrap: pretty; }
+.rp-claim { margin: 0; font-size: 15.5px; font-weight: 600; font-stretch: 94%; line-height: 21px; }
 .rp-who { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 7px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #6d685e; }
 .report .rp-moment { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px 2px; border-radius: 4px; text-decoration: none; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: #2f5a86; background: #d5e8fb; }
 .rp-moment svg { width: 7px; height: 7px; }
@@ -1812,16 +1812,33 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 
 /* Also on the radar: short notes, three to a row. */
 .rp-section-title { margin: 0; padding-top: 18px; border-top: 4px solid var(--ink); font-size: clamp(26px, 3.2vw, 36px); font-weight: 800; font-stretch: 84%; line-height: 1.05; letter-spacing: -0.01em; }
-.rp-radar, .rp-sources { margin-top: 96px; scroll-margin-top: 24px; }
+.rp-radar, .rp-sources, .rp-list, .rp-opinion { margin-top: 96px; scroll-margin-top: 24px; }
+
+/* Ten tools, ten tips: numbered rows the width of the page. The thing, a line on it, and where it came from. */
+.rp-picks { margin: 22px 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--rule); }
+.rp-picks li { display: flex; align-items: baseline; gap: 20px; padding: 15px 0 14px; border-top: 1px solid var(--rule); }
+.rp-pick-n { flex: none; width: 34px; padding: 3px 0 2px; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; text-align: center; background: var(--thread); }
+.rp-pick-main { flex: 1 1 auto; min-width: 0; }
+.rp-pick-main h3 { margin: 0; font-size: 20px; font-weight: 800; font-stretch: 88%; line-height: 25px; letter-spacing: -0.005em; }
+.rp-pick-main p { margin: 4px 0 0; font-size: 16px; line-height: 24px; color: #3b3935; }
+.rp-pick-from { flex: none; display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #6d685e; white-space: nowrap; }
+
+/* Our take: the one piece of opinion, set apart on the charcoal of the section bands. */
+.rp-opinion { padding: 34px 40px 30px; border-radius: 6px; color: var(--block-head-ink); background: var(--block-head-bg); }
+.rp-opinion-kicker { margin: 0; font-family: var(--hand); font-size: 26px; line-height: 1; color: var(--yellow); transform: rotate(-1.2deg); transform-origin: left center; }
+.rp-opinion-title { margin: 10px 0 18px; font-size: clamp(28px, 4vw, 46px); font-weight: 800; font-stretch: 84%; line-height: 1.02; letter-spacing: -0.012em; }
+.rp-opinion p { margin: 0 0 1.05em; font-size: 18px; line-height: 1.62; }
+.rp-opinion .rp-opinion-sign { margin: 22px 0 0; padding-top: 14px; border-top: 1px solid rgba(243, 240, 234, 0.25); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; line-height: 16px; text-transform: uppercase; opacity: 0.7; }
+.report .rp-opinion a { text-decoration-color: rgba(243, 240, 234, 0.45); }
 .rp-radar-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; margin: 22px 0 0; padding: 0; list-style: none; }
 .rp-radar-grid li { padding: 16px 0 18px; border-top: 1px solid var(--rule); }
-.rp-radar-grid h3 { margin: 0; font-size: 18px; font-weight: 800; font-stretch: 88%; line-height: 22px; text-wrap: balance; }
+.rp-radar-grid h3 { margin: 0; font-size: 18px; font-weight: 800; font-stretch: 88%; line-height: 22px; }
 .report .rp-radar-grid h3 a, .report .rp-source li a, .report .rp-brief-row { text-decoration-color: transparent; }
 .report .rp-radar-grid h3 a:hover, .report .rp-source li a:hover { text-decoration-color: currentColor; }
-.rp-radar-grid p { margin: 6px 0 0; font-size: 15px; line-height: 22px; text-wrap: pretty; }
+.rp-radar-grid p { margin: 6px 0 0; font-size: 15px; line-height: 22px; }
 
 /* The sources: every video, by channel, and how the edition was made. */
-.rp-sources-what { max-width: 64ch; margin: 16px 0 0; font-size: 17px; line-height: 1.5; }
+.rp-sources-what, .rp-section-what { margin: 16px 0 0; font-size: 17px; line-height: 1.5; }
 .rp-source-cols { columns: 3 260px; column-gap: 40px; margin-top: 26px; }
 .rp-source { break-inside: avoid; padding: 0 0 22px; }
 .rp-source h3 { margin: 0; padding: 0 0 6px; border-bottom: 1px solid var(--ink); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
@@ -1830,7 +1847,7 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .rp-source li { padding: 6px 0 5px; border-bottom: 1px solid var(--rule); font-size: 14px; line-height: 19px; }
 .rp-source li .rp-dim { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 .rp-missing { margin-top: 4px; }
-.rp-method { max-width: 64ch; margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--ink); }
+.rp-method { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--ink); }
 .rp-method p { margin: 10px 0 0; font-size: 15px; line-height: 23px; color: #3b3935; }
 
 @media (max-width: 900px) {
@@ -1851,4 +1868,9 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
   .rp-prose p { font-size: 17px; }
   .rp-prose .rp-standfirst { font-size: 20px; }
   .rp-radar-grid { grid-template-columns: minmax(0, 1fr); }
+  .rp-thread, .rp-radar, .rp-sources, .rp-list, .rp-opinion { margin-top: 64px; }
+  .rp-picks li { flex-wrap: wrap; gap: 6px 14px; }
+  .rp-pick-main { flex-basis: calc(100% - 48px); }
+  .rp-pick-from { margin-left: 48px; }
+  .rp-opinion { padding: 26px 20px 22px; }
 }

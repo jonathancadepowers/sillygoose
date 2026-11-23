@@ -35,6 +35,10 @@ const Thread = z.object({
   things: z.array(Thing),
   voices: z.array(Voice),
 });
+// A tool worth trying: not the ones everyone already knows.
+const Pick = z.object({ name: z.string(), what: z.string(), link: z.string().nullable(), channel: z.string(), publicId: z.string() });
+// A piece of advice from a video, with the moment it is given.
+const Tip = z.object({ tip: z.string(), why: z.string(), channel: z.string(), publicId: z.string(), youtubeId: z.string(), seconds: z.number() });
 const CorpusVideo = z.object({ publicId: z.string(), youtubeId: z.string(), title: z.string(), channel: z.string(), publishedAt: z.string(), durationSeconds: z.number().nullable() });
 export const Edition = z.object({
   slug: z.string(),
@@ -44,6 +48,10 @@ export const Edition = z.object({
   lede: z.string(),
   window: z.object({ from: z.string(), to: z.string() }),
   threads: z.array(Thread),
+  tools: z.array(Pick).default([]),
+  tips: z.array(Tip).default([]),
+  // The one place the edition speaks for itself: a short opinion, marked as one.
+  opinion: z.object({ title: z.string(), body: z.array(z.string()) }).nullable().default(null),
   radar: z.array(z.object({ title: z.string(), note: z.string(), publicId: z.string().nullable() })),
   corpus: z.array(CorpusVideo),
   channels: z.array(z.object({ name: z.string(), beat: z.string(), videos: z.number() })),

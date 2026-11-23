@@ -3,57 +3,42 @@
  "number": 1,
  "status": "draft",
  "headline": "Good enough is the new frontier",
- "lede": "In a week when OpenAI shipped a flagship and Google shipped something smaller, the smaller model won the argument. Across 74 videos, attention moved away from which model is smartest and toward what it costs, how long it stays coherent, and what you build around it. Anthropic went public in the middle of it all.",
+ "lede": "I had a machine watch 74 AI videos from the past week. That’s 35 hours. Then I read its notes. Here’s what people were actually arguing about, which turned out to be less about which model is smartest and more about what it costs, whether to believe the scores, and what’s left for the rest of us to do.",
  "window": {
   "from": "2026-11-16",
   "to": "2026-11-22"
  },
  "threads": [
   {
-   "id": "astra",
-   "title": "OpenAI shipped a flagship and the room turned on it",
-   "standfirst": "GPT-6.2 Astra and Sol arrived on top of the leaderboards and were met with something close to a pile-on. By the end of the week the argument had moved from whether they were good to what OpenAI had built them for.",
-   "channels": 12,
+   "id": "leaderboards",
+   "title": "Nobody trusts the leaderboard anymore",
+   "standfirst": "If I had to pick the one belief nearly everyone shared this week, it’s this: a model’s rank tells you very little.",
+   "channels": 8,
    "videos": [
-    "k4vakct3",
     "yxgpk8cx",
-    "bfwr7876",
     "zuzbjz3e",
     "4unqkh2p",
+    "wdv4q3m8",
     "xy23v3v5",
     "xt2t4qbr",
     "mymf9ys4",
-    "uw5gksvf",
+    "k9cj95fn",
     "mypnvet5",
-    "y7u423ys",
-    "cvdpeu7a",
-    "gh6rjsuq",
-    "gvmyfnys"
+    "b3gjn9kj",
+    "meabwhbg",
+    "5zmywg4a",
+    "5r9qsvdb",
+    "w3hxnhw9"
    ],
    "body": [
-    "No release drew more attention. Twelve of the 25 channels that published this week made a video about it or spent real time on it, and the first verdicts were harsh. Theo called Astra [unusable for complex real-world development](v:4unqkh2p). AI Search found it [hallucinating when it lacked an answer](v:xy23v3v5) and ranked too high for how it actually performs. Every’s team [ran their tests a second time](v:xt2t4qbr) to be sure, and came out in the same place: behind the frontier, tuned for speed and brevity at the cost of reasoning.",
-    "Then the reading changed. Several creators stopped asking whether Astra was the smartest model and started asking what it was optimised for. Matt Wolfe’s answer was [efficiency and token use, not raw intelligence](v:bfwr7876). Nick Saraev put it on [the cost curve](v:k4vakct3): near-frontier accuracy for a fraction of the price. The AI Daily Brief framed the release as [a deliberate turn toward business tasks](v:mymf9ys4), and argued that the backlash came mostly from developers who had lost ground on coding.",
-    "What stuck was a habit more than a verdict. The advice repeated most often this week, from channels that agreed on little else, was to stop trusting launch-day reactions and leaderboard positions and to test a new model on your own work. Matthew Berman, who still gives OpenAI the lead in [computer use](v:uw5gksvf), said that if you can pay for only one subscription it should be Anthropic’s."
+    "It came from every corner. Theo watched a model [top the official charts and still be unusable](v:4unqkh2p) for his actual work. AI Search said a well-known index had [ranked that same model too high](v:xy23v3v5). A man who runs models on his own hardware told a room of engineers, flatly, [don’t trust public benchmarks](v:5r9qsvdb).",
+    "Theo went further a few days later. Open models' scores [can’t be trusted either](v:w3hxnhw9), he argued, because labs train toward the tests.",
+    "So what do you trust? Your own work. That was the advice from [TheAIGRID](v:zuzbjz3e), from [The AI Daily Brief](v:mymf9ys4), from [AI Explained](v:mypnvet5), and from Warp’s founder, who wants teams to [measure on their own data](v:5zmywg4a). Every’s team calls theirs a vibe check, and [ran it twice](v:xt2t4qbr) to be sure.",
+    "The part I found most interesting is what people want to measure instead. Theo thinks the real frontier is [staying coherent over a long job](v:meabwhbg). AI Search cares about [whether a model admits it doesn’t know](v:b3gjn9kj). Thariq Shihipar wants [dependable general ability](v:k9cj95fn), not a spiky record on tests. None of that fits on a chart.",
+    "One note of dissent. Wes Roth pointed out that the model everyone piled on [is strong in particular areas](v:yxgpk8cx), and The AI Daily Brief thinks the backlash mostly reflected one group’s bad week. Fair.",
+    "Even Google seems to agree the old tests are worn out. The person who leads post-training for Gemini described grading coding models with [detailed rubrics, in sealed environments](v:wdv4q3m8), because a model will game anything simpler."
    ],
    "things": [
-    {
-     "name": "GPT-6.2 Astra",
-     "kind": "model",
-     "channels": 16,
-     "link": null
-    },
-    {
-     "name": "GPT-6.2 Sol",
-     "kind": "model",
-     "channels": 12,
-     "link": null
-    },
-    {
-     "name": "Claude Opus 5.5",
-     "kind": "model",
-     "channels": 19,
-     "link": null
-    },
     {
      "name": "Artificial Analysis",
      "kind": "tool",
@@ -61,70 +46,95 @@
      "link": "https://artificialanalysis.ai"
     },
     {
-     "name": "Pareto frontier",
+     "name": "evals",
      "kind": "term",
-     "channels": 5,
+     "channels": 6,
      "link": null
     },
     {
-     "name": "computer use",
+     "name": "vibe check",
      "kind": "term",
-     "channels": 9,
+     "channels": 3,
+     "link": null
+    },
+    {
+     "name": "Terminal-Bench",
+     "kind": "tool",
+     "channels": 5,
+     "link": "https://www.tbench.ai/"
+    },
+    {
+     "name": "GPT-6.2 Astra",
+     "kind": "model",
+     "channels": 16,
      "link": null
     }
    ],
    "voices": [
     {
-     "claim": "GPT-6.2 Astra is unusable for complex real-world development tasks",
+     "claim": "Artificial Analysis ranks GPT-6.2 Astra too high for how it really performs",
+     "channel": "AI Search",
+     "publicId": "xy23v3v5",
+     "youtubeId": "rYsIpPP6QY4",
+     "seconds": 1286
+    },
+    {
+     "claim": "Do not trust public benchmarks when evaluating models",
+     "channel": "AI Engineer",
+     "publicId": "5r9qsvdb",
+     "youtubeId": "GKSQYbELDzw",
+     "seconds": 226
+    },
+    {
+     "claim": "Synthetic benchmarks no longer matter; most frontier models are smart enough",
      "channel": "Theo - t3.gg",
-     "publicId": "4unqkh2p",
-     "youtubeId": "9KvI-zg4mfo",
-     "seconds": 2500
+     "publicId": "meabwhbg",
+     "youtubeId": "HQlk9RGx2dk",
+     "seconds": 337
     },
     {
-     "claim": "Astra leads the cost curve: near-frontier accuracy at a fraction of the price",
-     "channel": "Nick Saraev",
-     "publicId": "k4vakct3",
-     "youtubeId": "JePtqPwfD6M",
-     "seconds": 361
-    },
-    {
-     "claim": "The early backlash was skewed by developers frustrated with coding regressions",
+     "claim": "Test new AI models on your own workflows before trusting public sentiment",
      "channel": "The AI Daily Brief",
      "publicId": "mymf9ys4",
      "youtubeId": "uSzew8QPRX0",
-     "seconds": 901
+     "seconds": 1266
     },
     {
-     "claim": "Ignore launch-day reviews and evaluate new models on your own tasks",
-     "channel": "TheAIGRID",
-     "publicId": "zuzbjz3e",
-     "youtubeId": "hx1wLU9fldA",
-     "seconds": 44
+     "claim": "GPT-6.2 Astra is a high performer in specialized areas, not an outright failure",
+     "channel": "Wes Roth",
+     "publicId": "yxgpk8cx",
+     "youtubeId": "tEysfZGzJc8",
+     "seconds": 47
     }
    ]
   },
   {
-   "id": "neon",
-   "title": "A mid-tier Google model became the one to beat",
-   "standfirst": "Two days after Astra, Google released Gemini 4 Neon. It is not Google’s largest model. It was the best-received model of the week by a wide margin, and price was most of the reason.",
-   "channels": 9,
+   "id": "cost",
+   "title": "Cheap and good enough is winning",
+   "standfirst": "The second thing people kept saying: the best model matters less than the one that’s nearly as good and a lot cheaper.",
+   "channels": 10,
    "videos": [
-    "wdv4q3m8",
+    "6pdemtwx",
+    "9bbjwgu8",
+    "k4vakct3",
+    "bfwr7876",
+    "xztx6g4f",
     "e8dwjx7g",
     "b6jjz9au",
+    "uw5gksvf",
     "kcr4grvz",
-    "b3gjn9kj",
-    "meabwhbg",
+    "ncjz472r",
     "y7u423ys",
     "cvdpeu7a",
     "9ybe6dx5",
-    "gvmyfnys"
+    "mskuaspe"
    ],
    "body": [
-    "The contrast with Astra did a lot of the work. Matthew Berman called Neon [the best model on the planet](v:kcr4grvz). Theo, who had disliked every earlier release in the Gemini 4 line, found it [the most pleasant model to use for software work](v:meabwhbg). Wes Roth noted that it [outperforms the larger Gemini 4 Carbon](v:e8dwjx7g) while being faster and cheaper. Matt Wolfe named it [the best-value daily driver](v:y7u423ys) available through an API.",
-    "The praise was specific. AI Search credited the Gemini 4 line with [the lowest hallucination rates](v:b3gjn9kj) it had seen, because the models say when they do not know. Berman singled out how well Neon handles vague requests. Theo argued the real frontier is no longer capability at all but coherence over long stretches of work, and that synthetic benchmarks have stopped telling anyone much.",
-    "Practical advice followed fast. Greg Isenberg told viewers to [run Neon inside Antigravity](v:9ybe6dx5), Google’s coding environment, and to set its thinking to high, not extra high. Antigravity itself came up on ten channels. And in a talk recorded before the release, the person who leads post-training for Gemini described [how Google now grades coding models](v:wdv4q3m8): with dense rubrics instead of pass-or-fail tests, in sealed environments the model cannot game."
+    "Google’s Gemini 4 Neon was the example everyone reached for. It isn’t Google’s biggest model. Matt Wolfe called it [the best-value daily driver](v:y7u423ys). Wes Roth noted it [beats its larger sibling](v:e8dwjx7g) while costing less. Riley Brown put it in a title: [caught up, at half the price](v:cvdpeu7a).",
+    "The same lens rescued OpenAI’s GPT-6.2 Astra, a little. Nick Saraev argued that on [accuracy for the money](v:k4vakct3) it leads, and that as models become interchangeable, what you pay per finished task is the number that counts. The AI Daily Brief gave the business version: [track cost per successful task](v:xztx6g4f), not the price of a token.",
+    "Open models got the same treatment. A founder on Riley Brown’s channel says they’re [close to Claude and thirty times cheaper](v:mskuaspe). Sam Witteveen covered a game studio that built [a tiny model to run on players' own machines](v:9bbjwgu8), because the cloud bill for every character was too high.",
+    "Here’s the disagreement. Sam Witteveen thinks [sending each request to the cheapest model that can handle it](v:ncjz472r) is where this goes. Theo thinks [building routers is a waste of your time](v:6pdemtwx). I don’t know who’s right. I notice both are answers to the same wish, which is to stop thinking about which model to use.",
+    "Small practical thing from Greg Isenberg: set Neon’s thinking to [high, not extra high](v:9ybe6dx5). Most of the result, less of the bill."
    ],
    "things": [
     {
@@ -134,66 +144,79 @@
      "link": null
     },
     {
-     "name": "Gemini 4 Carbon",
+     "name": "GPT-6.2 Astra",
      "kind": "model",
-     "channels": 13,
+     "channels": 16,
      "link": null
     },
     {
-     "name": "Antigravity",
-     "kind": "tool",
-     "channels": 10,
-     "link": null
-    },
-    {
-     "name": "Gemini 4 Hydrogen",
-     "kind": "model",
-     "channels": 8,
-     "link": null
-    },
-    {
-     "name": "post-training",
+     "name": "Pareto frontier",
      "kind": "term",
-     "channels": 7,
+     "channels": 5,
+     "link": null
+    },
+    {
+     "name": "open weights",
+     "kind": "term",
+     "channels": 6,
+     "link": null
+    },
+    {
+     "name": "router",
+     "kind": "term",
+     "channels": 3,
+     "link": null
+    },
+    {
+     "name": "DeepSeek",
+     "kind": "company",
+     "channels": 10,
      "link": null
     }
    ],
    "voices": [
     {
-     "claim": "Gemini 4 Neon is currently the best AI model on the planet",
-     "channel": "Matthew Berman",
-     "publicId": "kcr4grvz",
-     "youtubeId": "5eON_8rgKzk",
-     "seconds": 24
+     "claim": "As models become interchangeable, value shifts from raw performance to cost per task",
+     "channel": "Nick Saraev",
+     "publicId": "k4vakct3",
+     "youtubeId": "JePtqPwfD6M",
+     "seconds": 722
     },
     {
-     "claim": "The true frontier is coherence across long horizons, not raw capability",
+     "claim": "Gemini 4 Neon is currently the best-value daily driver available via API",
+     "channel": "Matt Wolfe",
+     "publicId": "y7u423ys",
+     "youtubeId": "wqNIzUmNt9M",
+     "seconds": 1271
+    },
+    {
+     "claim": "Routing requests between specialized models is cheaper and better than one frontier model",
+     "channel": "Sam Witteveen",
+     "publicId": "ncjz472r",
+     "youtubeId": "iVm3lsgxH64",
+     "seconds": 319
+    },
+    {
+     "claim": "Do not build complex routers to pick different models for different tasks",
      "channel": "Theo - t3.gg",
-     "publicId": "meabwhbg",
-     "youtubeId": "HQlk9RGx2dk",
-     "seconds": 1866
+     "publicId": "6pdemtwx",
+     "youtubeId": "TWoS5Nmyoc8",
+     "seconds": 13
     },
     {
-     "claim": "Near-frontier performance at a fraction of the cost, and significantly faster",
-     "channel": "TheAIGRID",
-     "publicId": "b6jjz9au",
-     "youtubeId": "PxljkirVeCw",
-     "seconds": 71
-    },
-    {
-     "claim": "Neon has an irritating tic: “it’s not this, it’s that”",
-     "channel": "Riley Brown",
-     "publicId": "cvdpeu7a",
-     "youtubeId": "LNIrmrZ_0gY",
-     "seconds": 423
+     "claim": "Choose GPT-6.2 over Claude when cost and speed outweigh minor quality gains",
+     "channel": "Matthew Berman",
+     "publicId": "uw5gksvf",
+     "youtubeId": "nEYuoqqMgyg",
+     "seconds": 879
     }
    ]
   },
   {
    "id": "harness",
-   "title": "Builders stopped talking about models and started talking about factories",
-   "standfirst": "Among people who ship software, the model has become the least interesting part. The week’s engineering talks were about what surrounds it: the harness, the agents' division of labour, and how much a person should still watch.",
-   "channels": 8,
+   "title": "The model is the boring part now",
+   "standfirst": "Among people who ship software, the interesting work has moved to what sits around the model.",
+   "channels": 6,
    "videos": [
     "6pdemtwx",
     "cjtqp6mc",
@@ -201,25 +224,19 @@
     "7b7u78kk",
     "w26a6add",
     "jr3eg33j",
-    "j89fde2j",
     "wrfvbhem",
-    "cyjp64hf",
     "dvbcykqa",
-    "98szevyg",
-    "k9cj95fn",
     "p7ebmcww",
-    "ev7dbyjn",
     "ncjz472r",
     "5zmywg4a",
     "pgh4h5uk",
-    "25g2gggf",
     "zdns3fjf"
    ],
    "body": [
-    "The phrase of the week was **software factory**: a system that takes work from issue to merged code with agents doing most of it. Cole Medin [sorted them into five kinds](v:7b7u78kk) and recommended the one that keeps a human at each release. Cognition’s Walden Yan described [pull requests automated by default](v:wrfvbhem), from bug report through merge to monitoring. Warp’s founder argued a factory should be [defined entirely in code](v:5zmywg4a) and measured against your own data, not public leaderboards.",
-    "The same point arrived from several directions. Sam Witteveen read Microsoft’s announcements as proof that [the harness matters more than the model](v:ncjz472r). IndyDevDan’s version was to [build the system around the model](v:d2w9dxsn) and stop treating raw intelligence as an advantage. Theo told developers to [stop searching for the perfect model](v:6pdemtwx) and have different model families review each other’s work.",
-    "There was pushback, and it came from people who build these tools. Armin Ronacher, who makes the Pi coding agent, asked developers to [build a workshop before a factory](v:zdns3fjf): human attention is the bottleneck, and output that nobody can maintain is not progress. Thariq Shihipar warned that [pure vibe coding erodes understanding](v:k9cj95fn). Matt Pocock drew the line between [strategic and tactical programming](v:ev7dbyjn) and said only the tactical half can be handed over.",
-    "Underneath it sat a quieter admission. Theo published a video titled [I’m gonna miss coding](v:98szevyg). Simon Willison observed that the job [feels harder, not easier](v:j89fde2j), because only the difficult problems are left for people."
+    "Sam Witteveen said it in a title: [harnesses matter more than models](v:ncjz472r). (A harness is the software wrapped around a model: its tools, its memory, its rules.) IndyDevDan’s version: [your advantage is the system](v:d2w9dxsn), not the intelligence you rent.",
+    "The phrase of the week was **software factory**: agents carrying work from a bug report to merged code. Cole Medin [sorted factories into five kinds](v:7b7u78kk). Cognition says its pull requests are now [automated by default](v:wrfvbhem). Warp’s founder wants the whole thing [written down as code](v:5zmywg4a).",
+    "I liked the small, specific opinions more than the big ones. Ramp makes every AI coding session [visible to the whole company](v:pgh4h5uk), so people learn by watching each other. Lovable keeps an agent’s history as [a log you can only add to](v:dvbcykqa). Cole Medin says [rules written in a prompt won’t hold](v:p7ebmcww); permissions have to be enforced in code.",
+    "And one person who builds these tools asked everyone to slow down. Armin Ronacher, who makes a coding agent called Pi, says to [build a workshop before a factory](v:zdns3fjf). More on that in the hot take below."
    ],
    "things": [
     {
@@ -253,16 +270,10 @@
      "link": null
     },
     {
-     "name": "vibe coding",
+     "name": "skill",
      "kind": "term",
-     "channels": 8,
+     "channels": 4,
      "link": null
-    },
-    {
-     "name": "Cursor",
-     "kind": "tool",
-     "channels": 8,
-     "link": "https://cursor.com/"
     }
    ],
    "voices": [
@@ -274,11 +285,93 @@
      "seconds": 130
     },
     {
-     "claim": "Human attention is the bottleneck, however much the agents produce",
+     "claim": "Focus on the system around the model, not raw intelligence, as your advantage",
+     "channel": "IndyDevDan",
+     "publicId": "d2w9dxsn",
+     "youtubeId": "hYIymEMB9x4",
+     "seconds": 331
+    },
+    {
+     "claim": "Default to a factory that keeps a human at each release",
+     "channel": "Cole Medin",
+     "publicId": "7b7u78kk",
+     "youtubeId": "r5iPi8RL7A8",
+     "seconds": 725
+    },
+    {
+     "claim": "Collaborative, multiplayer AI workflows beat solitary lone-wolf coding",
+     "channel": "AI Engineer",
+     "publicId": "pgh4h5uk",
+     "youtubeId": "MDI81OaZAD4",
+     "seconds": 609
+    },
+    {
+     "claim": "Build software like an artist in a workshop, not a factory rushing to mass-produce",
      "channel": "AI Engineer",
      "publicId": "zdns3fjf",
      "youtubeId": "JNexz3Tbiu8",
-     "seconds": 287
+     "seconds": 25
+    }
+   ]
+  },
+  {
+   "id": "the-person",
+   "title": "What’s left for the person?",
+   "standfirst": "Under all the tooling talk was a more personal question, and people answered it very differently.",
+   "channels": 7,
+   "videos": [
+    "4hmr34gh",
+    "j89fde2j",
+    "2gx3xrf4",
+    "49kx2g63",
+    "dvbcykqa",
+    "98szevyg",
+    "k9cj95fn",
+    "ev7dbyjn",
+    "25g2gggf",
+    "mskuaspe",
+    "zdns3fjf"
+   ],
+   "body": [
+    "Theo made a video called [I’m gonna miss coding](v:98szevyg). His view: writing code by hand is mostly over, and the people who’ll do well are the curious ones, because nothing stands between them and learning anymore.",
+    "Simon Willison’s observation stuck with me. The job [feels harder, not easier](v:j89fde2j), because the easy problems are gone and only the hard ones reach you.",
+    "Matt Pocock drew the cleanest line: [strategy stays with you, tactics go to the agent](v:ev7dbyjn). Thariq Shihipar warned what happens if you hand over both: [you stop understanding your own software](v:k9cj95fn).",
+    "Then the blunt version, from a founder on Riley Brown’s channel: [software engineering is dead](v:mskuaspe), become an AI engineer. And a gentler one from Notion’s founder: [you don’t have to build every tool yourself](v:2gx3xrf4) just because you now can. He also raised something almost nobody else did, which is that these tools may be habit-forming in ways we haven’t reckoned with.",
+    "Nick Saraev took it past software. People defending tedious jobs from automation, he said, are [confusing routine with identity](v:4hmr34gh). I’m not sure that’s as comfortable as he makes it sound."
+   ],
+   "things": [
+    {
+     "name": "vibe coding",
+     "kind": "term",
+     "channels": 8,
+     "link": null
+    },
+    {
+     "name": "coding agents",
+     "kind": "term",
+     "channels": 3,
+     "link": null
+    },
+    {
+     "name": "pull request",
+     "kind": "term",
+     "channels": 4,
+     "link": null
+    },
+    {
+     "name": "Notion",
+     "kind": "tool",
+     "channels": 5,
+     "link": "https://www.notion.com/"
+    }
+   ],
+   "voices": [
+    {
+     "claim": "Manual coding is essentially dead; AI writes the vast majority of software now",
+     "channel": "Theo - t3.gg",
+     "publicId": "98szevyg",
+     "youtubeId": "TDoXk7o3rxs",
+     "seconds": 24
     },
     {
      "claim": "Software engineering feels harder because developers only handle the difficult problems now",
@@ -293,96 +386,27 @@
      "publicId": "ev7dbyjn",
      "youtubeId": "mU8WKII1gpk",
      "seconds": 332
-    }
-   ]
-  },
-  {
-   "id": "anthropic",
-   "title": "Anthropic went public, and became the measure of everything",
-   "standfirst": "Anthropic listed its shares this week. Creators treated the offering less as a company story than as a test: of whether AI spending pays off, of what the company is, and of how far ahead it has got.",
-   "channels": 7,
-   "videos": [
-    "rtxd7xxp",
-    "rj45cvmg",
-    "mypnvet5",
-    "fz5yjkfq",
-    "dzzpatz6",
-    "y7u423ys",
-    "rswx9wf2",
-    "w3hxnhw9"
-   ],
-   "body": [
-    "The AI Daily Brief called the listing [the most important proxy](v:rtxd7xxp) for whether corporate AI spending will ever pay off, and later used it as the occasion to rank [the ten biggest days in AI history](v:dzzpatz6). On Latent Space, an investor walked through the filing and drew out [two unfashionable lessons](v:rj45cvmg): enterprise and coding work is more profitable than consumer chat, and selling your own applications keeps customers better than selling raw access. Matt Wolfe’s advice was to [watch how much insiders sell](v:y7u423ys) when their shares unlock.",
-    "It also sharpened the criticism. Matthew Berman, on the day of the offering, called the company [hypocritical for warning about AI while racing to build it](v:rswx9wf2), and argued that spreading the tools widely is the better answer to concentrated power. Nick Saraev’s warning was commercial: the big labs [watch how their products are used](v:fz5yjkfq) and ship the features small startups were building, so a thin wrapper around a model is not a business.",
-    "And Theo, in a video about open models, made the claim that ties this thread to the next one: that Anthropic is [pulling ahead of its rivals](v:w3hxnhw9) because its models are now helping to build their successors."
-   ],
-   "things": [
-    {
-     "name": "Anthropic",
-     "kind": "company",
-     "channels": 17,
-     "link": null
     },
     {
-     "name": "OpenAI",
-     "kind": "company",
-     "channels": 18,
-     "link": null
+     "claim": "Consider the addictive second-order effects of AI tools, not only the productivity gains",
+     "channel": "Every",
+     "publicId": "2gx3xrf4",
+     "youtubeId": "PGWvMrF4XIA",
+     "seconds": 1179
     },
     {
-     "name": "Claude Fable 5.2",
-     "kind": "model",
-     "channels": 19,
-     "link": null
-    },
-    {
-     "name": "NVIDIA",
-     "kind": "company",
-     "channels": 11,
-     "link": null
-    },
-    {
-     "name": "METR",
-     "kind": "company",
-     "channels": 7,
-     "link": null
-    }
-   ],
-   "voices": [
-    {
-     "claim": "Anthropic’s IPO is the most important proxy for whether corporate AI spending will ever pay off",
-     "channel": "The AI Daily Brief",
-     "publicId": "rtxd7xxp",
-     "youtubeId": "X8Nfe1smEYI",
-     "seconds": 143
-    },
-    {
-     "claim": "Anthropic is hypocritical for warning about AI dangers while racing to build them",
-     "channel": "Matthew Berman",
-     "publicId": "rswx9wf2",
-     "youtubeId": "I0Fasi1-teQ",
-     "seconds": 22
-    },
-    {
-     "claim": "First-party applications keep customers better than serving raw API tokens",
-     "channel": "Latent Space",
-     "publicId": "rj45cvmg",
-     "youtubeId": "wX8nDtGIfYA",
-     "seconds": 1972
-    },
-    {
-     "claim": "Do not build shallow wrapper products around existing AI models",
+     "claim": "Workers defending tedious tasks are confusing forced routine with personal identity",
      "channel": "Nick Saraev",
-     "publicId": "fz5yjkfq",
-     "youtubeId": "4TnNitqm8uM",
-     "seconds": 382
+     "publicId": "4hmr34gh",
+     "youtubeId": "EMysvWtyK0o",
+     "seconds": 286
     }
    ]
   },
   {
    "id": "self-improvement",
-   "title": "Self-improvement stopped being a thought experiment",
-   "standfirst": "Recursive self-improvement, the idea of AI systems improving AI systems, was a key subject in videos from nine channels. It was used to explain release schedules, to argue about safety, and to frame two claimed results in mathematics.",
+   "title": "Self-improvement is now just assumed",
+   "standfirst": "The idea that AI is helping to build the next AI used to be a thought experiment. This week people used it as an everyday explanation.",
    "channels": 9,
    "videos": [
     "h4qmf8hx",
@@ -401,9 +425,11 @@
     "w3hxnhw9"
    ],
    "body": [
-    "The longest single conversation of the fortnight was Dwarkesh Patel’s 99 minutes with Paul Christiano, who put [roughly a one-in-three chance](v:h4qmf8hx) on superintelligence capable of overthrowing a government arriving within a year, and called on the labs to pause algorithmic work until they can secure their model weights. TheAIGRID built [two](v:jr346nd4) [videos](v:nfecwzzv) around the same warnings, and drew a different conclusion in the second: that people misusing open models are a nearer threat than runaway machines.",
-    "Elsewhere the idea was used as an ordinary explanation. TheAIGRID attributed [Google’s release pace](v:b6jjz9au), four major models in seven weeks, to self-improvement loops. Matt Wolfe suggested the real question is [whether safety testers can keep up](v:bfwr7876) with releases at all.",
-    "Then there was the mathematics. A researcher at Anthropic claimed a proof of the Riemann hypothesis made with Claude and checked in Lean, a proof-checking tool, and three channels covered it. Wes Roth argued that [superhuman mathematics does not by itself mean danger](v:zwzq4eqv). TheAIGRID saw [a split opening up](v:xv6apyma) in which people can verify that a result is true without understanding why. Two Minute Papers, covering OpenAI’s attempt on a famous physics problem, supplied the caution: a checker confirming a proof [is not the same as](v:cw7ggbw5) a human confirming it means what it claims to."
+    "Nine channels brought it up. TheAIGRID used it to explain [why Google is shipping so fast](v:b6jjz9au). Theo used it to explain [why Anthropic is pulling ahead](v:w3hxnhw9). Nobody stopped to argue about whether it’s happening.",
+    "The heaviest version came from Dwarkesh Patel’s 99-minute interview with Paul Christiano, who put [about a one-in-three chance](v:h4qmf8hx) on superintelligence that could overthrow a government arriving within a year, and wants the labs to pause until they can lock down their models.",
+    "TheAIGRID covered that warning and landed somewhere more ordinary: [people misusing open models](v:nfecwzzv) worry it more than runaway machines. Matt Wolfe asked the practical question, which is [whether safety testers can keep up](v:bfwr7876) with the release schedule at all.",
+    "Then there was the maths. A researcher claimed a proof of the Riemann hypothesis, made with Claude and checked by Lean, a program that verifies proofs. Wes Roth’s take: [being superhuman at maths doesn’t make it dangerous](v:zwzq4eqv). TheAIGRID’s was stranger and, I think, better: we may be entering a time when we can [confirm something is true without understanding why](v:xv6apyma).",
+    "Two Minute Papers supplied the caution I’d underline. A checker agreeing with a proof [isn’t the same as a person agreeing it means anything](v:cw7ggbw5)."
    ],
    "things": [
     {
@@ -419,19 +445,19 @@
      "link": "https://lean-lang.org"
     },
     {
-     "name": "reinforcement learning",
-     "kind": "term",
-     "channels": 5,
-     "link": null
-    },
-    {
      "name": "AI alignment",
      "kind": "term",
      "channels": 4,
      "link": null
     },
     {
-     "name": "Claude Opus 5.5",
+     "name": "reinforcement learning",
+     "kind": "term",
+     "channels": 5,
+     "link": null
+    },
+    {
+     "name": "Claude Fable 5.2",
      "kind": "model",
      "channels": 19,
      "link": null
@@ -453,6 +479,13 @@
      "seconds": 1368
     },
     {
+     "claim": "Humans can now verify results are true without understanding why they work",
+     "channel": "TheAIGRID",
+     "publicId": "xv6apyma",
+     "youtubeId": "DFexUtE1vVA",
+     "seconds": 1643
+    },
+    {
      "claim": "Having Lean verify an AI proof is insufficient without human validation of its meaning",
      "channel": "Two Minute Papers",
      "publicId": "cw7ggbw5",
@@ -460,107 +493,201 @@
      "seconds": 211
     },
     {
-     "claim": "Humans can now verify results are true without understanding why they work",
-     "channel": "TheAIGRID",
-     "publicId": "xv6apyma",
-     "youtubeId": "DFexUtE1vVA",
-     "seconds": 1643
-    }
-   ]
-  },
-  {
-   "id": "open-models",
-   "title": "Nobody agrees whether open models are catching up",
-   "standfirst": "Two long videos published a day apart reached opposite conclusions about open-weight models. The rest of the week’s coverage suggests why: it depends on whether you are measuring the ceiling or the cost.",
-   "channels": 8,
-   "videos": [
-    "ycn3k3r7",
-    "weed5w63",
-    "9bbjwgu8",
-    "kj75a376",
-    "fz5yjkfq",
-    "5r9qsvdb",
-    "mskuaspe",
-    "nfecwzzv",
-    "w3hxnhw9"
-   ],
-   "body": [
-    "Riley Brown’s guest, the founder of Particle, argued that open models are now [dangerously close to Claude and thirty times cheaper](v:mskuaspe), and that the sensible move is to keep a folder of your own tests and try the cheap model first. The next day Theo argued that open-weight models [are falling behind and will not catch up](v:w3hxnhw9), and that their public benchmark scores cannot be trusted because labs train toward them.",
-    "The practitioners were more interested in fit than in rank. Ahmad Osman’s talk on [running models on your own hardware](v:5r9qsvdb) treated local AI as a design problem, not a contest. Sam Witteveen covered [a tiny model built for game characters](v:9bbjwgu8), made because running one in the cloud for every player costs too much. And bycloud explained [the training method](v:kj75a376) labs now use to fold narrow specialist models back into one general one.",
-    "The fear ran alongside the enthusiasm. Nick Saraev blamed a week of large outages on [attacks using open-weight models](v:weed5w63). That is one creator’s claim, and Fireship’s account of the same outages, in the notes below, gave an ordinary cause."
-   ],
-   "things": [
-    {
-     "name": "open weights",
-     "kind": "term",
-     "channels": 6,
-     "link": null
-    },
-    {
-     "name": "DeepSeek",
-     "kind": "company",
-     "channels": 10,
-     "link": null
-    },
-    {
-     "name": "distillation",
-     "kind": "term",
-     "channels": 6,
-     "link": null
-    },
-    {
-     "name": "Hugging Face",
-     "kind": "tool",
-     "channels": 9,
-     "link": "https://huggingface.co"
-    },
-    {
-     "name": "Kimi K3.1 Pro",
-     "kind": "model",
-     "channels": 5,
-     "link": null
-    },
-    {
-     "name": "evals",
-     "kind": "term",
-     "channels": 6,
-     "link": null
-    }
-   ],
-   "voices": [
-    {
-     "claim": "Open-weight models are falling behind closed models and will not catch up again",
-     "channel": "Theo - t3.gg",
-     "publicId": "w3hxnhw9",
-     "youtubeId": "B2rFx4Fy1us",
-     "seconds": 167
-    },
-    {
-     "claim": "Keep your own evaluation folder and test cheap models before overpaying for frontier ones",
-     "channel": "Riley Brown",
-     "publicId": "mskuaspe",
-     "youtubeId": "K2UEMxBTu9M",
-     "seconds": 1794
-    },
-    {
-     "claim": "Local AI is a user experience problem; open-source AI is an optimization problem",
-     "channel": "AI Engineer",
-     "publicId": "5r9qsvdb",
-     "youtubeId": "GKSQYbELDzw",
-     "seconds": 84
+     "claim": "Superhuman AI math does not automatically mean AI poses an existential threat",
+     "channel": "Wes Roth",
+     "publicId": "zwzq4eqv",
+     "youtubeId": "xjX3jESpZqs",
+     "seconds": 1176
     }
    ]
   }
  ],
+ "tools": [
+  {
+   "name": "Pi",
+   "what": "A small coding agent from Armin Ronacher. The one he built while arguing that we should all build less.",
+   "link": "https://github.com/earendil-works/pi",
+   "channel": "AI Engineer",
+   "publicId": "zdns3fjf"
+  },
+  {
+   "name": "Grill Me",
+   "what": "A skill from Matt Pocock that makes the agent interview you before it writes anything. Sounds annoying. The point is to find the gaps in your idea before they become code.",
+   "link": "https://github.com/mattpocock/skills",
+   "channel": "NetworkChuck",
+   "publicId": "ev7dbyjn"
+  },
+  {
+   "name": "ODS",
+   "what": "Osmantic’s open-source kit for running models on your own hardware. It matches each job to the engine and the machine that suit it.",
+   "link": "https://github.com/Osmantic/ODS",
+   "channel": "AI Engineer",
+   "publicId": "5r9qsvdb"
+  },
+  {
+   "name": "Victris Arena",
+   "what": "A benchmark where models write bots that then fight each other. Wes Roth uses it to see where a model is strong, as opposed to where it scores well.",
+   "link": "https://victrisarena.com/create-bot",
+   "channel": "Wes Roth",
+   "publicId": "yxgpk8cx"
+  },
+  {
+   "name": "Tella",
+   "what": "Screen recording that does its own rough cut. It sat at the centre of the one-person media setup Greg Isenberg’s guest walked through.",
+   "link": "https://www.tella.com/",
+   "channel": "Greg Isenberg",
+   "publicId": "rt486nqk"
+  },
+  {
+   "name": "Marble",
+   "what": "From World Labs: turns a text prompt into a 3D set you can move a camera through. Wes Roth used it to block out shots before rendering anything.",
+   "link": "https://docs.worldlabs.ai/",
+   "channel": "Wes Roth",
+   "publicId": "j9fzdyrn"
+  },
+  {
+   "name": "Reshoot 4D",
+   "what": "Open source. Turns ordinary footage into a 3D volume, so you can film it again from a new angle after the fact.",
+   "link": "https://itsmetamike.github.io/reshoot-4d/",
+   "channel": "Matt Wolfe",
+   "publicId": "md34wzyz"
+  },
+  {
+   "name": "MotionBricks",
+   "what": "From NVIDIA: generates natural character movement in real time. Matt Wolfe’s pitch is that a solo game developer no longer needs an animation budget.",
+   "link": "https://github.com/NVlabs/motionbricks",
+   "channel": "Matt Wolfe",
+   "publicId": "md34wzyz"
+  },
+  {
+   "name": "Voice Isolator",
+   "what": "An open tool that pulls speech out of noise and music, with very little delay.",
+   "link": "https://inworld.ai/open-source",
+   "channel": "AI Search",
+   "publicId": "gvmyfnys"
+  },
+  {
+   "name": "Simulon",
+   "what": "A phone app that drops animated 3D characters into real video and has them react to what’s actually there.",
+   "link": "https://simulon.com/",
+   "channel": "Matt Wolfe",
+   "publicId": "md34wzyz"
+  }
+ ],
+ "tips": [
+  {
+   "tip": "Ask a different family of model for a second opinion",
+   "why": "Every’s team uses Gemini for this. A model from another lab makes different mistakes, so it catches things the first one waved through.",
+   "channel": "Every",
+   "publicId": "xt2t4qbr",
+   "youtubeId": "6-Aic69mz2c",
+   "seconds": 4630
+  },
+  {
+   "tip": "Keep a folder of your own tests",
+   "why": "Run a cheap model through it before you pay for an expensive one. It’s the same advice as topic one, made practical.",
+   "channel": "Riley Brown",
+   "publicId": "mskuaspe",
+   "youtubeId": "K2UEMxBTu9M",
+   "seconds": 1794
+  },
+  {
+   "tip": "Write error messages for the agent, not only the human",
+   "why": "From Fireship’s look at Solid 2.0: a library’s errors can tell a coding agent what to do next.",
+   "channel": "Fireship",
+   "publicId": "2khqa7cw",
+   "youtubeId": "Qxor6jpfSiU",
+   "seconds": 216
+  },
+  {
+   "tip": "Give the agent a glossary",
+   "why": "Matt Pocock keeps a shared list of the project’s own words, so the agent means what you mean by them.",
+   "channel": "NetworkChuck",
+   "publicId": "ev7dbyjn",
+   "youtubeId": "mU8WKII1gpk",
+   "seconds": 877
+  },
+  {
+   "tip": "Put permissions in code, not in the prompt",
+   "why": "Cole Medin: a list of the tools an agent may use will hold. A polite instruction won’t.",
+   "channel": "Cole Medin",
+   "publicId": "p7ebmcww",
+   "youtubeId": "k87Iqft91j8",
+   "seconds": 236
+  },
+  {
+   "tip": "Make AI sessions public inside the company",
+   "why": "Ramp does this by default. People learn how to work with the agent by watching each other do it.",
+   "channel": "AI Engineer",
+   "publicId": "pgh4h5uk",
+   "youtubeId": "MDI81OaZAD4",
+   "seconds": 260
+  },
+  {
+   "tip": "Count cost per finished task",
+   "why": "The AI Daily Brief’s point: a cheap token is no bargain if the job takes several tries.",
+   "channel": "The AI Daily Brief",
+   "publicId": "xztx6g4f",
+   "youtubeId": "YN4fId6Jn8k",
+   "seconds": 1086
+  },
+  {
+   "tip": "Turn feedback you keep giving into a skill",
+   "why": "If you find yourself explaining the same method again, write it down once, where the agent can load it.",
+   "channel": "Greg Isenberg",
+   "publicId": "rt486nqk",
+   "youtubeId": "vKobP6DkC1E",
+   "seconds": 1680
+  },
+  {
+   "tip": "Have several models audit your code, read-only",
+   "why": "Wes Roth calls it a council. None of them can change anything. They only report what looks wrong.",
+   "channel": "Wes Roth",
+   "publicId": "25g2gggf",
+   "youtubeId": "AxQE_ash8b8",
+   "seconds": 1495
+  },
+  {
+   "tip": "Start agents from events, not prompts",
+   "why": "The AI Daily Brief on companies built around AI: work is triggered by things that happen in the business, so nobody has to remember to ask.",
+   "channel": "The AI Daily Brief",
+   "publicId": "w26a6add",
+   "youtubeId": "zXrty-ZAIUo",
+   "seconds": 429
+  }
+ ],
+ "opinion": {
+  "title": "The factory is the wrong picture",
+  "body": [
+   "Everyone wanted a software factory this week. The phrase was a key idea in five videos, and it’s a good phrase. It sounds like progress.",
+   "But a factory makes the same thing over and over, and software is the opposite. Every useful piece of it is a decision somebody had to make. Two of the people this week who build coding agents for a living, [Armin Ronacher](v:zdns3fjf) and [Thariq Shihipar](v:k9cj95fn), each said a version of the same thing. The limit isn’t how much the agents can produce. It’s how much a person can still understand.",
+   "So here’s our bet. The teams that do well with this won’t be the ones with the most automated pipeline. They’ll be the ones who are deliberate about what they keep by hand. A workshop, in other words. Build that first."
+  ]
+ },
  "radar": [
   {
+   "title": "Anthropic went public",
+   "note": "The listing came up on seven channels, mostly as a test of something else: whether AI spending ever pays off, whether the company is hypocritical for warning about what it builds, and what its filing says about where the profit is (enterprise and coding, not consumer chat).",
+   "publicId": "rtxd7xxp"
+  },
+  {
+   "title": "Open models: closing in, or falling behind?",
+   "note": "Two long videos a day apart reached opposite answers. Theo says they won’t catch up again. A founder on Riley Brown’s channel says they’re nearly there. It depends on whether you measure the ceiling or the bill.",
+   "publicId": "w3hxnhw9"
+  },
+  {
+   "title": "The labs are watching what you build",
+   "note": "Nick Saraev’s warning to founders: the big labs see how their products get used and ship the features small startups were building. A thin wrapper around a model is not a business.",
+   "publicId": "fz5yjkfq"
+  },
+  {
    "title": "A week of outages, with a plain explanation",
-   "note": "Fireship traced Microsoft’s 36-hour failure to a routine capacity upgrade that exposed an old bug, and said it had no connection to the flight groundings the same week. It also covered three serious security flaws in software that has been deployed for a decade.",
+   "note": "Fireship traced Microsoft’s 36-hour failure to a routine capacity upgrade that exposed an old bug, with no link to the flight groundings the same week. Nick Saraev blamed attacks using open models. Those can’t both be right.",
    "publicId": "2e2t7nma"
   },
   {
    "title": "Video made by agents",
-   "note": "Three creators showed working pipelines: Claude Code editing presentations end to end, a one-person media operation run through Grok Bot, and an animated film directed from a story bible.",
+   "note": "Three creators showed working setups: Claude Code editing presentations end to end, a one-person media operation run through Grok Bot, and an animated film directed from a story bible.",
    "publicId": "wty92x83"
   },
   {
@@ -569,34 +696,34 @@
    "publicId": "err42jnm"
   },
   {
-   "title": "“Don’t build every tool yourself”",
-   "note": "Notion’s founder argued that data and context are what last, now that interfaces and workflow logic are cheap to regenerate. Box’s chief executive made a matching case: software must organise the ground truth that agents read.",
-   "publicId": "2gx3xrf4"
+   "title": "Software for agents to read",
+   "note": "Box’s chief executive argued that software now has to organise the ground truth agents work from, and prepare for users who never open the interface. Linear’s operating chief said the alternative is becoming a passive database behind someone else’s agent.",
+   "publicId": "ycn3k3r7"
   },
   {
    "title": "The end of fixed tokens?",
-   "note": "bycloud covered research that lets a model learn where to split text, instead of using a fixed vocabulary of pieces. It transfers to unfamiliar domains noticeably better.",
+   "note": "bycloud covered research that lets a model learn where to split text, instead of using a fixed set of pieces. It carries over to unfamiliar subjects noticeably better.",
    "publicId": "mz74xayk"
   },
   {
    "title": "What a squirrel does that a language model doesn’t",
-   "note": "A developmental psychologist argued on Machine Learning Street Talk that agency evolves under unpredictability, and that learning is a part of agency, not its foundation.",
+   "note": "A developmental psychologist argued on Machine Learning Street Talk that agency evolves under unpredictability, and that learning is one part of agency, not its foundation.",
    "publicId": "vpjtqzhg"
   },
   {
    "title": "AlphaGenome 2",
-   "note": "Two Minute Papers called DeepMind’s model, which predicts how small changes in DNA alter gene activity, the best application of AI so far, while warning it has not solved genetic disease.",
+   "note": "Two Minute Papers called DeepMind’s model, which predicts how small changes in DNA alter gene activity, the best application of AI so far, and in the same breath warned that it has not solved genetic disease.",
    "publicId": "8y4bjef6"
   },
   {
    "title": "Robots and blue-collar work",
-   "note": "Nick Saraev argued that robots and autonomous vehicles will replace a sizable share of manual workers by 2027, and that the people defending those jobs are defending routine, not identity.",
+   "note": "Nick Saraev expects robots and driverless cars to replace a sizable share of manual workers by 2027.",
    "publicId": "4hmr34gh"
   },
   {
-   "title": "Selling software when agents are the users",
-   "note": "Linear’s chief operating officer said software companies cannot survive as passive databases behind someone else’s agent, and must be willing to cannibalise their own product first.",
-   "publicId": "928hyfpe"
+   "title": "How Google trains Gemini to code",
+   "note": "Drop the tasks the model already gets right, since they teach it nothing. Grade with rubrics. Seal the test environment.",
+   "publicId": "wdv4q3m8"
   }
  ],
  "corpus": [
@@ -1328,9 +1455,10 @@
  "missing": [],
  "method": [
   "The Fortnight is drawn from every video that a fixed list of 26 YouTube channels published in the window, as far as Silly Goose could get them. Each video is broken down into the tools, terms and points it raises. This edition is written from those breakdowns, not from the videos' titles or from the news.",
-  "A thread’s channel count is the number of different channels with a video behind it. Counting channels, not mentions, keeps one prolific creator from looking like a movement. The numbers beside a tool, model or term are the channels that raised it anywhere in the window.",
-  "Under “What was said”, each line is the point as the breakdown records it, not a quotation. The time beside it opens the video at that moment, so you can hear it in the speaker’s own words.",
+  "It reports what people argued, not what happened. A topic’s channel count is the number of different channels with a video behind it. Counting channels, not mentions, keeps one prolific creator from looking like a movement. The numbers beside a tool, model or term are the channels that raised it anywhere in the window.",
+  "Under “What was said”, and in the tips, each line is the point as the breakdown records it, not a quotation. The time beside it opens the video at that moment, so you can hear it in the speaker’s own words.",
+  "The tools are ones a video was substantially about and that few channels mentioned. Nobody here has tested them. The hot take is the only opinion of our own.",
   "This first edition covers seven days, November 16 to 22, because that is when Silly Goose began following these channels. YouTube lists only a channel’s 15 most recent uploads, so for channels that post daily the first days of the window may be incomplete. One followed channel, AI Jason, published nothing in the window.",
-  "The first draft was written by an AI model from the data, then checked: every video, count and moment cited here is looked up in the data when the edition is built. It is marked as a draft until a person has edited it."
+  "The first draft was written by an AI model from the data, in the editor’s voice, then checked: every video, count and moment cited is looked up in the data when the edition is built. It is marked as a draft until a person has edited it."
  ]
 }
