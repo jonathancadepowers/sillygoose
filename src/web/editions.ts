@@ -47,7 +47,8 @@ const Tip = z.object({ tip: z.string(), why: z.string(), channel: z.string(), pu
 // never touched: the reader gets the report as the model wrote it, and the
 // argument about it on top.
 //   where: which paragraph. One of: lede, thread:<id>:standfirst,
-//     thread:<id>:body:<n>, tool:<n>, tip:<n>, opinion:<n>, radar:<n>, method:<n>
+//     thread:<id>:body:<n>, thread:<id>:voice:<n> (a line under "What was
+//     said"), tool:<n>, tip:<n>, opinion:<n>, radar:<n>, method:<n>
 //     (n counts from 0).
 //   quote: the phrase, exactly as it reads on the page, once in that paragraph.
 const Note = z.object({
@@ -89,7 +90,7 @@ export function blockText(e: z.infer<typeof Edition>, where: string): string | n
   if (kind === "thread") {
     const t = e.threads.find((x) => x.id === a);
     if (!t) return null;
-    return b === "standfirst" ? t.standfirst : b === "body" ? at(t.body, c) : null;
+    return b === "standfirst" ? t.standfirst : b === "body" ? at(t.body, c) : b === "voice" ? at(t.voices.map((v) => v.claim), c) : null;
   }
   if (kind === "tool") return at(e.tools.map((x) => x.what), a);
   if (kind === "tip") return at(e.tips.map((x) => x.why), a);

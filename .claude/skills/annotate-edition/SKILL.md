@@ -41,7 +41,7 @@ Notes live in `content/editions/<slug>.notes.json`, beside the edition and separ
     ]}
 
 - `id`: a short slug, lower case letters, digits and hyphens, unique in the file.
-- `where`: the paragraph. One of `lede`, `thread:<id>:standfirst`, `thread:<id>:body:<n>`, `tool:<n>`, `tip:<n>`, `opinion:<n>`, `radar:<n>`, `method:<n>`. `n` counts from 0. The pasted line gives it.
+- `where`: the paragraph. One of `lede`, `thread:<id>:standfirst`, `thread:<id>:body:<n>`, `thread:<id>:voice:<n>` (a line under "What was said"), `tool:<n>`, `tip:<n>`, `opinion:<n>`, `radar:<n>`, `method:<n>`. `n` counts from 0. The pasted line gives it.
 - `quote`: the phrase exactly as it reads on the page (curly apostrophes and all), appearing once in that paragraph. Shorten a long selection to the words actually at issue, with the editor's agreement.
 - `turns`: the exchange in order. The editor's words are recorded as he wrote them. Fix only an obvious typo, and never change his meaning. Your turns are recorded as you said them in the chat.
 
@@ -53,9 +53,11 @@ It says whether every note still matches its paragraph. A note that does not mat
 
 ## Where
 
-If there is no `where`, find the paragraph: read `content/editions/<slug>.json` and look for the phrase in `lede`, each thread's `standfirst` and `body`, `tools[].what`, `tips[].why`, `opinion.body`, `radar[].note` and `method`. The text in the file carries a little markup (`[words](v:ID)` links, `**bold**`); the quote must match the words as a reader sees them, without the markup. If the phrase appears in more than one paragraph, ask which.
+If there is no `where`, find the paragraph: read `content/editions/<slug>.json` and look for the phrase in `lede`, each thread's `standfirst`, `body` and `voices[].claim`, `tools[].what`, `tips[].why`, `opinion.body`, `radar[].note` and `method`. The text in the file carries a little markup (`[words](v:ID)` links, `**bold**`); the quote must match the words as a reader sees them, without the markup. If the phrase appears in more than one paragraph, ask which.
 
-Only prose paragraphs can carry a note. Headings, the "What was said" lines, and names of tools cannot yet.
+Prose paragraphs and the lines under "What was said" can carry a note. Headings and the names of tools cannot yet.
+
+A line under "What was said" is someone else's point as the analysis recorded it, not the edition's own claim and not a quotation. When the editor takes issue with one, say what the creator argued (from the edition's data: `voices[n]` gives the video and the moment), say plainly whether the line is a fair record of it, and only then give your own view. Do not defend a creator's point as if it were yours.
 
 ## Publishing
 

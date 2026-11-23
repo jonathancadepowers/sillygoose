@@ -105,7 +105,7 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
   const most = Math.max(1, ...e.threads.map((t) => t.channels));
   const followed = e.channels.length;
   // The notes are numbered in the order a reader meets them.
-  const order = ["lede", ...e.threads.flatMap((t) => [`thread:${t.id}:standfirst`, ...t.body.map((_, i) => `thread:${t.id}:body:${i}`)]), ...e.tools.map((_, i) => `tool:${i}`), ...e.tips.map((_, i) => `tip:${i}`), ...(e.opinion?.body ?? []).map((_, i) => `opinion:${i}`), ...e.radar.map((_, i) => `radar:${i}`), ...e.method.map((_, i) => `method:${i}`)];
+  const order = ["lede", ...e.threads.flatMap((t) => [`thread:${t.id}:standfirst`, ...t.body.map((_, i) => `thread:${t.id}:body:${i}`), ...t.voices.map((_, i) => `thread:${t.id}:voice:${i}`)]), ...e.tools.map((_, i) => `tool:${i}`), ...e.tips.map((_, i) => `tip:${i}`), ...(e.opinion?.body ?? []).map((_, i) => `opinion:${i}`), ...e.radar.map((_, i) => `radar:${i}`), ...e.method.map((_, i) => `method:${i}`)];
   const placed = [...e.notes].sort((a, b) => order.indexOf(a.where) - order.indexOf(b.where) || plainOf(blockText(e, a.where) ?? "").indexOf(a.quote) - plainOf(blockText(e, b.where) ?? "").indexOf(b.quote));
   const ctx: Ctx = { notes: e.notes, n: new Map(placed.map((x, i) => [x.id, i + 1])) };
   return (
@@ -238,9 +238,9 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
                   <div class="rp-card">
                     <h3 class="rp-label">What was said</h3>
                     <ul class="rp-voices">
-                      {t.voices.map((v) => (
+                      {t.voices.map((v, k) => (
                         <li>
-                          <p class="rp-claim">{v.claim}</p>
+                          <Para text={v.claim} where={`thread:${t.id}:voice:${k}`} ctx={ctx} cls="rp-claim" />
                           <p class="rp-who">
                             <a href={`/a/${v.publicId}`}>{v.channel}</a>
                             <a class="rp-moment" href={`https://www.youtube.com/watch?v=${v.youtubeId}&t=${Math.floor(v.seconds)}s`} target="_blank" rel="noopener noreferrer" aria-label={`Watch this moment at ${clock(v.seconds)}`}>
