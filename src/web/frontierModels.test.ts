@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { properModelName } from "./frontierModels.js";
+import { isFrontier } from "./frontierModels.js";
 
 test("a current model's name is set right from what the captions heard", () => {
   assert.equal(properModelName("openai", "GPT 6.2 Soul"), "GPT-6.2 Sol");
@@ -16,4 +17,14 @@ test("anything else is left as it was given", () => {
   assert.equal(properModelName("anthropic", "Opus 4.5"), "Opus 4.5");
   assert.equal(properModelName("google", "Genie 4"), "Genie 4");
   assert.equal(properModelName("nobody", "GPT 6.2 Soul"), "GPT 6.2 Soul");
+});
+
+test("a lab's frontier models are its main line, not everything it makes", () => {
+  assert.ok(isFrontier("openai", "GPT-6.2 Sol"));
+  assert.ok(isFrontier("openai", "GPT-4"));
+  assert.ok(isFrontier("anthropic", "Claude Opus 4.5"));
+  assert.ok(isFrontier("google", "Gemini 4 Carbon"));
+  assert.ok(!isFrontier("openai", "Whisper"));
+  assert.ok(!isFrontier("openai", "GPT-Realtime-Whisper"));
+  assert.ok(!isFrontier("google", "Gemma 4"));
 });

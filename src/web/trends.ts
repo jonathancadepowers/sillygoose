@@ -33,12 +33,13 @@ export async function loadTrends(): Promise<Trends> {
   // Worked out at most once a minute: it reads every insight there is.
   if (kept && Date.now() - kept.at < 60_000) return kept.trends;
 
-  type Row = { thing: string; section: string; lab: boolean; company: boolean; videos: number; channels: number; key: number };
+  type Row = { thing: string; section: string; lab: boolean; company: boolean; model: boolean; videos: number; channels: number; key: number };
   const rows = await q<Row>(sql`
     with ${LATEST}
     select coalesce(e.same_as, e.id) as thing, i.section,
       bool_or(i.lab is not null) as lab,
-      avg(case when i.company then 1 else 0 end) > 0.5 as company,
+      avg(case when i.company or i.kind = 'company' then 1 else 0 end) > 0.5 as company,
+      avg(case when i.kind = 'model' then 1 else 0 end) > 0.5 as model,
       count(distinct s.id)::int as videos,
       count(distinct coalesce(s.channel_name, s.id::text))::int as channels,
       count(distinct s.id) filter (where i.role = 'key')::int as key
@@ -83,13 +84,14 @@ export async function loadTrends(): Promise<Trends> {
     : [];
   const modelKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9.]/g, "");
 
-  const groupOf = (r: Row): TrendGroup => (r.section === "term" ? "terms" : r.company ? "companies" : "tools");
+  // A model from outside the three frontier labs (Kimi, DeepSeek, Qwen) is a model all the same.
+  const groupOf = (r: Row): TrendGroup => (r.section === "term" ? "terms" : r.model ? "models" : r.company ? "companies" : "tools");
   const ranked = (g: TrendGroup) =>
     rows
       .filter((r) => groupOf(r) === g)
       .sort((a, b) => b.channels - a.channels || b.videos - a.videos || b.key - a.key)
       .slice(0, MOST);
-  const top: Record<Exclude<TrendGroup, "models">, Row[]> = { tools: ranked("tools"), companies: ranked("companies"), terms: ranked("terms") };
+  const top: Record<TrendGroup, Row[]> = { tools: ranked("tools"), models: ranked("models"), companies: ranked("companies"), terms: ranked("terms") };
   const ids = Object.values(top).flatMap((g) => g.map((r) => r.thing));
 
   const names = ids.length ? await q<{ id: string; name: string; link: string | null }>(sql`select id, name, link from entities where id in (${sql.join(ids.map((id) => sql`${id}::uuid`), sql`, `)})`) : [];
@@ -125,7 +127,7 @@ export async function loadTrends(): Promise<Trends> {
     things: m.things ?? [],
     in: modelVideos.filter((v) => v.k === modelKey(m.name)).map((v) => ({ publicId: v.public_id, title: v.title, channel: v.channel, itemId: v.item })),
   }));
-  const trends: Trends = { videos: totals?.videos ?? 0, channels: totals?.channels ?? 0, groups: { tools: shape(top.tools), models: modelRows, companies: shape(top.companies), terms: shape(top.terms) } };
+  const trends: Trends = { videos: totals?.videos ?? 0, channels: totals?.channels ?? 0, groups: { tools: shape(top.tools), models: [...modelRows, ...shape(top.models)].sort((a, b) => b.channels - a.channels || b.videos - a.videos || b.key - a.key).slice(0, MOST), companies: shape(top.companies), terms: shape(top.terms) } };
   kept = { at: Date.now(), trends };
   return trends;
 }

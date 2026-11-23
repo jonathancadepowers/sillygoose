@@ -41,7 +41,11 @@ export const ToolItem = z.object({
     .describe(
       `${ROLE_WHAT} sponsor: it is there because it paid to be: the video's sponsor and the sponsor's own products, or the maker's own course, community or newsletter being sold. Only those: something else that merely comes up during the advert (the tools a sponsor's product works with, a customer it names) is a mention or an aside, and a company the maker simply works for or praises is not a sponsor. aside: an everyday thing that only turns up in a story or an example and has nothing to do with the subject (a news outlet, a bank, a phone, a game).`,
     ),
-  company: z.boolean().describe("True when this names a company, lab or organization itself (Anthropic, NVIDIA, a university). False for a product, tool, model, library or anything else a person uses."),
+  kind: z
+    .enum(["product", "model", "company"])
+    .describe(
+      "What sort of thing it is. model: an AI model itself, from any maker (GPT-6.2 Sol, Kimi K3.1 Pro, DeepSeek R1, Qwen, Flux, Whisper, a named open-weights model). company: a company, lab or organization itself (Anthropic, NVIDIA, a university). product: everything else a person uses: an app, a service, a library, a framework, a device, a benchmark, including the apps built around a model (ChatGPT, Claude Code).",
+    ),
   lab: z
     .enum(["none", ...FRONTIER_LABS])
     .describe("The lab that makes it, when this is an AI model made by OpenAI, Anthropic or Google (for example a GPT, Claude or Gemini model). Otherwise none."),
@@ -88,7 +92,7 @@ export const Extraction = z.object({
 });
 
 export type Extraction = z.infer<typeof Extraction>;
-export type ExtractedItem = Omit<z.infer<typeof TermItem>, "search" | "role"> & { search?: string; role: "key" | "mention" | "sponsor" | "aside"; company?: boolean; lab?: z.infer<typeof ToolItem>["lab"] };
+export type ExtractedItem = Omit<z.infer<typeof TermItem>, "search" | "role"> & { search?: string; role: "key" | "mention" | "sponsor" | "aside"; kind?: "product" | "model" | "company"; lab?: z.infer<typeof ToolItem>["lab"] };
 
 // JSON Schema handed to the model as the response format.
 const toJsonSchema = (schema: z.ZodType) => {

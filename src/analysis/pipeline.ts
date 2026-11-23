@@ -3,7 +3,7 @@ import type { ZodType } from "zod";
 import { fetchBasics } from "./youtube.js";
 import { db } from "../db/client.js";
 import { analyses, analysisItems, entities, sources, transcripts, type AnalysisMarks, type AnalysisParts, type AnalysisStatus, type ItemSection, type PartState } from "../db/schema.js";
-import { modelNamesForSpelling, properModelName } from "../web/frontierModels.js";
+import { modelNamesForSpelling, properModelName, isFrontier } from "../web/frontierModels.js";
 import { getTranscriptProvider, TranscriptError } from "../providers/transcript/index.js";
 import { getLlmProvider, LlmError, type LlmUsage } from "../providers/llm/index.js";
 import { addUsage, spentBy } from "../providers/llm/pricing.js";
@@ -240,7 +240,9 @@ export async function runAnalysis(analysisId: string): Promise<void> {
       if (!item.success) return false;
       // An everyday thing from a story, and a tip that is the sponsor's pitch, are left out altogether.
       if (item.data.role === "aside" || (section === "argument" && item.data.role === "sponsor")) return false;
-      const lab = section === "tool" && item.data.lab && item.data.lab !== "none" ? item.data.lab : null;
+      // Made by a frontier lab, and one of its main line: a lab's transcriber or image model is a model like any other.
+      const madeBy = section === "tool" && item.data.lab && item.data.lab !== "none" ? item.data.lab : null;
+      const lab = madeBy && isFrontier(madeBy, item.data.name) ? madeBy : null;
       // A frontier lab's model goes by the name on the Frontier Models page, whatever the captions heard.
       const name = lab ? properModelName(lab, item.data.name.trim()) : item.data.name.trim();
       const mark = `${section}|${entityKey(name)}`;
@@ -263,7 +265,8 @@ export async function runAnalysis(analysisId: string): Promise<void> {
             search: (item.data.search ?? "").replace(/["\u201c\u201d]/g, "").replace(/\s+/g, " ").trim().slice(0, 120) || null,
             lab,
             role: item.data.role,
-            company: section === "tool" ? (item.data.company ?? null) : null,
+            company: section === "tool" ? !madeBy && item.data.kind === "company" : null,
+            kind: section === "tool" ? (madeBy ? "model" : (item.data.kind ?? null)) : null,
             createdAt: new Date(),
           })
           .catch((err) => console.warn(`[pipeline] could not save ${section} "${name}":`, err)),

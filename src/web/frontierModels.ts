@@ -223,3 +223,18 @@ export function properModelName(labId: string, given: string): string {
 
 // The current model names, lab by lab, as a spelling reference for the extraction.
 export const modelNamesForSpelling = (): string => LABS.map((lab) => `${lab.name}: ${lab.flagship.map((m) => m.name).join(", ")}${lab.groups.length ? `, ${lab.groups.flatMap((g) => g.models.map((m) => m.name)).filter((n) => !/\$/.test(n)).join(", ")}` : ""}`).join("\n");
+
+// Is this one of a lab's frontier models: its main, general-purpose line (GPT,
+// Claude, Gemini), in any version, current or earlier? A lab also makes models
+// for one job (an image model, a voice, a transcriber such as Whisper); those
+// are models like anyone else's, and are not listed under Frontier models.
+const wordsOf = (name: string): string[] => name.toLowerCase().match(/[a-z]{3,}/g) ?? [];
+const GENERAL = /earlier|approval/i; // the groups, beside the flagships, that hold general-purpose models
+export function isFrontier(labId: string, name: string): boolean {
+  const lab = LABS.find((l) => l.id === labId);
+  if (!lab) return false;
+  const general = new Set([...lab.flagship.map((m) => m.name), ...lab.groups.filter((g) => GENERAL.test(g.title)).flatMap((g) => g.models.map((m) => m.name))].flatMap(wordsOf));
+  const special = new Set(lab.groups.filter((g) => !GENERAL.test(g.title)).flatMap((g) => g.models.map((m) => m.name)).flatMap(wordsOf).filter((w) => !general.has(w)));
+  const mine = wordsOf(name);
+  return mine.some((w) => general.has(w)) && !mine.some((w) => special.has(w));
+}

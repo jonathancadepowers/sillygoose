@@ -161,6 +161,8 @@ export type EntityKind = (typeof ENTITY_KINDS)[number];
 // "argument" is the page's Tips & Takes: what the video says (opinions,
 // predictions, advice), as against what it names. Tips were once a section
 // of their own ("tip"); they were too like takes to keep apart.
+export const TOOL_KINDS = ["product", "model", "company"] as const;
+export type ToolKind = (typeof TOOL_KINDS)[number];
 export const ITEM_ROLES = ["key", "mention", "sponsor"] as const;
 export type ItemRole = (typeof ITEM_ROLES)[number];
 export const ITEM_SECTIONS = ["tool", "term", "argument"] as const;
@@ -192,6 +194,8 @@ export const analysisItems = pgTable(
     role: text("role").$type<ItemRole>(),
     // A tool that is a company or organization itself, not a product (null on older rows).
     company: boolean("company"),
+    // What sort of thing a tool is: a product, an AI model (from any maker), or a company (null on older rows).
+    kind: text("kind").$type<ToolKind>(),
     // No longer asked for (the page never showed them); kept for older rows.
     intermediate: text("intermediate"),
     example: text("example"),

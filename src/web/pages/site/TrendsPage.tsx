@@ -14,7 +14,7 @@ import type { TrendGroup, TrendRow, Trends } from "../../trends.js";
 
 const GROUPS: { key: TrendGroup; title: string; what: string; color: string }[] = [
   { key: "tools", title: "Tools", what: "The products, apps and libraries most videos bring up.", color: "blue" },
-  { key: "models", title: "Frontier Models", what: "The models from OpenAI, Anthropic and Google that come up most.", color: "blue" },
+  { key: "models", title: "Models", what: "The AI models that come up most, from every maker.", color: "blue" },
   { key: "companies", title: "Companies", what: "The companies and labs talked about most.", color: "blue" },
   { key: "terms", title: "Terms", what: "The jargon that keeps coming up.", color: "orange" },
 ];
