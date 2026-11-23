@@ -1005,16 +1005,19 @@ summary.block-head:focus-visible { outline: 2px solid var(--ink); outline-offset
   background: var(--block-bg);
 }
 .pip-what { display: contents; }
-.pip-head { grid-column: 1; grid-row: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; }
+/* The name, and after its last word, on the same line, when it is mentioned (and the way to its
+   site). They are words in a line, not boxes in a row: a long name wraps, and the chip follows it. */
+.pip-head { grid-column: 1; grid-row: 1; margin: 0; line-height: 26px; }
 .pip-name { font-size: 20px; font-weight: 800; font-stretch: 88%; line-height: 26px; letter-spacing: -0.005em; }
-.pip-at { border: 0; font-family: inherit; cursor: pointer; }
+.pip-at { display: inline-block; margin-left: 10px; border: 0; font-family: inherit; cursor: pointer; vertical-align: 3px; white-space: nowrap; }
 /* A quiet link out to the entry's own site, when it has one. */
 .pip-site {
-  display: grid;
+  display: inline-grid;
   place-items: center;
   width: 24px;
   height: 24px;
-  margin-left: -4px;
+  margin-left: 4px;
+  vertical-align: -4px;
   border-radius: 4px;
   color: var(--ink);
   opacity: 0.55;
