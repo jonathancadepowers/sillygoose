@@ -229,12 +229,16 @@ export const modelNamesForSpelling = (): string => LABS.map((lab) => `${lab.name
 // for one job (an image model, a voice, a transcriber such as Whisper); those
 // are models like anyone else's, and are not listed under Frontier models.
 const wordsOf = (name: string): string[] => name.toLowerCase().match(/[a-z]{3,}/g) ?? [];
+const SIZES = new Set(["pro", "mini", "lite", "flash", "preview", "max", "ultra", "nano", "plus", "turbo", "high", "low", "fast", "thinking"]);
 const GENERAL = /earlier|approval/i; // the groups, beside the flagships, that hold general-purpose models
 export function isFrontier(labId: string, name: string): boolean {
   const lab = LABS.find((l) => l.id === labId);
   if (!lab) return false;
   const general = new Set([...lab.flagship.map((m) => m.name), ...lab.groups.filter((g) => GENERAL.test(g.title)).flatMap((g) => g.models.map((m) => m.name))].flatMap(wordsOf));
-  const special = new Set(lab.groups.filter((g) => !GENERAL.test(g.title)).flatMap((g) => g.models.map((m) => m.name)).flatMap(wordsOf).filter((w) => !general.has(w)));
+  // Size and speed words say nothing of what a model is for: a "Pro" is as likely a main-line model as an image one.
+  const special = new Set(lab.groups.filter((g) => !GENERAL.test(g.title)).flatMap((g) => g.models.map((m) => m.name)).flatMap(wordsOf).filter((w) => !general.has(w) && !SIZES.has(w)));
   const mine = wordsOf(name);
-  return mine.some((w) => general.has(w)) && !mine.some((w) => special.has(w));
+  // OpenAI's reasoning line goes by a letter and a number: o1, o3.
+  if (labId === "openai" && /(^|\s)o\d/i.test(name) && !mine.some((w) => special.has(w))) return true;
+  return mine.some((w) => general.has(w) && !SIZES.has(w)) && !mine.some((w) => special.has(w));
 }

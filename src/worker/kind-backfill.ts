@@ -33,6 +33,15 @@ for (const r of labbed.filter((x) => !isFrontier(x.lab, x.name))) {
   console.log(`[kind] not a frontier model: ${r.name}`);
 }
 await db.execute(sql`update analysis_items set kind = 'model' where lab is not null and kind is null`);
+// And the other way: a main-line model left without its lab (an earlier run of this was too strict).
+const loose = ((await db.execute(sql`select distinct name from analysis_items where section = 'tool' and lab is null and kind = 'model'`)) as unknown as { rows: { name: string }[] }).rows;
+const FAMILY: [string, RegExp][] = [["openai", /\bgpt\b|(^|\s)o\d/i], ["anthropic", /\bclaude\b/i], ["google", /\bgemini\b/i]];
+for (const r of loose) {
+  const lab = FAMILY.find(([id, word]) => word.test(r.name) && isFrontier(id, r.name))?.[0];
+  if (!lab) continue;
+  await db.execute(sql`update analysis_items set lab = ${lab} where section = 'tool' and lab is null and kind = 'model' and name = ${r.name}`);
+  console.log(`[kind] a frontier model after all: ${r.name}`);
+}
 console.log(`[kind] ${moved} insights moved out of Frontier models`);
 
 const rows = ((await db.execute(sql`

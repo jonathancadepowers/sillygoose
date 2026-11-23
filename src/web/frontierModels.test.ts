@@ -27,4 +27,9 @@ test("a lab's frontier models are its main line, not everything it makes", () =>
   assert.ok(!isFrontier("openai", "Whisper"));
   assert.ok(!isFrontier("openai", "GPT-Realtime-Whisper"));
   assert.ok(!isFrontier("google", "Gemma 4"));
+  assert.ok(isFrontier("google", "Gemini 3 Pro"));
+  assert.ok(isFrontier("openai", "o1"));
+  assert.ok(isFrontier("openai", "OpenAI o1 preview"));
+  assert.ok(!isFrontier("google", "Nano Banana Pro"));
+  assert.ok(!isFrontier("openai", "Kimi K3.1 Pro"));
 });
