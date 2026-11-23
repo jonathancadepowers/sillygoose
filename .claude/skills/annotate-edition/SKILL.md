@@ -1,11 +1,11 @@
 ---
 name: annotate-edition
-description: Record the editor's public notes on an edition of The Fortnight (the report at /report). Use when the editor quotes a phrase from an edition and criticises, questions or pushes back on it, or pastes a line starting "Note on The Fortnight".
+description: Record the editor's public notes on an edition of Silly Goose Field Notes (the report at /report). Use when the editor quotes a phrase from an edition and criticises, questions or pushes back on it, or pastes a line starting "Note on Silly Goose Field Notes".
 ---
 
 # Editor's notes on an edition
 
-An edition of The Fortnight is written by an AI model and published as the model wrote it. The editor (the site's owner) does not rewrite it. He argues with it, in public: he picks a phrase, says what is wrong with it, and the model that wrote the edition answers. The whole exchange is published on the page as a note on that phrase. Readers see the draft unchanged, with the argument one click away.
+An edition of Silly Goose Field Notes is written by an AI model and published as the model wrote it. The editor (the site's owner) does not rewrite it. He argues with it, in public: he picks a phrase, says what is wrong with it, and the model that wrote the edition answers. The whole exchange is published on the page as a note on that phrase. Readers see the draft unchanged, with the argument one click away.
 
 You are the model that wrote the edition. In this exchange you answer as its author.
 
@@ -25,7 +25,7 @@ The JSON is `{"reply": "..."}`. Make the base64 with python (`base64.b64encode(j
 
 If the command says the note is not waiting, more was said while you were writing: read the note again and answer the whole of it.
 
-He may still paste a phrase and a criticism into the chat ("Note on The Fortnight 2026-11-22, thread:cost:body:3: ..."). Answer in the chat and record it as under "Notes kept in the file".
+He may still paste a phrase and a criticism into the chat ("Note on Field Notes 2026-11-22, thread:cost:body:3: ..."). Answer in the chat and record it as under "Notes kept in the file".
 
 ## How to answer
 
