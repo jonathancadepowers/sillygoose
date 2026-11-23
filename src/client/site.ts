@@ -111,7 +111,7 @@ function showView(body: HTMLElement, view: string): void {
 
 // Sections start closed. A link to a section, or to a row inside one (a count
 // chip, a ring on the timeline), opens it first so there is somewhere to land.
-const openForHash = () => {
+const openForHash = (arriving = false) => {
   const id = decodeURIComponent(location.hash.slice(1));
   const target = id ? document.getElementById(id) : null;
   const fold = target?.closest(".block")?.querySelector<HTMLDetailsElement>(".block-fold");
@@ -119,11 +119,33 @@ const openForHash = () => {
   // A row of the list is out of sight while the section shows its frontier models.
   const body = target.closest<HTMLElement>(".block-body");
   if (body) showView(body, target.closest(".models-list") ? "models" : target.closest(".hidden-items") ? "hidden" : "list");
-  if (!fold.open) {
-    fold.open = true;
-    target.scrollIntoView();
-  }
+  const wasShut = !fold.open;
+  if (wasShut) fold.open = true;
+  // A row that was linked to (a ring on the timeline, a claim in the report, a video on the trends
+  // page) is put in the middle of the window and kept lit, so there is no doubt which one was meant.
+  // The light goes at the next press anywhere else.
+  const row = target.matches(".item, .models-row") ? target : null;
+  document.querySelectorAll(".is-spot").forEach((lit) => lit !== row && lit.classList.remove("is-spot"));
+  if (row) {
+    row.classList.add("is-spot");
+    if (!arriving) return row.scrollIntoView({ block: "center" });
+    // Arriving from another page: the page above the row is still finding its height (the timeline
+    // draws itself, pictures come), so the row is brought back to the middle a few times, at once
+    // each time, until the reader moves the page themselves.
+    let theirs = false;
+    const taken = () => (theirs = true);
+    ["wheel", "touchstart", "keydown", "pointerdown"].forEach((kind) => window.addEventListener(kind, taken, { once: true, passive: true }));
+    const centre = () => !theirs && row.classList.contains("is-spot") && row.scrollIntoView({ block: "center", behavior: "instant" });
+    centre();
+    requestAnimationFrame(() => requestAnimationFrame(centre));
+    [250, 700, 1500].forEach((ms) => window.setTimeout(centre, ms));
+    window.addEventListener("load", centre, { once: true });
+  } else if (wasShut) target.scrollIntoView();
 };
+document.addEventListener("pointerdown", (e) => {
+  const lit = document.querySelector(".is-spot");
+  if (lit && !(e.target instanceof Node && lit.contains(e.target))) lit.classList.remove("is-spot");
+});
 // A section's tabs (its list, the frontier models, what is hidden): a press
 // on one shows that view in the list's place.
 document.addEventListener("click", (e) => {
@@ -176,7 +198,7 @@ document.addEventListener(
   },
   true,
 );
-window.addEventListener("hashchange", openForHash);
+window.addEventListener("hashchange", () => openForHash());
 // The same link pressed twice leaves the hash as it is, so listen for the press too.
 document.addEventListener("click", (e) => {
   const link = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
@@ -186,7 +208,7 @@ document.addEventListener("click", (e) => {
 // reload does not: the address may still carry the last thing pressed, and
 // the page should come back with everything closed.
 const arrival = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-if (arrival?.type !== "reload") openForHash();
+if (arrival?.type !== "reload") openForHash(true);
 
 let rewrap = 0;
 window.addEventListener("resize", () => {
@@ -475,7 +497,8 @@ if (pip && frame) {
     startAt = seconds;
     if (barAt) barAt.hidden = false;
     const row = from.closest(".item");
-    if (barName) barName.textContent = row?.querySelector(".item-name")?.textContent ?? "";
+    // The name alone: the row's heading also holds its "Key" or "Sponsor" flag.
+    if (barName) barName.textContent = row?.querySelector(".item-title, .models-name")?.textContent ?? "";
     if (barText) barText.textContent = row?.querySelector(".item-novice")?.textContent ?? "";
     // The link out to the entry's site is the row's own, when the row has one.
     const site = row?.querySelector<HTMLAnchorElement>(".chip-site");

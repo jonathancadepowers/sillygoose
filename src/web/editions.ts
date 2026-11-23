@@ -11,8 +11,10 @@ import { plainOf } from "./editionText.js";
 // from then on it does not change, whatever later happens to the analyses it
 // was drawn from. The file is the freeze.
 //
-// In prose, a link is written [words](v:PUBLICID) for a video's analysis
-// page, or [words](https://...) for anywhere else; **words** are set bold.
+// In prose, a link is written [words](v:PUBLICID#item-ITEMID) for the row of a video's
+// analysis page that the words rest on (the page opens on that row and lights it), or
+// [words](v:PUBLICID) for the page alone, or [words](https://...) for anywhere else;
+// **words** are set bold.
 
 const Voice = z.object({
   claim: z.string(), // the point, in the analysis's words (not a quotation)

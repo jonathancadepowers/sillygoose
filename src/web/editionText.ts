@@ -1,5 +1,5 @@
 // The small markup an edition's prose is written in, taken apart:
-// [words](v:ID) is a video's page here, [words](https://...) anywhere else,
+// [words](v:ID) is a video's page here (v:ID#item-... a row of it), [words](https://...) anywhere else,
 // **words** are bold. Shared by the page that draws it and by the check that
 // an editor's note still points at words that are there.
 

@@ -510,6 +510,9 @@ html, body {
 .item, .block { scroll-margin-top: 16px; }
 .item:target { animation: item-landed 1.8s ease-out; }
 @keyframes item-landed { from { background-color: color-mix(in srgb, var(--block-color) 30%, transparent); } }
+/* The row a link named (site.ts): it stays lit, ringed and washed in the section's colour, until
+   the next press somewhere else. */
+.item.is-spot, .models-row.is-spot { background-color: color-mix(in srgb, var(--block-color) 24%, transparent); box-shadow: inset 0 0 0 2px var(--ink); animation: none; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 .item-main { flex: 1 1 auto; min-width: 0; padding-right: 24px; }
 /* The name, led by the row's number in a small charcoal square. The count
