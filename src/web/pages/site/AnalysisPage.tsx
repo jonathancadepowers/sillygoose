@@ -250,6 +250,17 @@ export const Chips: FC<PageData & { v: string }> = ({ source, analysis, counts, 
           </button>
         </li>
       )}
+      {complete && source.kind === "youtube" && (
+        // Shares the whole video with the three moments you'd point to (share.ts starts the picking).
+        <li class="chip chip-ink" data-tip="Share the whole video, with the three moments you'd point to.">
+          <button type="button" class="chip-link chip-sub chip-prompt vs-go">
+            <svg viewBox="0 0 12 12" aria-hidden="true">
+              <path d="M6 7.5V1.5M3.5 4L6 1.5 8.5 4M2 7v2.5a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Share
+          </button>
+        </li>
+      )}
     </ul>
   );
 };
@@ -471,19 +482,13 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
 };
 
 // Sharing the whole video with three moments from it (share.ts runs it).
-// "Share this video" starts picking: a band says what to do, every insight
+// The Share chip (in the chip row above) starts picking: a band says what to do, every insight
 // gets a tick box, and a bar at the foot of the window counts to three.
 // It is always three: the bar's button works only then. Opened from a video
 // share's "Swap for another" (?pick=<share>&keep=<two items>), the same
 // picking saves the share's three moments instead of making a new share.
 const VideoSharePicker: FC = () => (
   <div class="vs-pick">
-    <button type="button" class="vs-go">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
-      Share this video
-    </button>
     <div class="vs-band" hidden>
       <div>
         <p class="vs-band-h">Share the whole video, with the 3 moments you’d point to</p>

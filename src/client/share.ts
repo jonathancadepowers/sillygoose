@@ -377,10 +377,9 @@ function wireSharePage(): void {
 // refused, and the button works only at three.
 function wirePicker(): void {
   const root = document.querySelector<HTMLElement>("article.analysis");
-  const go = document.querySelector<HTMLButtonElement>(".vs-go");
   const band = document.querySelector<HTMLElement>(".vs-band");
   const bar = document.querySelector<HTMLElement>(".vs-bar");
-  if (!root || !go || !band || !bar) return;
+  if (!root || !band || !bar) return;
   const count = bar.querySelector<HTMLElement>(".vs-count")!;
   const msg = bar.querySelector<HTMLElement>(".vs-msg")!;
   const make = bar.querySelector<HTMLButtonElement>(".vs-make")!;
@@ -423,7 +422,6 @@ function wirePicker(): void {
   const start = (keep: string[] = []) => {
     picked = keep.slice(0, 3);
     root.classList.add("picking");
-    go.hidden = true;
     band.hidden = false;
     bar.hidden = false;
     if (swapping) {
@@ -451,7 +449,6 @@ function wirePicker(): void {
   const stop = () => {
     if (swapping) return location.assign(`/s/${swapping}`);
     root.classList.remove("picking");
-    go.hidden = false;
     band.hidden = true;
     bar.hidden = true;
     root.querySelectorAll(".vs-tick").forEach((t) => t.remove());
@@ -459,12 +456,15 @@ function wirePicker(): void {
     picked = [];
   };
 
-  go.addEventListener("click", () => {
+  // The Share chip: handled from the document, since the chip row is redrawn when an analysis finishes.
+  document.addEventListener("click", (e) => {
+    if (!(e.target instanceof Element) || !e.target.closest(".vs-go")) return;
     if (!document.querySelector(".nav-initial")) {
       document.querySelector<HTMLDialogElement>("dialog.join")?.showModal();
       return;
     }
-    start();
+    if (!root.classList.contains("picking")) start();
+    else band.scrollIntoView({ behavior: "smooth", block: "start" });
   });
   band.querySelector(".vs-cancel")?.addEventListener("click", stop);
   make.addEventListener("click", async () => {

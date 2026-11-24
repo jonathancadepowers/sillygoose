@@ -153,10 +153,7 @@
 
 /* Picking three moments on an analysis page (AnalysisPage.tsx, VideoSharePicker). */
 .vs-pick { margin: 14px 0 0; }
-.vs-go { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px; border: 0; border-radius: 6px; font: inherit; font-size: 15px; font-weight: 700; color: var(--paper); background: var(--block-head-bg); cursor: pointer; }
-.vs-go svg { width: 18px; height: 18px; }
-.vs-go:hover { background: #111; }
-.vs-go[hidden] { display: none; }
+.vs-pick:has(.vs-band[hidden]) { display: none; }
 .vs-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-radius: 8px; color: var(--paper); background: var(--block-head-bg); scroll-margin-top: 16px; }
 .vs-band[hidden] { display: none; }
 .vs-band-h { margin: 0; font-size: 18px; font-weight: 800; }
