@@ -41,7 +41,7 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: 
                 <span class="hs-words">
                   <span class="hs-when">
                     <i class="hero-dot" aria-hidden="true"></i>
-                    Just analyzed ·{" "}
+                    Analyzed{" "}
                     <time class="hero-ago" datetime={latest.at.toISOString()}>
                       {ago(latest.at)}
                     </time>
@@ -53,6 +53,19 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: 
             )}
             {channels > 0 && (
               <p class="hs-text">
+                {/* A hand-drawn arrow back to the card: to the left beside it, up when it sits below (a phone). */}
+                {latest && (
+                  <>
+                    <svg class="hs-arrow hs-arrow-side" viewBox="0 0 44 30" aria-hidden="true" focusable="false">
+                      <path d="M42 6 C30 1, 13 4, 4 20" />
+                      <path d="M3 21 L4.5 12.5 M3 21 L11 18.5" />
+                    </svg>
+                    <svg class="hs-arrow hs-arrow-up" viewBox="0 0 34 30" aria-hidden="true" focusable="false">
+                      <path d="M32 26 C17 27, 7 19, 8 3" />
+                      <path d="M8 2 L3.5 8.5 M8 2 L13 8" />
+                    </svg>
+                  </>
+                )}
                 {latest ? "One of " : "We follow "}
                 <button type="button" class="hero-channels" aria-haspopup="dialog">
                   {channels} AI channels
