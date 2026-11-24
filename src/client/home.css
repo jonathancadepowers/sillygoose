@@ -257,7 +257,7 @@
 
 
 /* Under the hero's words: the newest video analyzed, as a card, and a sentence beside it. */
-.hero-status { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px 64px; }
+.hero-status { grid-column: 1 / -1; justify-self: start; display: flex; align-items: center; gap: 14px 64px; max-width: 100%; padding: 12px 28px 12px 12px; border: 1px solid rgba(28, 28, 28, 0.05); border-radius: 14px; background: rgba(255, 255, 255, 0.28); }
 .hs-card { display: flex; align-items: center; gap: 14px; max-width: 560px; min-width: 0; color: var(--ink); text-decoration: none; }
 .hs-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 .hs-thumb { flex: none; width: 120px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #2b2a28; }
@@ -278,7 +278,7 @@
 .hs-arrow-side { left: -54px; top: -2px; width: 44px; height: 30px; }
 .hs-arrow-up { display: none; }
 @media (max-width: 900px) {
-  .hero-status { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .hero-status { flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px 16px 14px 12px; }
   .hs-text { margin-left: 40px; white-space: normal; }
   .hs-arrow-side { display: none; }
   .hs-arrow-up { display: block; left: -38px; top: -12px; width: 34px; height: 30px; }
