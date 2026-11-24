@@ -1392,10 +1392,11 @@ button.acct-with { width: 100%; border: 0; font: inherit; font-size: 14px; font-
 }
 .nb-search::placeholder { color: #a8a297; }
 .nb-search:focus { outline: 0; border-bottom-color: var(--ink); }
-/* The Videos tab swaps in the other table. */
+/* The Hidden tab swaps in the other table. */
 .notebook[data-tab="hidden"] .nb-insights, .notebook:not([data-tab="hidden"]) .note-hidden { display: none; }
 /* One line, above the table, on what the tab on show holds. */
-.nb-what { margin: 14px 0 10px; font-size: 15px; line-height: 22px; color: #5d584f; }
+.nb-sub { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 24px; margin: 18px 0 -6px; }
+.nb-what { flex: 1 1 260px; margin: 0; font-size: 15px; line-height: 22px; color: #5d584f; }
 .notebook[data-tab="pin"] .nb-what:not([data-for="pin"]), .notebook[data-tab="hidden"] .nb-what:not([data-for="hidden"]) { display: none; }
 .nb-panel {
   margin-top: 16px;

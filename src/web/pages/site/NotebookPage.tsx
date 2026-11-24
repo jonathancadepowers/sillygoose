@@ -54,16 +54,19 @@ export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null
                 </button>
               ))}
             </div>
-            <input class="nb-search" type="search" placeholder="Search" aria-label="Search your notebook" autocomplete="off" spellcheck={false} />
           </div>
 
-          {/* One line on what the table below holds; the one for the tab on show is the one seen. */}
-          <p class="nb-what" data-for="pin">
-            Insights you pinned on an analysis page, to come back to.
-          </p>
-          <p class="nb-what" data-for="hidden">
-            Things you have hidden. They stay off every page until you show them again.
-          </p>
+          {/* Right on top of the table: one line on what it holds (the one for the tab on show is
+              the one seen), and the search, at the right. */}
+          <div class="nb-sub">
+            <p class="nb-what" data-for="pin">
+              Insights you pinned on an analysis page, to come back to.
+            </p>
+            <p class="nb-what" data-for="hidden">
+              Things you have hidden. They stay off every page until you show them again.
+            </p>
+            <input class="nb-search" type="search" placeholder="Search" aria-label="Search your notebook" autocomplete="off" spellcheck={false} />
+          </div>
           <div class="nb-panel">
             <table class="note-table nb-insights">
               <thead>
