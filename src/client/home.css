@@ -9,7 +9,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  --home-gap: 56px;
+  --home-gap: 28px;
   gap: var(--home-gap);
   /* The window, less the navbar above. */
   min-height: calc(100vh - var(--nav-h) - 1px);
@@ -74,7 +74,7 @@
   .home-boxes { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
 }
 @media (max-width: 520px) {
-  .home { --home-gap: 32px; padding: 32px 16px 48px; }
+  .home { --home-gap: 16px; padding: 32px 16px 48px; }
   .hb-body { padding: 24px 20px 20px; }
   .hb-head { font-size: 25px; }
 }
