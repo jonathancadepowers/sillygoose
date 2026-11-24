@@ -17,7 +17,7 @@ import type { Viewer } from "../../auth/session.js";
 // it, as the analysis page shows them. Then the analysis page opens, filling
 // itself in. Without JavaScript the form simply posts and the server redirects.
 export type FollowedChannel = { id: string; name: string; handle: string; videos: number };
-export type LatestVideo = { publicId: string; youtubeId: string; title: string; channel: string | null; at: Date };
+export type LatestVideo = { publicId: string; youtubeId: string; title: string; channel: string | null; handle: string; at: Date };
 
 export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: FollowedChannel[]; report: { videos: number; channels: number } | null; library: number; latest: LatestVideo | null }> = ({ viewer, channels, followed, report, library, latest }) => (
   <SiteLayout current="home" viewer={viewer}>
@@ -36,7 +36,7 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: 
               one click from its notes, and beside it how many channels and how often. */}
           <div class="hero-status">
             {latest && (
-              <a class="hs-card" href={`/a/${latest.publicId}`}>
+              <a class="hs-card" href={`/a/${latest.publicId}`} aria-label={`Analyzed ${ago(latest.at)}: ${latest.title}, from @${latest.handle}`}>
                 <img class="hs-thumb" src={`/thumb/${encodeURIComponent(latest.youtubeId)}.jpg`} alt="" loading="lazy" />
                 <span class="hs-words">
                   <span class="hs-when">
@@ -46,8 +46,7 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: 
                       {ago(latest.at)}
                     </time>
                   </span>
-                  <span class="hs-title">{latest.title}</span>
-                  {latest.channel && <span class="hs-channel">{latest.channel}</span>}
+                  <span class="hs-from">From @{latest.handle}</span>
                 </span>
               </a>
             )}
