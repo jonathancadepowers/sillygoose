@@ -283,7 +283,8 @@ td.tr-c-ch { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-it
 /* A thing's own page. */
 .tr-back { display: inline-flex; align-items: center; min-height: 36px; font-size: 14px; font-weight: 700; text-decoration: none; }
 .tr-thing-head { margin-top: 10px; }
-.tr-thing-head .chip { margin-bottom: 12px; }
+/* The kind chip sits on a line of its own, with room under it before the name. */
+.tr-thing-head .chip { display: table; margin-bottom: 14px; }
 .tr-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 22px 0 0; }
 .tr-stats p { margin: 0; padding: 12px 14px; border: 1px solid #d6d1c6; border-radius: 6px; background: var(--block-bg); font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #6d685e; }
 .tr-stats b { display: block; font-size: 30px; font-weight: 900; letter-spacing: 0; text-transform: none; color: var(--ink); }
