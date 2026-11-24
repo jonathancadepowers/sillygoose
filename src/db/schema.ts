@@ -282,6 +282,9 @@ export const users = pgTable(
     // May open /admin and change the site's settings. Given by hand
     // (src/worker/make-admin.ts), never by anything on the site.
     isAdmin: boolean("is_admin").notNull().default(false),
+    // When they put away the "early research preview" toast; it is not shown
+    // to them again. Signed out, a session cookie does the same (sg_preview).
+    previewShutAt: timestamp("preview_shut_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("users_email").on(t.email), uniqueIndex("users_username").on(t.username)],

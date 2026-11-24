@@ -17,7 +17,9 @@ export const SiteLayout: FC<PropsWithChildren<{ title?: string; current?: SitePa
           seconds the hold is released. Without JavaScript nothing is held. */}
       <script
         dangerouslySetInnerHTML={{
-          __html: 'document.documentElement.classList.add("js");setTimeout(function(){document.documentElement.classList.add("js-late")},4000)',
+          __html:
+            'document.documentElement.classList.add("js");setTimeout(function(){document.documentElement.classList.add("js-late")},4000);' +
+            'if(/(^|; )sg_preview=shut/.test(document.cookie))document.documentElement.classList.add("preview-shut")',
         }}
       />
       <title>{title ? `${title} · Silly Goose` : "Silly Goose"}</title>
@@ -26,6 +28,25 @@ export const SiteLayout: FC<PropsWithChildren<{ title?: string; current?: SitePa
     <body>
       <Navbar current={current} viewer={viewer} />
       <main>{children}</main>
+      {/* The corner where toasts stack, at the bottom left. The preview toast
+          is in it until it is put away: for good on an account, for the
+          browser session (a cookie) when signed out. */}
+      <div class="toast-stack">
+        {!viewer?.previewShut && (
+          <aside class="pv-toast" aria-label="Early research preview" data-signed-in={viewer ? "1" : undefined}>
+            <div class="pv-toast-words">
+              <strong>Silly Goose is in early research preview.</strong>
+              <p>
+                This site has no idea what it wants to be when it grows up. It may also have bugs.{" "}
+                <button type="button" class="pv-toast-feedback">Got feedback?</button>
+              </p>
+            </div>
+            <button type="button" class="pv-toast-shut" aria-label="Dismiss">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
+            </button>
+          </aside>
+        )}
+      </div>
       <script type="module" src={asset("site.js")}></script>
     </body>
   </html>

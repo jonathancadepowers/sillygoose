@@ -1316,7 +1316,10 @@ if (noteBox) {
     tray.className = "rp-toasts";
     tray.setAttribute("role", "status");
     tray.setAttribute("aria-live", "polite");
-    document.body.append(tray);
+    // Above the preview toast, if it is still there, in the shared corner.
+    const stack = document.querySelector(".toast-stack");
+    if (stack) stack.prepend(tray);
+    else document.body.append(tray);
   }
   const toasts = () => {
     if (!tray) return;
@@ -1683,4 +1686,42 @@ if (noteBox) {
       soon = window.setTimeout(look, 350);
     });
   }
+}
+
+// The "early research preview" toast at the bottom left. "Got feedback?" opens
+// the About box. The cross puts it away: for this browser session (a cookie),
+// and for good on the account when someone is signed in.
+const preview = document.querySelector<HTMLElement>(".pv-toast");
+if (preview) {
+  preview.querySelector(".pv-toast-feedback")?.addEventListener("click", () => {
+    document.querySelector<HTMLDialogElement>(".about:not(.settings)")?.showModal();
+  });
+  preview.querySelector(".pv-toast-shut")?.addEventListener("click", () => {
+    document.cookie = `sg_preview=shut; path=/; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+    document.documentElement.classList.add("preview-shut");
+    preview.remove();
+    if (preview.dataset.signedIn) {
+      void fetch("/me/preview/shut", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }).catch(() => {});
+    }
+  });
+}
+
+// On an analysis page the progress pill holds the same corner while it is
+// there, so the toasts stand on top of it until it goes.
+const stackEl = document.querySelector<HTMLElement>(".toast-stack");
+const pillEl = document.getElementById("live-pill");
+if (stackEl && pillEl) {
+  const lift = () => {
+    const h = pillEl.isConnected ? pillEl.getBoundingClientRect().height : 0;
+    stackEl.style.bottom = h > 0 ? `${Math.round(h) + 26}px` : "";
+  };
+  const watch = new ResizeObserver(lift);
+  watch.observe(pillEl);
+  new MutationObserver(() => {
+    if (!pillEl.isConnected) {
+      watch.disconnect();
+      lift();
+    }
+  }).observe(pillEl.parentElement ?? document.body, { childList: true });
+  lift();
 }

@@ -2114,6 +2114,21 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 
 /* Toasts, for the editor: a discussion sent to the AI, and whether its answer has come. They stack at
    the bottom left, the newest lowest. The whole toast opens the discussion; the cross puts it away. */
+/* The bottom-left corner where toasts stack: the preview toast, and above it
+   any toasts about notes on the report. */
+.toast-stack { position: fixed; left: 16px; bottom: 16px; z-index: 47; display: flex; flex-direction: column; gap: 8px; width: min(360px, calc(100vw - 32px)); pointer-events: none; }
+.toast-stack:empty { display: none; }
+.toast-stack .rp-toasts { position: static; width: auto; }
+.pv-toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 4px; padding: 12px 6px 12px 14px; border: 1.5px solid var(--ink); border-left: 6px solid var(--orange); border-radius: 8px; background: #f7f4ee; box-shadow: 0 6px 18px rgba(28, 28, 28, 0.16); animation: rp-toast-in 0.22s ease-out; }
+.preview-shut .pv-toast { display: none; }
+.pv-toast-words { flex: 1; min-width: 0; }
+.pv-toast-words strong { display: block; font-size: 14px; font-weight: 800; line-height: 19px; color: var(--ink); }
+.pv-toast-words p { margin: 4px 0 0; font-size: 13px; line-height: 18px; color: #5e594f; }
+.pv-toast-feedback { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--ink); text-decoration: underline; text-decoration-color: #b9b2a3; text-underline-offset: 3px; cursor: pointer; }
+.pv-toast-feedback:hover { text-decoration-color: var(--ink); }
+.pv-toast-shut { flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin-top: -4px; padding: 0; border: 0; border-radius: 6px; background: none; color: #55514a; cursor: pointer; }
+.pv-toast-shut:hover { color: var(--ink); background: rgba(60, 45, 25, 0.08); }
+.pv-toast-shut:focus-visible, .pv-toast-feedback:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .rp-toasts { position: fixed; left: 16px; bottom: 16px; z-index: 40; display: flex; flex-direction: column; gap: 8px; width: min(340px, calc(100vw - 32px)); pointer-events: none; }
 .rp-toast { pointer-events: auto; display: flex; align-items: stretch; border: 1.5px solid var(--ink); border-radius: 8px; background: #f7f4ee; box-shadow: 0 6px 18px rgba(28, 28, 28, 0.16); overflow: hidden; animation: rp-toast-in 0.22s ease-out; }
 .rp-toast[data-state="answered"] { background: #fbeecb; }

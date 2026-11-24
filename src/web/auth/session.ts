@@ -14,7 +14,7 @@ import { SignInRefused } from "./shared.js";
 
 // The person looking at the page, if they are signed in.
 // `admin`: may open /admin.
-export type Viewer = { id: string; email: string; username: string; admin: boolean };
+export type Viewer = { id: string; email: string; username: string; admin: boolean; previewShut?: boolean };
 
 export const SESSION_COOKIE = "sg_session";
 export const SESSION_SECONDS = 60 * 24 * 60 * 60; // sixty days
@@ -63,9 +63,11 @@ export async function endSession(token: string | undefined): Promise<void> {
 export async function viewerOf(token: string | undefined): Promise<Viewer | null> {
   if (!token) return null;
   const [row] = await db
-    .select({ id: users.id, email: users.email, username: users.username, admin: users.isAdmin })
+    .select({ id: users.id, email: users.email, username: users.username, admin: users.isAdmin, shutAt: users.previewShutAt })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, hashOf(token)), gt(sessions.expiresAt, new Date())));
-  return row ?? null;
+  if (!row) return null;
+  const { shutAt, ...viewer } = row;
+  return { ...viewer, previewShut: shutAt != null };
 }

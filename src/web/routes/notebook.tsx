@@ -1,6 +1,8 @@
 import { Hono, type Context } from "hono";
 import { config, isProduction } from "../../config.js";
-import { ITEM_MARK_KINDS, type ItemMarkKind } from "../../db/schema.js";
+import { eq } from "drizzle-orm";
+import { db } from "../../db/client.js";
+import { ITEM_MARK_KINDS, users, type ItemMarkKind } from "../../db/schema.js";
 import { loadNotebook, setHidden, setMark, unhide } from "../notebook.js";
 import { addDefault } from "../admin.js";
 import { NotebookPage } from "../pages/site/NotebookPage.js";
@@ -32,6 +34,14 @@ const sender = async (c: Context) => {
   if (!viewer) return { refusal: c.json({ error: "Sign in first." }, 401) };
   return { viewer };
 };
+
+// The "early research preview" toast, put away for good on this account.
+notebookRoutes.post("/me/preview/shut", async (c) => {
+  const { viewer, refusal } = await sender(c);
+  if (!viewer) return refusal;
+  await db.update(users).set({ previewShutAt: new Date() }).where(eq(users.id, viewer.id));
+  return c.json({ shut: true });
+});
 
 notebookRoutes.post("/me/hidden/:thing", async (c) => {
   const { viewer, refusal } = await sender(c);
