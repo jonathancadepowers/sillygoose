@@ -6,6 +6,7 @@ import { formatTime } from "../../../shared/timeline.js";
 import type { EntityKind, ItemSection } from "../../../db/schema.js";
 import type { Viewer } from "../../auth/session.js";
 import type { Notebook, NoteHidden, NoteItem } from "../../notebook.js";
+import { KIND_OF, type MyShare } from "../../shares.js";
 
 // The Notebook: one signed-in person's own page, reached from the navbar's
 // menu. Two tables, a tab each, set as plain words above them: Pinned, every
@@ -47,6 +48,7 @@ export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null
                 [
                   ["pin", "Pinned", notebook.items.filter((t) => t.times.pin).length],
                   ["hidden", "Hidden", notebook.hidden.length],
+                  ["shared", "Shared", notebook.shares.length],
                 ] as [string, string, number][]
               ).map(([tab, label, n]) => (
                 <button type="button" class="nb-tab" data-tab={tab} aria-pressed={tab === "pin" ? "true" : "false"}>
@@ -64,6 +66,9 @@ export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null
             </p>
             <p class="nb-what" data-for="hidden">
               Things you have hidden. They stay off every page until you show them again.
+            </p>
+            <p class="nb-what" data-for="shared">
+              Insights you shared. Open one to change its note or where it starts, or to share it again.
             </p>
             <input class="nb-search" type="search" placeholder="Search" aria-label="Search your notebook" autocomplete="off" spellcheck={false} />
           </div>
@@ -103,6 +108,22 @@ export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null
               <tbody>
                 {notebook.hidden.map((h) => (
                   <HiddenRow thing={h} />
+                ))}
+              </tbody>
+            </table>
+            {/* What they have shared: each row opens its share page, where it can be edited or passed on again. */}
+            <table class="note-table note-shared">
+              <thead>
+                <tr>
+                  <SortHead by="name" label="Insight" />
+                  <SortHead by="kind" label="Kind" cls="note-col-kind" />
+                  <SortHead by="views" label="Opens" cls="note-col-n" />
+                  <SortHead by="at" label="Shared" cls="note-col-d" sorted="descending" />
+                </tr>
+              </thead>
+              <tbody>
+                {notebook.shares.map((s) => (
+                  <ShareRow share={s} />
                 ))}
               </tbody>
             </table>
@@ -188,6 +209,24 @@ const HiddenRow: FC<{ thing: NoteHidden }> = ({ thing: h }) => {
           Unhide
         </button>
       </td>
+    </tr>
+  );
+};
+
+// A shared insight: its title (a link to its share page), the video it is
+// from, its kind, how often it has been opened, and when it was shared.
+const ShareRow: FC<{ share: MyShare }> = ({ share: s }) => {
+  const kind = KIND_OF[s.section];
+  return (
+    <tr class="note-share-row" data-name={s.title} data-video={`${s.video ?? ""} ${s.note ?? ""}`} data-channel={s.channel ?? ""} data-kind={kind.word} data-views={String(s.views)} data-at={ms(s.at)}>
+      <td class="note-name">
+        <a href={`/s/${s.publicId}`}>{s.title}</a>
+      </td>
+      <td class="note-col-kind">
+        <span class={`chip chip-${kind.color}`}>{kind.word}</span>
+      </td>
+      <td class="note-col-n">{s.views}</td>
+      <td class="note-col-d">{formatDay(s.at)}</td>
     </tr>
   );
 };

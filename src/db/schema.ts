@@ -478,6 +478,10 @@ export const shares = pgTable(
     title: text("title").notNull(),
     description: text("description").notNull(),
     seconds: real("seconds").notNull(),
+    // Where the video starts, when the sharer moved it; null: three seconds before `seconds`.
+    startSeconds: integer("start_seconds"),
+    // The words after the sharer's name at the top of the page, when they changed them for this share; null: the usual line.
+    intro: text("intro"),
     note: text("note"),
     views: integer("views").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

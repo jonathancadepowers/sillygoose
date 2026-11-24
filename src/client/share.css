@@ -3,7 +3,15 @@
 .sh { display: flex; flex-direction: column; gap: 28px; max-width: 960px; margin: 0 auto; padding: 36px 24px 80px; }
 .sh-who { margin: 0; max-width: 46em; font-size: 22px; line-height: 1.4; color: #3a3833; text-wrap: pretty; }
 .sh-who strong { color: var(--ink); }
-.sh-rename, .sh-link { min-height: 32px; padding: 0 8px; border: 0; background: none; font: inherit; font-size: 14px; color: #6d685e; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* The sharer's own view: the line can be clicked and reworded. */
+.sh-who-own { display: flex; flex-direction: column; gap: 6px; }
+.sh-intro-in { border-radius: 4px; outline: 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; text-decoration: underline dashed #b9b2a3 1px; text-underline-offset: 6px; cursor: text; }
+.sh-intro-in:hover { background: rgba(247, 185, 40, 0.18); }
+.sh-intro-in:focus { background: rgba(247, 185, 40, 0.28); text-decoration: none; box-shadow: 0 0 0 3px rgba(247, 185, 40, 0.28); }
+.sh-who-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 0; font-size: 13px; color: #6d685e; }
+.sh-who-cap .sh-link { min-height: 28px; padding: 0; }
+.sh-who-cap .sh-link[hidden] { display: none; }
+.sh-link { min-height: 32px; padding: 0 8px; border: 0; background: none; font: inherit; font-size: 14px; color: #6d685e; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .sh-link { font-size: 13px; font-weight: 700; color: var(--ink); }
 .sh-link-red { color: #a9431c; }
 .sh-watchbox { display: flex; flex-direction: column; gap: 12px; }
@@ -20,15 +28,30 @@
 .sh-note { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 4px 0 4px 24px; border-left: 3px solid var(--yellow); }
 .sh-note-text { margin: 0; font-family: var(--hand); font-size: 28px; font-weight: 500; line-height: 1.2; color: #2b2a28; white-space: pre-line; overflow-wrap: anywhere; }
 .sh-note-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 13px; color: #6d685e; }
-.sh-note-form { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border-radius: 8px; background: #efe9de; }
-.sh-note-form[hidden] { display: none; }
-.sh-note-form label { font-size: 14px; font-weight: 700; }
-.sh-note-form label span { font-weight: 400; color: #6d685e; }
-.sh-note-form textarea { width: 100%; padding: 12px 14px; border: 1px solid #cfc8bb; border-radius: 6px; background: #f7f4ef; font: inherit; font-size: 16px; line-height: 1.45; resize: vertical; }
-.sh-note-form textarea:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
-.sh-note-row, .sh-embed-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.sh-embed-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .sh-count { font-size: 13px; color: #6d685e; font-variant-numeric: tabular-nums; }
 .sh-err { margin: 0; font-size: 14px; color: #a9431c; }
+
+/* The sharer's own note: written right where it shows, in the same hand. */
+.sh-note-in { display: block; width: 100%; min-height: 1.3em; padding: 0; border: 0; outline: 0; resize: none; overflow: hidden; font-family: var(--hand); font-size: 28px; font-weight: 500; line-height: 1.2; color: #2b2a28; background: transparent; }
+.sh-note-in::placeholder { color: #9a9387; opacity: 1; }
+.sh-note-own:focus-within { border-left-color: var(--orange); }
+.sh-note-own .sh-count { font-variant-numeric: tabular-nums; }
+.sh-note-own .sh-count::before { content: "·"; margin-right: 6px; }
+.sh-saved { font-size: 13px; font-weight: 700; color: #3f7a32; }
+.sh-saved:empty { display: none; }
+.sh-saved[data-state="saving"] { color: #6d685e; font-weight: 400; }
+.sh-saved[data-state="error"] { color: #a9431c; }
+
+/* Where the video starts, for the sharer. */
+.sh-start { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.sh-nudge { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid #cfc8bb; border-radius: 6px; font: inherit; font-size: 18px; font-weight: 700; line-height: 1; color: var(--ink); background: #f7f4ef; cursor: pointer; }
+.sh-nudge:hover { background: #efe9de; }
+.sh-start-in { width: 76px; height: 32px; padding: 0 8px; border: 1px solid #cfc8bb; border-radius: 6px; font: inherit; font-size: 15px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; color: var(--ink); background: #fff; }
+.sh-start-in:focus-visible, .sh-nudge:focus-visible, .sh-here:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
+.sh-here { height: 32px; padding: 0 12px; border: 0; border-radius: 6px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); background: var(--orange); cursor: pointer; }
+.sh-here[hidden] { display: none; }
+.sh-said-at { margin-left: 6px; }
 .sh-err[hidden] { display: none; }
 
 .sh-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px; border: 0; border-radius: 6px; font: inherit; font-size: 15px; font-weight: 700; white-space: nowrap; text-decoration: none; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; }
@@ -54,9 +77,15 @@
 .sh-more { display: flex; flex-wrap: wrap; gap: 20px; padding-top: 24px; border-top: 1px solid var(--rule); }
 .sh-card { flex: 1 1 300px; display: flex; flex-direction: column; gap: 6px; padding: 20px 22px; border: 1px solid #d6d1c6; border-radius: 8px; color: var(--ink); text-decoration: none; }
 .sh-card-big { font-size: 18px; font-weight: 800; }
+.sh-card-video { gap: 14px; }
+.sh-counts { margin: 0; }
 .sh-card-ink { border-color: transparent; color: var(--paper); background: var(--block-head-bg); }
 .sh-card-ink .sh-label { color: #c9c2b5; }
-@media (hover: hover) { .sh-card:hover .sh-card-big { text-decoration: underline; text-underline-offset: 3px; } }
+.sh-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 8px; }
+.sh-card-foot .chip { margin: 0; }
+.sh-card-go { font-size: 16px; font-weight: 800; }
+.sh-card-ink { gap: 10px; }
+@media (hover: hover) { .sh-card-video:hover .sh-card-big, .sh-card-ink:hover .sh-card-go { text-decoration: underline; text-underline-offset: 3px; } }
 
 /* Only the sharer (or an administrator) sees this bar. */
 .sh-own { background: var(--yellow); }

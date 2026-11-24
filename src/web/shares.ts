@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { and, count, eq, gt, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { analyses, analysisItems, shares, sources, users, type ItemSection } from "../db/schema.js";
 
@@ -76,6 +76,7 @@ export async function shareItem(userId: string, displayName: string | null | und
 
 export type Share = {
   id: string;
+  sourceId: string;
   publicId: string;
   userId: string;
   sharer: string;
@@ -83,9 +84,11 @@ export type Share = {
   title: string;
   description: string;
   seconds: number;
+  startSeconds: number | null;
+  intro: string | null;
   note: string | null;
   createdAt: Date;
-  video: { publicId: string; externalId: string; kind: string; url: string; title: string | null; channel: string | null; embeddable: boolean | null };
+  video: { publicId: string; externalId: string; kind: string; url: string; title: string | null; channel: string | null; embeddable: boolean | null; duration: number | null };
 };
 
 export async function loadShare(publicId: string): Promise<Share | null> {
@@ -93,6 +96,7 @@ export async function loadShare(publicId: string): Promise<Share | null> {
   const [row] = await db
     .select({
       id: shares.id,
+      sourceId: shares.sourceId,
       publicId: shares.publicId,
       userId: shares.userId,
       sharer: users.displayName,
@@ -100,6 +104,8 @@ export async function loadShare(publicId: string): Promise<Share | null> {
       title: shares.title,
       description: shares.description,
       seconds: shares.seconds,
+      startSeconds: shares.startSeconds,
+      intro: shares.intro,
       note: shares.note,
       createdAt: shares.createdAt,
       vPublicId: sources.publicId,
@@ -109,6 +115,7 @@ export async function loadShare(publicId: string): Promise<Share | null> {
       vTitle: sources.title,
       vChannel: sources.channelName,
       vEmbeddable: sources.embeddable,
+      vDuration: sources.durationSeconds,
     })
     .from(shares)
     .innerJoin(users, eq(users.id, shares.userId))
@@ -117,6 +124,7 @@ export async function loadShare(publicId: string): Promise<Share | null> {
   if (!row) return null;
   return {
     id: row.id,
+    sourceId: row.sourceId,
     publicId: row.publicId,
     userId: row.userId,
     sharer: row.sharer ?? "Someone",
@@ -124,9 +132,11 @@ export async function loadShare(publicId: string): Promise<Share | null> {
     title: row.title,
     description: row.description,
     seconds: row.seconds,
+    startSeconds: row.startSeconds,
+    intro: row.intro,
     note: row.note,
     createdAt: row.createdAt,
-    video: { publicId: row.vPublicId, externalId: row.vExternalId, kind: row.vKind, url: row.vUrl, title: row.vTitle, channel: row.vChannel, embeddable: row.vEmbeddable },
+    video: { publicId: row.vPublicId, externalId: row.vExternalId, kind: row.vKind, url: row.vUrl, title: row.vTitle, channel: row.vChannel, embeddable: row.vEmbeddable, duration: row.vDuration },
   };
 }
 
@@ -142,6 +152,28 @@ export async function setNote(share: Share, raw: unknown): Promise<string | null
   return note;
 }
 
+// The words after the sharer's name, for this one share: one line, at most
+// 300 characters. Empty, or the usual line: back to the usual line.
+export const INTRO_MAX = 300;
+export async function setIntro(share: Share, raw: unknown, usual: string): Promise<string | null | undefined> {
+  if (typeof raw !== "string") return undefined;
+  const text = raw.normalize("NFC").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+  if (text.length > INTRO_MAX) return undefined;
+  const intro = text && text !== usual ? text : null;
+  await db.update(shares).set({ intro, updatedAt: new Date() }).where(eq(shares.id, share.id));
+  return intro;
+}
+
+// Where the video starts, as the sharer sets it: whole seconds, within the video.
+export async function setStart(share: Share, raw: unknown): Promise<number | undefined> {
+  const n = typeof raw === "number" ? raw : Number(raw);
+  if (!Number.isFinite(n)) return undefined;
+  const top = share.video.duration ? Math.max(0, share.video.duration - 1) : 24 * 3600;
+  const start = Math.min(top, Math.max(0, Math.round(n)));
+  await db.update(shares).set({ startSeconds: start, updatedAt: new Date() }).where(eq(shares.id, share.id));
+  return start;
+}
+
 export async function deleteShare(share: Share): Promise<void> {
   await db.delete(shares).where(eq(shares.id, share.id));
 }
@@ -152,3 +184,34 @@ export const KIND_OF: Record<ItemSection, { word: string; color: string }> = {
   term: { word: "Term", color: "orange" },
   argument: { word: "Tip", color: "green" },
 };
+
+// How many tools, terms and tips the video's latest finished analysis has,
+// leaving out what is hidden for everyone: what its page shows a visitor.
+export async function insightCounts(sourceId: string): Promise<Record<ItemSection, number>> {
+  const rows = await db.execute(sql`
+    select i.section, count(*)::int as n
+    from analysis_items i
+    left join entities e on e.id = i.entity_id
+    where i.analysis_id = (
+      select a.id from analyses a where a.source_id = ${sourceId} and a.status = 'complete' order by a.created_at desc limit 1
+    )
+    and not exists (
+      select 1 from default_hidden d where d.active and d.entity_id = coalesce(e.same_as, e.id)
+    )
+    group by i.section`);
+  const counts: Record<ItemSection, number> = { tool: 0, term: 0, argument: 0 };
+  for (const r of (rows.rows ?? rows) as { section: ItemSection; n: number }[]) counts[r.section] = Number(r.n);
+  return counts;
+}
+
+// Everything someone has shared, the latest first: their Notebook's Shared tab.
+export type MyShare = { publicId: string; title: string; section: ItemSection; at: Date; views: number; note: string | null; video: string | null; channel: string | null };
+export async function loadMyShares(userId: string): Promise<MyShare[]> {
+  return db
+    .select({ publicId: shares.publicId, title: shares.title, section: shares.section, at: shares.createdAt, views: shares.views, note: shares.note, video: sources.title, channel: sources.channelName })
+    .from(shares)
+    .innerJoin(sources, eq(sources.id, shares.sourceId))
+    .where(eq(shares.userId, userId))
+    .orderBy(desc(shares.createdAt))
+    .limit(1500);
+}

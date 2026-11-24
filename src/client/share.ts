@@ -140,6 +140,165 @@ function wireSettingsName(): void {
   });
 }
 
+// "Saving…", then "Saved" (or what went wrong), beside what is being saved.
+const saving = (el: HTMLElement | null, state: "saving" | "saved" | string) => {
+  if (!el) return;
+  el.dataset.state = state === "saving" || state === "saved" ? state : "error";
+  el.textContent = state === "saving" ? "Saving…" : state === "saved" ? "Saved" : state;
+};
+
+// The sharer's note, written right on the page and saved as they type.
+function wireOwnNote(id: string): void {
+  const area = document.querySelector<HTMLTextAreaElement>(".sh-note-in");
+  if (!area) return;
+  const count = document.querySelector<HTMLElement>(".sh-note-own .sh-count");
+  const status = document.querySelector<HTMLElement>(".sh-note-own .sh-saved");
+  // The box grows with what is written, like the note it becomes.
+  const fit = () => {
+    area.style.height = "auto";
+    area.style.height = `${area.scrollHeight}px`;
+  };
+  let sent = area.value;
+  let timer = 0;
+  const save = async () => {
+    window.clearTimeout(timer);
+    const text = area.value;
+    if (text.trim() === sent.trim()) return;
+    saving(status, "saving");
+    const r = await post(`/s/${id}/note`, { note: text });
+    if (!r.ok) return saving(status, String(r.data.error ?? "Not saved. Try again."));
+    sent = text;
+    saving(status, "saved");
+  };
+  area.addEventListener("input", () => {
+    fit();
+    if (count) count.textContent = `${area.value.length} / ${area.maxLength}`;
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => void save(), 800);
+  });
+  area.addEventListener("blur", () => void save());
+  window.addEventListener("pagehide", () => void save());
+  fit();
+  document.fonts?.ready.then(fit).catch(() => {});
+}
+
+// The line under the sharer's name, reworded in place for this share and
+// saved as they type. Enter finishes; "Back to the usual line" undoes it.
+function wireIntro(id: string): void {
+  const line = document.querySelector<HTMLElement>(".sh-intro-in");
+  if (!line) return;
+  // Browsers without plain-text editing get ordinary editing; only the text is ever sent.
+  if (line.contentEditable !== "plaintext-only") line.contentEditable = "true";
+  const status = document.querySelector<HTMLElement>(".sh-who-own .sh-saved");
+  const reset = document.querySelector<HTMLButtonElement>(".sh-intro-reset");
+  const usual = line.dataset.usual ?? "";
+  const text = () => (line.textContent ?? "").replace(/\s+/g, " ").trim();
+  let sent = text();
+  let timer = 0;
+  const save = async () => {
+    window.clearTimeout(timer);
+    const now = text();
+    if (now === sent) return;
+    saving(status, "saving");
+    const r = await post(`/s/${id}/intro`, { intro: now });
+    if (!r.ok) return saving(status, String(r.data.error ?? "Not saved. Try again."));
+    sent = now;
+    if (reset) reset.hidden = !r.data.intro;
+    saving(status, "saved");
+  };
+  line.addEventListener("input", () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => void save(), 800);
+  });
+  line.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      line.blur();
+    }
+  });
+  line.addEventListener("blur", () => {
+    // Left empty: the usual line comes back.
+    if (!text()) line.textContent = usual;
+    void save();
+  });
+  reset?.addEventListener("click", () => {
+    line.textContent = usual;
+    void save();
+  });
+}
+
+// "1:02:05", "4:36" or "276": seconds, or null if it is not a time.
+const parseTime = (text: string): number | null => {
+  const parts = text.trim().split(":");
+  if (!parts.length || parts.length > 3 || parts.some((p) => !/^\d+$/.test(p))) return null;
+  return parts.reduce((n, p) => n * 60 + Number(p), 0);
+};
+const clock = (total: number): string => {
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+};
+
+// Where the video starts, for the sharer: type a time, nudge it a second at
+// a time, or take it from where the video is playing. Saved as it changes.
+function wireStart(id: string): void {
+  const box = document.querySelector<HTMLElement>(".sh-start");
+  const input = box?.querySelector<HTMLInputElement>(".sh-start-in");
+  const video = document.querySelector<HTMLElement>(".sh-watchbox .sh-video");
+  if (!box || !input || !video) return;
+  const status = box.querySelector<HTMLElement>(".sh-saved");
+  const here = box.querySelector<HTMLButtonElement>(".sh-here");
+  const max = Number(box.dataset.max) || Infinity;
+  let start = parseTime(input.value) ?? 0;
+  let timer = 0;
+  const show = (t: number) => {
+    input.value = clock(t);
+    video.dataset.start = String(t);
+    const label = video.querySelector(".sh-from");
+    if (label) label.textContent = `Play from ${clock(t)}`;
+    video.querySelector(".sh-play")?.setAttribute("aria-label", `Play from ${clock(t)}. Loads YouTube.`);
+  };
+  const set = (t: number) => {
+    const next = Math.min(Math.max(0, Math.round(t)), Number.isFinite(max) ? Math.max(0, max - 1) : t);
+    start = next;
+    show(next);
+    video.dispatchEvent(new CustomEvent("sg:seek", { detail: next }));
+    window.clearTimeout(timer);
+    saving(status, "saving");
+    timer = window.setTimeout(async () => {
+      const r = await post(`/s/${id}/start`, { seconds: start });
+      saving(status, r.ok ? "saved" : String(r.data.error ?? "Not saved. Try again."));
+    }, 500);
+  };
+  box.querySelectorAll<HTMLButtonElement>(".sh-nudge").forEach((b) => b.addEventListener("click", () => set(start + Number(b.dataset.by))));
+  input.addEventListener("change", () => {
+    const t = parseTime(input.value);
+    if (t == null) {
+      show(start);
+      return saving(status, "Use a time like 4:36.");
+    }
+    set(t);
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.preventDefault();
+      set(start + (e.key === "ArrowUp" ? 1 : -1));
+    } else if (e.key === "Enter") input.blur();
+  });
+  // Playing: offer to start where it is now.
+  video.addEventListener("sg:time", (e) => {
+    if (!here) return;
+    const now = Number((e as CustomEvent).detail);
+    here.hidden = false;
+    here.textContent = `Start at ${clock(now)}, where it’s playing`;
+    here.dataset.now = String(now);
+  });
+  here?.addEventListener("click", () => {
+    if (here.dataset.now) set(Number(here.dataset.now));
+  });
+}
+
 // The share page's own buttons.
 function wireSharePage(): void {
   const page = document.querySelector<HTMLElement>(".sh[data-share]");
@@ -165,46 +324,9 @@ function wireSharePage(): void {
   const copyCode = document.querySelector<HTMLButtonElement>(".sh-copy-code");
   copyCode?.addEventListener("click", () => code && void copy(code.value.trim(), copyCode));
 
-  // The owner: change name, the note, delete.
-  document.querySelector<HTMLButtonElement>(".sh-rename")?.addEventListener("click", async (e) => {
-    const name = await askName({ suggest: (e.currentTarget as HTMLElement).dataset.name ?? madeUpName(), rename: true });
-    if (name) location.reload();
-  });
-  const noteForm = document.querySelector<HTMLFormElement>(".sh-note-form");
-  const note = document.querySelector<HTMLElement>(".sh-note");
-  if (noteForm) {
-    const area = noteForm.querySelector<HTMLTextAreaElement>("textarea")!;
-    const count = noteForm.querySelector<HTMLElement>(".sh-count")!;
-    const err = noteForm.querySelector<HTMLElement>(".sh-err")!;
-    const kept = area.value;
-    const counted = () => (count.textContent = `${area.value.length} / ${area.maxLength}`);
-    area.addEventListener("input", counted);
-    document.querySelector(".sh-note-edit")?.addEventListener("click", () => {
-      noteForm.hidden = false;
-      if (note) note.hidden = true;
-      area.focus();
-    });
-    noteForm.querySelector(".sh-note-cancel")?.addEventListener("click", () => {
-      area.value = kept;
-      counted();
-      noteForm.hidden = true;
-      if (note) note.hidden = false;
-    });
-    const save = async (text: string) => {
-      const r = await post(`/s/${id}/note`, { note: text });
-      if (!r.ok) {
-        err.textContent = String(r.data.error ?? "That could not be saved.");
-        err.hidden = false;
-        return;
-      }
-      location.reload();
-    };
-    noteForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      void save(area.value);
-    });
-    document.querySelector(".sh-note-del")?.addEventListener("click", () => void save(""));
-  }
+  wireOwnNote(id);
+  wireStart(id);
+  wireIntro(id);
   const delOpen = document.querySelector<HTMLButtonElement>(".sh-del-open");
   const confirm = document.querySelector<HTMLElement>(".sh-confirm");
   delOpen?.addEventListener("click", () => {

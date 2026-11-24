@@ -3,17 +3,18 @@
 // by a column, keeps the tabs' counts right as pins are switched,
 // and runs the panel a row opens.
 
-type Tab = "pin" | "hidden";
-type TableName = "insights" | "hidden";
-const tableOf = (t: Tab): TableName => (t === "hidden" ? "hidden" : "insights");
+type Tab = "pin" | "hidden" | "shared";
+type TableName = "insights" | "hidden" | "shared";
+const tableOf = (t: Tab): TableName => (t === "pin" ? "insights" : t);
 type Mark = "pin" | "played";
 
-const TAB_OF_HASH: Record<string, Tab> = { pinned: "pin", hidden: "hidden" };
-const HASH_OF_TAB: Record<Tab, string> = { pin: "", hidden: "hidden" };
-const TIME_OF_TAB: Record<Tab, string> = { pin: "atPin", hidden: "at" };
+const TAB_OF_HASH: Record<string, Tab> = { pinned: "pin", hidden: "hidden", shared: "shared" };
+const HASH_OF_TAB: Record<Tab, string> = { pin: "", hidden: "hidden", shared: "shared" };
+const TIME_OF_TAB: Record<Tab, string> = { pin: "atPin", hidden: "at", shared: "at" };
 const EMPTY: Record<Tab, string> = {
   pin: "Nothing pinned yet. Press the pin on any insight to keep it here.",
   hidden: "Nothing hidden. Press the eye on any insight to hide it.",
+  shared: "Nothing shared yet. Press the share arrow on any insight to give it a page of its own.",
 };
 const TEXT_SORTS = new Set(["name", "kind", "video", "channel"]);
 
@@ -23,17 +24,20 @@ export function startNotebook(root: HTMLElement): void {
   const search = root.querySelector<HTMLInputElement>(".nb-search");
   const none = root.querySelector<HTMLElement>(".note-empty");
   const hidden = root.querySelector<HTMLTableElement>(".note-hidden");
-  if (!insights || !hidden || !box || !search || !none) return; // signed out
+  const shared = root.querySelector<HTMLTableElement>(".note-shared");
+  if (!insights || !hidden || !shared || !box || !search || !none) return; // signed out
 
   const insightRows = Array.from(insights.tBodies[0]!.rows);
   let hiddenRows = Array.from(hidden.tBodies[0]!.rows);
-  const tables = { insights, hidden };
-  const count = (t: Tab): number => (t === "hidden" ? hiddenRows.length : insightRows.filter((row) => has(row, t)).length);
+  const sharedRows = Array.from(shared.tBodies[0]!.rows);
+  const tables = { insights, hidden, shared };
+  const rowsOf = (t: Tab): HTMLTableRowElement[] => (t === "hidden" ? hiddenRows : t === "shared" ? sharedRows : insightRows.filter((row) => has(row, t)));
+  const count = (t: Tab): number => rowsOf(t).length;
   const tabs = Array.from(root.querySelectorAll<HTMLElement>(".nb-tab"));
 
   let tab: Tab = TAB_OF_HASH[location.hash.slice(1)] ?? "pin";
   // What each table is sorted by. "at" is "when": on a tab, when that was done.
-  const sorts: Record<TableName, { by: string; down: boolean }> = { insights: { by: "at", down: true }, hidden: { by: "at", down: true } };
+  const sorts: Record<TableName, { by: string; down: boolean }> = { insights: { by: "at", down: true }, hidden: { by: "at", down: true }, shared: { by: "at", down: true } };
   // The insight rows on show, in order: what the panel steps through.
   let shown: HTMLTableRowElement[] = [];
 
@@ -61,7 +65,7 @@ export function startNotebook(root: HTMLElement): void {
     const which = tableOf(tab);
     const table = tables[which];
     const sort = sorts[which];
-    const all = which === "hidden" ? hiddenRows : insightRows.filter((row) => has(row, tab));
+    const all = rowsOf(tab);
     const matching = all.filter((row) => {
       if (!q) return true;
       return `${row.dataset.name} ${row.dataset.video ?? ""} ${row.dataset.channel ?? ""} ${row.dataset.kind ?? ""}`.toLowerCase().includes(q);
@@ -91,7 +95,7 @@ export function startNotebook(root: HTMLElement): void {
     }
     const head = target?.closest<HTMLElement>(".nb-sort");
     if (head) {
-      const sort = sorts[head.closest(".note-hidden") ? "hidden" : "insights"];
+      const sort = sorts[head.closest(".note-hidden") ? "hidden" : head.closest(".note-shared") ? "shared" : "insights"];
       const by = head.dataset.sort!;
       // The same column again turns it round. A new one starts A to Z, or latest (longest) first.
       sort.down = sort.by === by ? !sort.down : !TEXT_SORTS.has(by);
@@ -116,6 +120,13 @@ export function startNotebook(root: HTMLElement): void {
         },
         () => void (unmark.disabled = false),
       );
+      return;
+    }
+    // A shared insight's row opens its share page.
+    const shareRow = target?.closest<HTMLTableRowElement>(".note-share-row");
+    if (shareRow && !target?.closest("a")) {
+      const link = shareRow.querySelector<HTMLAnchorElement>(".note-name a");
+      if (link) location.assign(link.href);
       return;
     }
     // An insight's row opens its panel, unless the press was on its pin.

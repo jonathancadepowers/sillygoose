@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { analyses, analysisItems, entities, hiddenEntities, itemMarks, sources, sourceViews, type EntityKind, type ItemMarkKind, type ItemSection } from "../db/schema.js";
 import { canonicalId, findOrCreateEntity } from "../analysis/identity.js";
+import { loadMyShares, type MyShare } from "./shares.js";
 
 // A signed-in person's Notebook: the insights they have pinned,
 // the videos they have opened, and the insights whose moment in the video
@@ -148,7 +149,7 @@ export type NoteItem = {
   source: { publicId: string; kind: string; externalId: string; url: string; title: string | null };
 };
 export type NoteVideo = { publicId: string; title: string | null; channel: string | null; durationSeconds: number | null; at: Date };
-export type Notebook = { items: NoteItem[]; videos: NoteVideo[]; hidden: NoteHidden[] };
+export type Notebook = { items: NoteItem[]; videos: NoteVideo[]; hidden: NoteHidden[]; shares: MyShare[] };
 
 const MOST = 1500; // marks, and videos; far more than anyone has yet
 
@@ -206,5 +207,5 @@ export async function loadNotebook(userId: string): Promise<Notebook> {
     .where(eq(sourceViews.userId, userId))
     .orderBy(desc(sourceViews.lastAt))
     .limit(MOST);
-  return { items: Array.from(byId.values()), videos, hidden: await loadHidden(userId) };
+  return { items: Array.from(byId.values()), videos, hidden: await loadHidden(userId), shares: await loadMyShares(userId) };
 }

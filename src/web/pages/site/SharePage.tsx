@@ -4,6 +4,7 @@ import { Goose } from "./Goose.js";
 import { asset } from "../../assets.js";
 import type { Viewer } from "../../auth/session.js";
 import { KIND_OF, NOTE_MAX, type Share } from "../../shares.js";
+import type { ItemSection } from "../../../db/schema.js";
 import { formatTime } from "../../../shared/timeline.js";
 
 // A shared insight (/s/<id>): who shared it, the video large and ready at the
@@ -16,7 +17,7 @@ import { formatTime } from "../../../shared/timeline.js";
 // It plays from three seconds before the moment, so the lead-in is heard.
 
 export const LEAD_IN = 3;
-export const startOf = (s: Share): number => Math.max(0, Math.floor(s.seconds) - LEAD_IN);
+export const startOf = (s: Share): number => s.startSeconds ?? Math.max(0, Math.floor(s.seconds) - LEAD_IN);
 const youtubeAt = (s: Share, t: number): string => `https://www.youtube.com/watch?v=${encodeURIComponent(s.video.externalId)}&t=${t}s`;
 const playable = (s: Share): boolean => s.video.kind === "youtube" && s.video.embeddable !== false;
 
@@ -34,6 +35,10 @@ export const embedHeight = (s: Share): number => {
 };
 export const embedCode = (s: Share, origin: string): string =>
   `<iframe src="${origin}/s/${s.publicId}/embed" width="640" height="${embedHeight(s)}" style="border:0;max-width:100%" title="Silly Goose: ${s.title.replace(/[<>&"]/g, "")}" loading="lazy"></iframe>`;
+
+// The words after the sharer's name at the top, unless they changed them for this share.
+export const usualIntro = (s: Share): string =>
+  `found a portion of this video especially insightful and wants to share it with you. ${playable(s) ? "Clicking play jumps to the exact location." : "The link opens YouTube at the exact location."}`;
 
 // The video: our thumbnail with a play button, or, for a video its maker
 // will not let other sites play, a link to it on YouTube at the moment.
@@ -93,7 +98,14 @@ export const ShareHead: FC<{ share: Share; origin: string }> = ({ share, origin 
   );
 };
 
-export const SharePage: FC<{ share: Share; viewer: Viewer | null; origin: string }> = ({ share, viewer, origin }) => {
+// The count chips under "Wanna see?", as the video's own page shows them.
+const COUNTS: { section: ItemSection; one: string; many: string; color: string }[] = [
+  { section: "tool", one: "tool", many: "tools", color: "blue" },
+  { section: "term", one: "term", many: "terms", color: "orange" },
+  { section: "argument", one: "tip & take", many: "tips & takes", color: "green" },
+];
+
+export const SharePage: FC<{ share: Share; viewer: Viewer | null; origin: string; counts: Record<ItemSection, number> }> = ({ share, viewer, origin, counts }) => {
   const owner = viewer?.id === share.userId;
   const admin = !!viewer?.admin;
   const url = `${origin}/s/${share.publicId}`;
@@ -129,17 +141,28 @@ export const SharePage: FC<{ share: Share; viewer: Viewer | null; origin: string
         </div>
       )}
       <article class="sh" data-share={share.publicId}>
-        <p class="sh-who">
-          <strong>{share.sharer}</strong> found a portion of this video especially insightful and wants to share it with you. {playable(share) ? "Clicking play jumps to the exact location." : "The link opens YouTube at the exact location."}
-          {owner && (
-            <>
-              {" "}
-              <button type="button" class="sh-rename" data-name={share.sharer}>
-                Change name
+        {owner ? (
+          // The sharer can reword this line, for this share only (saved as they type, site.ts).
+          <div class="sh-who-own">
+            <p class="sh-who">
+              <strong>{share.sharer}</strong>{" "}
+              <span class="sh-intro-in" contenteditable="plaintext-only" role="textbox" aria-label="The line under your name on this share" spellcheck={true} data-usual={usualIntro(share)}>
+                {share.intro ?? usualIntro(share)}
+              </span>
+            </p>
+            <p class="sh-who-cap">
+              <span>Click the line to change it. It changes only this share.</span>
+              <button type="button" class="sh-link sh-intro-reset" hidden={!share.intro}>
+                Back to the usual line
               </button>
-            </>
-          )}
-        </p>
+              <span class="sh-saved" aria-live="polite"></span>
+            </p>
+          </div>
+        ) : (
+          <p class="sh-who">
+            <strong>{share.sharer}</strong> {share.intro ?? usualIntro(share)}
+          </p>
+        )}
 
         <div class="sh-watchbox">
           <ShareVideo share={share} />
@@ -150,7 +173,28 @@ export const SharePage: FC<{ share: Share; viewer: Viewer | null; origin: string
               </a>
               {share.video.channel && <span> · {share.video.channel}</span>}
             </p>
-            <span class="sh-said">Said at {formatTime(Math.floor(share.seconds))}</span>
+            {owner && playable(share) ? (
+              // The sharer can move where the video starts (saved as it changes, site.ts).
+              <div class="sh-start" data-max={share.video.duration ?? undefined}>
+                <label class="sh-said" for="sh-start-in">
+                  Starts at
+                </label>
+                <button type="button" class="sh-nudge" data-by="-1" aria-label="One second earlier">
+                  −
+                </button>
+                <input id="sh-start-in" class="sh-start-in" type="text" inputmode="numeric" autocomplete="off" spellcheck={false} value={formatTime(startOf(share))} />
+                <button type="button" class="sh-nudge" data-by="1" aria-label="One second later">
+                  +
+                </button>
+                <button type="button" class="sh-here" hidden>
+                  Start where it’s playing
+                </button>
+                <span class="sh-said sh-said-at">Said at {formatTime(Math.floor(share.seconds))}</span>
+                <span class="sh-saved" aria-live="polite"></span>
+              </div>
+            ) : (
+              <span class="sh-said">Said at {formatTime(Math.floor(share.seconds))}</span>
+            )}
           </div>
         </div>
 
@@ -162,51 +206,27 @@ export const SharePage: FC<{ share: Share; viewer: Viewer | null; origin: string
           <p class="sh-desc">{share.description}</p>
         </section>
 
-        {(share.note || owner) && (
-          <figure class="sh-note">
-            {share.note && <blockquote class="sh-note-text">{share.note}</blockquote>}
-            <figcaption class="sh-note-cap">
-              {owner ? (
-                <>
-                  {share.note ? "Your note" : "Add a note on why you shared it (optional)"}
-                  <button type="button" class="sh-link sh-note-edit">
-                    {share.note ? "Edit" : "Write a note"}
-                  </button>
-                  {share.note && (
-                    <button type="button" class="sh-link sh-link-red sh-note-del">
-                      Delete note
-                    </button>
-                  )}
-                </>
-              ) : (
-                <>{share.sharer}, on why they shared it</>
-              )}
-            </figcaption>
-          </figure>
-        )}
-        {owner && (
-          <form class="sh-note-form" hidden>
-            <label for="sh-note-in">
-              Why you shared it <span>(optional)</span>
-            </label>
-            <textarea id="sh-note-in" rows={3} maxlength={NOTE_MAX}>
+        {owner ? (
+          // The sharer writes the note right here; it is saved as they type (site.ts).
+          <figure class="sh-note sh-note-own">
+            <textarea class="sh-note-in" rows={1} maxlength={NOTE_MAX} placeholder="Add a note on why you shared it (optional)" aria-label="Your note on why you shared it">
               {share.note ?? ""}
             </textarea>
-            <div class="sh-note-row">
-              <span class="sh-count" aria-live="polite">
+            <figcaption class="sh-note-cap">
+              <span>Your note. It saves as you type.</span>
+              <span class="sh-count">
                 {(share.note ?? "").length} / {NOTE_MAX}
               </span>
-              <div class="sh-own-acts">
-                <button type="button" class="sh-btn sh-btn-line sh-note-cancel">
-                  Cancel
-                </button>
-                <button type="submit" class="sh-btn sh-btn-ink">
-                  Save note
-                </button>
-              </div>
-            </div>
-            <p class="sh-err" role="alert" hidden></p>
-          </form>
+              <span class="sh-saved" aria-live="polite"></span>
+            </figcaption>
+          </figure>
+        ) : (
+          share.note && (
+            <figure class="sh-note">
+              <blockquote class="sh-note-text">{share.note}</blockquote>
+              <figcaption class="sh-note-cap">{share.sharer}, on why they shared it</figcaption>
+            </figure>
+          )
         )}
 
         <section class="sh-pass" aria-labelledby="sh-pass-h">
@@ -255,13 +275,23 @@ export const SharePage: FC<{ share: Share; viewer: Viewer | null; origin: string
         </section>
 
         <div class="sh-more">
-          <a class="sh-card" href={`/a/${share.video.publicId}`}>
-            <span class="sh-label">This video, broken down</span>
-            <span class="sh-card-big">See every tool, term and tip from it →</span>
+          <a class="sh-card sh-card-video" href={`/a/${share.video.publicId}`}>
+            <span class="sh-card-big">Silly Goose has analyzed this entire video and extracted insights. Wanna see? →</span>
+            <span class="chips sh-counts">
+              {COUNTS.filter((c) => counts[c.section] > 0).map((c) => (
+                <span class={`chip chip-${c.color}`}>
+                  {counts[c.section]} {counts[c.section] === 1 ? c.one : c.many}
+                </span>
+              ))}
+            </span>
           </a>
           <a class="sh-card sh-card-ink" href="/">
-            <span class="sh-label">New here? This is Silly Goose</span>
-            <span class="sh-card-big">Less watching. More knowing. Try it on any video →</span>
+            <span class="sh-label">New here?</span>
+            <span class="sh-card-big">Silly Goose watches AI videos so you don’t have to.</span>
+            <span class="sh-card-foot">
+              <span class="chip chip-yellow">100% free, no ads</span>
+              <span class="sh-card-go">Learn more →</span>
+            </span>
           </a>
         </div>
       </article>

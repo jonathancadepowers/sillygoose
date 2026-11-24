@@ -2,8 +2,8 @@ import { Hono, type Context } from "hono";
 import { config, isProduction } from "../../config.js";
 import { viewerFrom } from "./auth.js";
 import { sender } from "./notebook.js";
-import { countView, deleteShare, loadShare, setDisplayName, setNote, shareItem } from "../shares.js";
-import { EmbedPage, embedHeight, ShareGonePage, SharePage } from "../pages/site/SharePage.js";
+import { countView, deleteShare, insightCounts, INTRO_MAX, loadShare, setDisplayName, setIntro, setNote, setStart, shareItem } from "../shares.js";
+import { EmbedPage, embedHeight, ShareGonePage, SharePage, usualIntro } from "../pages/site/SharePage.js";
 
 // Shared insights.
 //
@@ -13,6 +13,8 @@ import { EmbedPage, embedHeight, ShareGonePage, SharePage } from "../pages/site/
 //   POST /me/shares         {item}: share it, or find the share already made; {needName} the first time
 //   POST /me/name           {name}: the name shown on your shares
 //   POST /s/<id>/note       {note}: the sharer's note (empty: none)
+//   POST /s/<id>/start      {seconds}: where the video starts
+//   POST /s/<id>/intro      {intro}: the words after the sharer's name, for this share
 //   POST /s/<id>/delete     the sharer, or an administrator
 
 export const shareRoutes = new Hono();
@@ -25,7 +27,7 @@ shareRoutes.get("/s/:id", async (c) => {
   c.header("Cache-Control", "private, no-store");
   if (!share) return c.html(<ShareGonePage viewer={viewer} />, 404);
   if (viewer?.id !== share.userId) void countView(share.id).catch(() => {});
-  return c.html(<SharePage share={share} viewer={viewer} origin={originOf(c)} />);
+  return c.html(<SharePage share={share} viewer={viewer} origin={originOf(c)} counts={await insightCounts(share.sourceId)} />);
 });
 
 shareRoutes.get("/s/:id/embed", async (c) => {
@@ -95,6 +97,26 @@ shareRoutes.post("/s/:id/note", async (c) => {
   const body = (await c.req.json().catch(() => null)) as { note?: unknown } | null;
   const note = await setNote(share, body?.note);
   return note === undefined ? c.json({ error: "Keep it to 280 characters." }, 400) : c.json({ note });
+});
+
+shareRoutes.post("/s/:id/intro", async (c) => {
+  const { viewer, refusal } = await sender(c);
+  if (!viewer) return refusal;
+  const share = await loadShare(c.req.param("id"));
+  if (!share || share.userId !== viewer.id) return c.json({ error: "Not found." }, 404);
+  const body = (await c.req.json().catch(() => null)) as { intro?: unknown } | null;
+  const intro = await setIntro(share, body?.intro, usualIntro(share));
+  return intro === undefined ? c.json({ error: `Keep it to ${INTRO_MAX} characters.` }, 400) : c.json({ intro });
+});
+
+shareRoutes.post("/s/:id/start", async (c) => {
+  const { viewer, refusal } = await sender(c);
+  if (!viewer) return refusal;
+  const share = await loadShare(c.req.param("id"));
+  if (!share || share.userId !== viewer.id) return c.json({ error: "Not found." }, 404);
+  const body = (await c.req.json().catch(() => null)) as { seconds?: unknown } | null;
+  const start = await setStart(share, body?.seconds);
+  return start === undefined ? c.json({ error: "Not a time." }, 400) : c.json({ start });
 });
 
 shareRoutes.post("/s/:id/delete", async (c) => {
