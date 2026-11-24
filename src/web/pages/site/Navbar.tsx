@@ -217,7 +217,7 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
           </button>
         </div>
         <div class="about-body">
-          <p>Sign up to pin the insights worth coming back to, and to hide the tools, terms and tips you don’t care about, from every video on the site.</p>
+          <p>Sign up to pin the insights worth coming back to, and to hide the tools, terms and tips you don’t care about.</p>
           <div class="join-with">
             <a class="acct-with" href="/auth/google" rel="nofollow">
               <GoogleMark />
