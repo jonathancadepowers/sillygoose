@@ -377,7 +377,7 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
 
         {e.opinion && (
           <section class="rp-opinion" id="take">
-            <p class="rp-opinion-kicker">A hot take from a robot about the current state of AI</p>
+            <p class="rp-opinion-kicker">A hot take from a robot about the current state of robots</p>
             <h2 class="rp-opinion-title">{e.opinion.title}</h2>
             {e.opinion.body.map((p, k) => (
               <Para text={p} where={`opinion:${k}`} ctx={ctx} />
