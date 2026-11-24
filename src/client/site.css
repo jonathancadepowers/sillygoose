@@ -707,8 +707,8 @@ td.tr-c-ch { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-it
 
 /* A word or two on what a box does, in a small charcoal label over it. It
    shows a moment after the pointer settles, or at once for the keyboard. */
-.item-side [data-tip] { position: relative; }
-.item-side [data-tip]::after {
+.item-side [data-tip], .tr-c-hide [data-tip] { position: relative; }
+.item-side [data-tip]::after, .tr-c-hide [data-tip]::after {
   content: attr(data-tip);
   position: absolute;
   z-index: 21;
@@ -730,10 +730,12 @@ td.tr-c-ch { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-it
   opacity: 0;
   transition: opacity 0.12s ease, visibility 0s linear 0.12s;
 }
-.item-side [data-tip-on][aria-pressed="true"]::after { content: attr(data-tip-on); }
-.item-side [data-tip]:focus-visible::after { visibility: visible; opacity: 1; transition-delay: 0s; }
+.item-side [data-tip-on][aria-pressed="true"]::after, .tr-c-hide [data-tip-on][aria-pressed="true"]::after { content: attr(data-tip-on); }
+.item-side [data-tip]:focus-visible::after, .tr-c-hide [data-tip]:focus-visible::after { visibility: visible; opacity: 1; transition-delay: 0s; }
+/* Hide is the last box on the right, and its label is long: it lines up with the box's right edge. */
+.item-side .mark-hide::after, .tr-c-hide .mark-hide::after { left: auto; right: 0; transform: none; }
 @media (hover: hover) {
-  .item-side [data-tip]:hover::after { visibility: visible; opacity: 1; transition-delay: 0.25s; }
+  .item-side [data-tip]:hover::after, .tr-c-hide [data-tip]:hover::after { visibility: visible; opacity: 1; transition-delay: 0.25s; }
 }
 
 /* The strip under them: one box cut into equal cells. the three dots open the note on

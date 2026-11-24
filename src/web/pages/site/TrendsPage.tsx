@@ -288,7 +288,7 @@ export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Sai
                           <td class="tr-c-v">{t.videos}</td>
                           {viewer && (
                             <td class="tr-c-hide">
-                              <HideMark id={t.item} name={t.name} hidden={false} tips />
+                              <HideMark id={t.item} name={t.name} hidden={false} tips noun={ONE[k.key].toLowerCase()} />
                             </td>
                           )}
                         </tr>

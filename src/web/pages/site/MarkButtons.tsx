@@ -22,7 +22,8 @@ const EYE = "M2.2 12c2.3-4.2 5.7-6.3 9.8-6.3s7.5 2.1 9.8 6.3c-2.3 4.2-5.7 6.3-9.
 // `hidden`: given (true or false) where the Hide switch belongs.
 // `tips`: say what each does in the site's own small label over the button
 // (see [data-tip] in site.css) in place of the browser's slower one.
-export const MarkButtons: FC<{ id: string; name: string; pinned: boolean; hidden?: boolean; tips?: boolean }> = ({ id, name, pinned, hidden, tips }) => (
+// `noun`: what kind of thing Hide would hide ("tool", "term", "tip"), named in its label.
+export const MarkButtons: FC<{ id: string; name: string; pinned: boolean; hidden?: boolean; tips?: boolean; noun?: string }> = ({ id, name, pinned, hidden, tips, noun }) => (
   <span class="marks">
     <button type="button" class="mark mark-pin" data-mark="pin" data-item={id} aria-pressed={pinned ? "true" : "false"} aria-label={`Pin: ${name}`} title={tips ? undefined : "Pin"} data-tip={tips ? "Pin for later" : undefined} data-tip-on={tips ? "Pinned" : undefined}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -33,14 +34,14 @@ export const MarkButtons: FC<{ id: string; name: string; pinned: boolean; hidden
         </g>
       </svg>
     </button>
-    {hidden != null && <HideMark id={id} name={name} hidden={hidden} tips={tips} />}
+    {hidden != null && <HideMark id={id} name={name} hidden={hidden} tips={tips} noun={noun} />}
   </span>
 );
 
 // The hide switch by itself: for a row that is a thing and not one insight (the Trends page).
 // `id` is any insight about the thing; the server works out the thing from it.
-export const HideMark: FC<{ id: string; name: string; hidden: boolean; tips?: boolean }> = ({ id, name, hidden, tips }) => (
-  <button type="button" class="mark mark-hide" data-mark="hide" data-item={id} aria-pressed={hidden ? "true" : "false"} aria-label={`Hide: ${name}`} title={tips ? undefined : "Hide"} data-tip={tips ? "Hide this from now on" : undefined} data-tip-on={tips ? "Hidden. Press to show" : undefined}>
+export const HideMark: FC<{ id: string; name: string; hidden: boolean; tips?: boolean; noun?: string }> = ({ id, name, hidden, tips, noun }) => (
+  <button type="button" class="mark mark-hide" data-mark="hide" data-item={id} aria-pressed={hidden ? "true" : "false"} aria-label={`Hide: ${name}`} title={tips ? undefined : "Hide"} data-tip={tips ? `Hide this ${noun ? `${noun} ` : ""}from future analyses` : undefined} data-tip-on={tips ? "Hidden. Press to show" : undefined}>
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <g fill="none" stroke-linecap="round" stroke-linejoin="round">
         <path class="mark-shape" d={EYE} stroke-width="2.1" />

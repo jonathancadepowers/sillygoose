@@ -372,7 +372,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                             </span>
                           </span>
                         )}
-                        {marks && <MarkButtons id={t.id} name={t.name} pinned={marks.pin.has(t.id)} hidden={t.hidden} tips />}
+                        {marks && <MarkButtons id={t.id} name={t.name} pinned={marks.pin.has(t.id)} hidden={t.hidden} tips noun={def.section === "argument" ? "tip" : def.one} />}
                       </div>
                     )}
                   </div>
