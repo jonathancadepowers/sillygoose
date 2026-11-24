@@ -211,6 +211,14 @@ export const ReportPage: FC<{ edition: Edition; review?: Review | null; viewer?:
                 </button>
               </li>
             )}
+            {/* The editor's review at the foot of the page: there for a reader once it is answered, and for the editor always. */}
+            {(review || ctx.editor) && (
+              <li class="chip chip-ink">
+                <a class="chip-link" href="#review">
+                  1 survey
+                </a>
+              </li>
+            )}
           </ul>
         </header>
 

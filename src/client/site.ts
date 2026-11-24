@@ -1259,7 +1259,7 @@ if (noteBox) {
         about.textContent = `Discussion #${note.dataset.n ?? ""}: \u201c${note.querySelector(".rp-noted-quote")?.textContent ?? ""}\u201d`;
         words.append(status, about);
         open.append(dot, words);
-        open.addEventListener("click", () => show(notes.indexOf(note), true));
+        open.addEventListener("click", () => show(notes.indexOf(note), true, true));
         const shut = document.createElement("button");
         shut.type = "button";
         shut.className = "rp-toast-shut";
@@ -1312,7 +1312,20 @@ if (noteBox) {
       asking = window.setTimeout(() => void sync(), 2500);
     }
   };
-  function show(index: number, end = false) {
+  // The page behind the box is moved so the noted words can be seen beside the exchange about them:
+  // just under the box when there is room there, else just above it, else mid-window.
+  const bringUp = (note: HTMLElement) => {
+    const id = note.id.replace(/^note-/, "");
+    const mark = Array.from(document.querySelectorAll<HTMLElement>(`.report [data-note="${CSS.escape(id)}"]`)).find((m) => !noteBox.contains(m));
+    if (!mark) return;
+    const box = noteBox.getBoundingClientRect();
+    const spot = mark.getBoundingClientRect();
+    const under = window.innerHeight - box.bottom;
+    const to = under > 90 ? box.bottom + Math.min(under / 2, 70) : box.top > 90 ? box.top / 2 : window.innerHeight / 2;
+    window.scrollBy({ top: spot.top + spot.height / 2 - to });
+  };
+  // `jump`: bring the page to the note's words as well (going from one note to the next, or to one out of sight).
+  function show(index: number, end = false, jump = false) {
     const note = notes[index];
     if (!note) return;
     lit(false);
@@ -1335,6 +1348,7 @@ if (noteBox) {
     if (!noteBox!.open) noteBox!.showModal();
     // Its answer is on screen now, so its toast has done its work.
     toasts();
+    if (jump) bringUp(note);
   }
   // The dialog with nothing in it but the phrase and a place to write.
   const begin = (where: string, quote: string) => {
@@ -1383,7 +1397,7 @@ if (noteBox) {
   });
   document.addEventListener("click", (e) => {
     if (!(e.target instanceof Element)) return;
-    if (e.target.closest("[data-notes-first]")) return show(0);
+    if (e.target.closest("[data-notes-first]")) return show(0, false, true);
     const mark = e.target.closest<HTMLElement>(".rp-mark-n, .rp-mark");
     if (!mark?.dataset.note || noteBox.contains(mark)) return;
     // A noted phrase that is also a link still goes where it says; the number beside it opens the note.
@@ -1395,7 +1409,7 @@ if (noteBox) {
   noteBox.addEventListener("click", (e) => {
     if (e.target === noteBox) return noteBox.close();
     const step = e.target instanceof Element ? e.target.closest<HTMLElement>(".rp-note-step") : null;
-    if (step) show(at + Number(step.dataset.step));
+    if (step) show(at + Number(step.dataset.step), false, true);
   });
   noteBox.querySelector(".prompt-close")?.addEventListener("click", () => noteBox.close());
   noteBox.addEventListener("keydown", (e) => {
@@ -1403,8 +1417,8 @@ if (noteBox) {
       if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) form?.requestSubmit();
       return;
     }
-    if (e.key === "ArrowLeft") show(at - 1);
-    else if (e.key === "ArrowRight") show(at + 1);
+    if (e.key === "ArrowLeft") show(at - 1, false, true);
+    else if (e.key === "ArrowRight") show(at + 1, false, true);
   });
   noteBox.addEventListener("close", () => {
     lit(false);
@@ -1459,7 +1473,7 @@ if (noteBox) {
     });
   });
   const named = notes.findIndex((n) => `#${n.id}` === location.hash);
-  if (named >= 0) show(named, true);
+  if (named >= 0) show(named, true, true);
   toasts();
   if (owed() && !asking) asking = window.setTimeout(() => void sync(), 2500);
 
