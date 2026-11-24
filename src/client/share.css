@@ -1,7 +1,7 @@
 /* A shared insight's page (SharePage.tsx): who shared it, the video large,
    the insight, the sharer's note in the hand font, and Pass it on. */
 .sh { display: flex; flex-direction: column; gap: 28px; max-width: 960px; margin: 0 auto; padding: 36px 24px 80px; }
-.sh-who { margin: 0; font-size: 17px; line-height: 1.4; color: #3a3833; }
+.sh-who { margin: 0; max-width: 46em; font-size: 22px; line-height: 1.4; color: #3a3833; text-wrap: pretty; }
 .sh-who strong { color: var(--ink); }
 .sh-rename, .sh-link { min-height: 32px; padding: 0 8px; border: 0; background: none; font: inherit; font-size: 14px; color: #6d685e; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .sh-link { font-size: 13px; font-weight: 700; color: var(--ink); }
@@ -75,7 +75,7 @@
 
 @media (max-width: 640px) {
   .sh { gap: 20px; padding: 20px 16px 48px; }
-  .sh-who { font-size: 15px; }
+  .sh-who { font-size: 18px; }
   .sh-watchbox { margin: 0 -16px; gap: 10px; }
   .sh-big { border-radius: 0; box-shadow: none; }
   .sh-under { padding: 0 16px; }

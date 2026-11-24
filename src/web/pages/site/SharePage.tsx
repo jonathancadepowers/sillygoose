@@ -105,9 +105,6 @@ export const SharePage: FC<{ share: Share; viewer: Viewer | null; origin: string
           <div class="sh-own-in">
             <p>{owner ? "This is your share. Only you see these controls." : `Shared by ${share.sharer}. As an administrator you can delete it.`}</p>
             <div class="sh-own-acts">
-              <button type="button" class="sh-btn sh-btn-line sh-copy" data-url={url}>
-                Copy link
-              </button>
               <button type="button" class="sh-btn sh-btn-ink sh-del-open">
                 Delete share
               </button>
@@ -133,7 +130,7 @@ export const SharePage: FC<{ share: Share; viewer: Viewer | null; origin: string
       )}
       <article class="sh" data-share={share.publicId}>
         <p class="sh-who">
-          <strong>{share.sharer}</strong> found this worth passing on.
+          <strong>{share.sharer}</strong> found a portion of this video especially insightful and wants to share it with you. {playable(share) ? "Clicking play jumps to the exact location." : "The link opens YouTube at the exact location."}
           {owner && (
             <>
               {" "}
