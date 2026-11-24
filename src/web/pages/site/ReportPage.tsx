@@ -1,6 +1,5 @@
 import { Goose } from "./Goose.js";
 import { Subscribe } from "./Subscribe.js";
-import { CHANNELS } from "../../../ingest/channels.js";
 import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
 import type { Viewer } from "../../auth/session.js";
@@ -125,7 +124,8 @@ const Para: FC<{ text: string; where: string; ctx: Ctx; cls?: string }> = ({ tex
 
 // A followed channel's page on YouTube, by its name as the edition gives it (null if it is not
 // one of ours). Addressed by the channel's id, which does not change when it renames itself.
-const channelIds = new Map(CHANNELS.map((c) => [c.name, c.id]));
+// The ids are every channel ever followed (src/ingest/followed.ts), given by the route.
+let channelIds = new Map<string, string>();
 const channelUrl = (name: string): string | null => {
   const id = channelIds.get(name);
   return id ? `https://www.youtube.com/channel/${id}` : null;
@@ -143,7 +143,8 @@ const AI_NAME = "AI";
 
 const issueNo = (n: number): string => String(n).padStart(2, "0");
 
-export const ReportPage: FC<{ edition: Edition; review?: Review | null; viewer?: Viewer | null }> = ({ edition: e, review, viewer }) => {
+export const ReportPage: FC<{ edition: Edition; review?: Review | null; channels: Map<string, string>; viewer?: Viewer | null }> = ({ edition: e, review, channels, viewer }) => {
+  channelIds = channels;
   const titleOf = new Map(e.corpus.map((v) => [v.publicId, v]));
   const most = Math.max(1, ...e.threads.map((t) => t.channels));
   const followed = e.channels.length;

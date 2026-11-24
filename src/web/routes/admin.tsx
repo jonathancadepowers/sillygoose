@@ -6,12 +6,14 @@ import { NotFoundPage } from "../pages/site/AnalysisPage.js";
 import { viewerFrom } from "./auth.js";
 import { loadLibrary, rerunAnalysis } from "./analyses.js";
 import { addNickname, listThings, removeNickname, renameThing } from "../names.js";
+import { findChannel, followChannel, isGroup, loadChannels, unfollowChannel, videoCounts } from "../../ingest/followed.js";
 
 // The site's settings, for administrators only. To anyone else, signed in or
 // not, these addresses do not exist.
 //
 //   GET  /admin                    the first section
 //   GET  /admin/<section>          one section of settings
+//   POST /admin/channels/...       the YouTube channels followed for Field Notes
 //   POST /admin/hidden/...         changes to the default hide list
 //   POST /admin/rerun/run          a fresh analysis of a video already here
 //   POST /admin/names/...          what a tool or term is called, and its nicknames
@@ -42,7 +44,7 @@ adminRoutes.get("/admin/:section", async (c) => {
   if (!viewer || !section) return missing(c);
   c.header("Cache-Control", "private, no-store");
   const q = (c.req.query("q") ?? "").trim();
-  return c.html(<AdminPage viewer={viewer} section={section.id} note={c.req.query("note") ?? null} hidden={{ defaults: await loadDefaults(), q, found: q ? await findThings(q) : [] }} videos={section.id === "rerun" ? await loadLibrary() : []} names={section.id === "names" ? { q, things: await listThings(q) } : null} />);
+  return c.html(<AdminPage viewer={viewer} section={section.id} note={c.req.query("note") ?? null} hidden={{ defaults: await loadDefaults(), q, found: q ? await findThings(q) : [] }} videos={section.id === "rerun" ? await loadLibrary() : []} names={section.id === "names" ? { q, things: await listThings(q) } : null} channels={section.id === "channels" ? { channels: await loadChannels(), videos: await videoCounts() } : null} />);
 });
 
 adminRoutes.post("/admin/hidden/:action", async (c) => {
@@ -56,6 +58,39 @@ adminRoutes.post("/admin/hidden/:action", async (c) => {
       return back(c, (await addDefault(id)) ? "Hidden for everyone." : "That could not be added.");
     case "remove":
       return back(c, (await removeDefault(id)) ? "No longer hidden for everyone. Accounts that already had it hidden keep it hidden until they show it again." : "No such entry.");
+    default:
+      return missing(c);
+  }
+});
+
+// The channels followed: one found on YouTube from what was typed and put on the list, one
+// taken off, one put back.
+adminRoutes.post("/admin/channels/:action", async (c) => {
+  const viewer = await admin(c);
+  if (!viewer) return missing(c);
+  if (!fromHere(c)) return c.text("That request did not come from this site.", 403);
+  const form = await c.req.parseBody();
+  const to = (note: string) => backTo(c, "channels", note);
+  switch (c.req.param("action")) {
+    case "add": {
+      const group = String(form.group ?? "");
+      if (!isGroup(group)) return to("Choose a group.");
+      const found = await findChannel(String(form.channel ?? ""));
+      if ("error" in found) return to(found.error);
+      const done = await followChannel(found, group);
+      return to(done === "already" ? `${found.name} is already followed.` : done === "back" ? `Following ${found.name} again.` : `Following ${found.name} from today.`);
+    }
+    case "remove": {
+      const id = String(form.id ?? "");
+      const name = (await loadChannels()).find((x) => x.id === id)?.name ?? "That channel";
+      return to((await unfollowChannel(id)) ? `${name} is no longer followed. Its videos already analysed stay on the site.` : "No such channel.");
+    }
+    case "back": {
+      const known = (await loadChannels()).find((x) => x.id === String(form.id ?? ""));
+      if (!known) return to("No such channel.");
+      await followChannel(known, isGroup(known.group) ? known.group : "builders");
+      return to(`Following ${known.name} again.`);
+    }
     default:
       return missing(c);
   }

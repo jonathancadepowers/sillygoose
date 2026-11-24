@@ -26,7 +26,7 @@ const schema = z.object({
   TRANSCRIPT_PROVIDER: z.enum(["supadata"]).default("supadata"),
   SUPADATA_API_KEY: z.string().default(""),
 
-  // The followed channels (src/ingest/channels.ts) are looked at this often,
+  // The followed channels (the list at /admin) are looked at this often,
   // in hours, for new videos to analyse, by the worker itself. 0: never. Unset:
   // every 3 hours in production, never elsewhere.
   INGEST_EVERY_HOURS: z.coerce.number().nonnegative().optional(),

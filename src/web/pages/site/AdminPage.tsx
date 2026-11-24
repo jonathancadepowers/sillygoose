@@ -5,6 +5,7 @@ import type { Viewer } from "../../auth/session.js";
 import type { Defaults, FoundThing } from "../../admin.js";
 import type { LibraryRow } from "../../routes/analyses.js";
 import type { Thing } from "../../names.js";
+import { GROUPS, type Followed } from "../../../ingest/followed.js";
 
 // The site's settings (/admin), for administrators. It is laid out like any
 // settings page: the sections listed down the left, in groups, and the one
@@ -17,6 +18,7 @@ import type { Thing } from "../../names.js";
 // back with a line saying what was done (src/web/routes/admin.tsx).
 
 export const ADMIN_SECTIONS = [
+  { id: "channels", group: "Field Notes", title: "YouTube channels" },
   { id: "hidden", group: "Accounts", title: "Hidden for everyone" },
   { id: "rerun", group: "Analyses", title: "Rerun an analysis" },
   { id: "names", group: "Analyses", title: "Names and nicknames" },
@@ -32,8 +34,9 @@ const KIND: Record<EntityKind, { word: string; color: string }> = {
 
 type HiddenData = { defaults: Defaults; q: string; found: FoundThing[] };
 type NamesData = { q: string; things: Thing[] };
+type ChannelsData = { channels: Followed[]; videos: Map<string, number> };
 
-export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: string | null; hidden: HiddenData; videos: LibraryRow[]; names: NamesData | null }> = ({ viewer, section, note, hidden, videos, names }) => {
+export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: string | null; hidden: HiddenData; videos: LibraryRow[]; names: NamesData | null; channels?: ChannelsData | null }> = ({ viewer, section, note, hidden, videos, names, channels }) => {
   const open = ADMIN_SECTIONS.find((s) => s.id === section)!;
   const groups = [...new Set(ADMIN_SECTIONS.map((s) => s.group))];
   return (
@@ -65,6 +68,7 @@ export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: stri
                 {note}
               </p>
             )}
+            {section === "channels" && channels && <ChannelsSection {...channels} />}
             {section === "hidden" && <HiddenSection {...hidden} />}
             {section === "rerun" && <RerunSection videos={videos} />}
             {section === "names" && names && <NamesSection {...names} />}
@@ -160,6 +164,104 @@ const HiddenSection: FC<HiddenData> = ({ defaults, q, found }) => {
           </div>
         )}
       </Setting>
+    </>
+  );
+};
+
+// The YouTube channels the site follows: every new video on them is analysed by itself (every few
+// hours), and the next issue of Field Notes is written from them. A channel added here counts from
+// today; one taken off stays in the database, so the videos it gave keep their channel.
+const groupName = (g: string): string => GROUPS.find((x) => x.key === g)?.label ?? g;
+const shortDay = (d: Date): string => d.toLocaleDateString("en-US", { month: "numeric", day: "numeric", year: "2-digit", timeZone: "UTC" });
+const ChannelsSection: FC<ChannelsData> = ({ channels, videos }) => {
+  const on = channels.filter((c) => c.active);
+  const off = channels.filter((c) => !c.active);
+  return (
+    <>
+      <Setting title="Follow a channel">
+        <p class="adm-what">Its new videos are analysed from today, and the next issue of Field Notes draws on them.</p>
+        <form method="post" action="/admin/channels/add" class="adm-find adm-follow">
+          <input type="text" name="channel" placeholder="YouTube address, @handle, or channel id" aria-label="The channel" autocomplete="off" spellcheck={false} required />
+          <select name="group" aria-label="Group">
+            {GROUPS.map((g) => (
+              <option value={g.key}>{g.label}</option>
+            ))}
+          </select>
+          <button type="submit" class="adm-btn">
+            Follow
+          </button>
+        </form>
+      </Setting>
+
+      <Setting title={`Followed (${on.length})`}>
+        {on.length === 0 ? (
+          <p class="adm-empty">No channels are followed.</p>
+        ) : (
+          <div class="nb-panel adm-panel">
+            <table class="note-table adm-table adm-channels">
+              <thead>
+                <tr>
+                  <th scope="col">Channel</th>
+                  <th scope="col" class="adm-col-group">Group</th>
+                  <th scope="col" class="adm-col-since">Since</th>
+                  <th scope="col" class="adm-col-n">Videos</th>
+                  <th scope="col" class="adm-col-acts">
+                    <span class="sr-only">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {on.map((c) => (
+                  <tr>
+                    <td class="note-name">
+                      <a href={`https://www.youtube.com/channel/${c.id}`} target="_blank" rel="noopener noreferrer">
+                        {c.name}
+                      </a>
+                      {c.handle && <span class="note-aka">@{c.handle}</span>}
+                      {c.lastError && (
+                        <span class="adm-warn" title={c.lastError}>
+                          Last look failed
+                        </span>
+                      )}
+                    </td>
+                    <td class="adm-col-group">{groupName(c.group)}</td>
+                    <td class="adm-col-since">{shortDay(c.from)}</td>
+                    <td class="adm-col-n">{videos.get(c.id) ?? 0}</td>
+                    <td class="adm-col-acts">
+                      <Do section="channels" action="remove" id={c.id} label="Remove" quiet confirm={`Stop following ${c.name}? Its videos already analysed stay on the site.`} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Setting>
+
+      {off.length > 0 && (
+        <Setting title={`Taken off (${off.length})`}>
+          <div class="nb-panel adm-panel">
+            <table class="note-table adm-table adm-channels">
+              <tbody>
+                {off.map((c) => (
+                  <tr>
+                    <td class="note-name">
+                      <a href={`https://www.youtube.com/channel/${c.id}`} target="_blank" rel="noopener noreferrer">
+                        {c.name}
+                      </a>
+                      {c.handle && <span class="note-aka">@{c.handle}</span>}
+                    </td>
+                    <td class="adm-col-group">{groupName(c.group)}</td>
+                    <td class="adm-col-acts">
+                      <Do section="channels" action="back" id={c.id} label="Follow again" />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Setting>
+      )}
     </>
   );
 };

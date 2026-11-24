@@ -3,6 +3,7 @@ import { config, isProduction } from "../../config.js";
 import { editionBySlug, editions } from "../editions.js";
 import { addNote, addTurn, notesOf, removeNote, waiting } from "../editionNotes.js";
 import { readAnswers, reviewOf, saveReview } from "../editionReview.js";
+import { channelIdsByName } from "../../ingest/followed.js";
 import { ReportPage } from "../pages/site/ReportPage.js";
 import { viewerFrom } from "./auth.js";
 
@@ -33,7 +34,7 @@ reportRoutes.get("/report/:slug", async (c) => {
   if (!edition) return c.notFound();
   // The notes can change from one minute to the next, so the page is not kept by anything in between.
   c.header("Cache-Control", "private, no-store");
-  return c.html(<ReportPage edition={{ ...edition, notes: await notesOf(edition) }} review={await reviewOf(edition.slug)} viewer={await viewerFrom(c)} />);
+  return c.html(<ReportPage edition={{ ...edition, notes: await notesOf(edition) }} review={await reviewOf(edition.slug)} channels={await channelIdsByName()} viewer={await viewerFrom(c)} />);
 });
 
 reportRoutes.get("/report/:slug/notes.json", async (c) => {

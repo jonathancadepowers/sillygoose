@@ -15,8 +15,7 @@ import { db, pool } from "../db/client.js";
 import { config } from "../config.js";
 import { getQueue } from "../db/queue.js";
 import { analyses, sources } from "../db/schema.js";
-import { CHANNELS } from "../ingest/channels.js";
-import { syncChannels } from "../ingest/run.js";
+import { loadFollowed } from "../ingest/followed.js";
 import { findOrCreateAnalysis } from "../web/routes/analyses.js";
 
 const args = process.argv.slice(2);
@@ -30,10 +29,9 @@ if (!file) {
 }
 const List = z.object({ videos: z.array(z.object({ id: z.string().regex(/^[A-Za-z0-9_-]{11}$/), channelId: z.string(), published: z.string(), title: z.string(), skip: z.string().optional() })) });
 const list = List.parse(JSON.parse(readFileSync(file, "utf8")));
-const followed = new Set(CHANNELS.map((c) => c.id));
+const followed = new Set((await loadFollowed()).map((c) => c.id));
 
 const n = { here: 0, filled: 0, running: 0, queued: 0, again: 0, held: 0, skipped: 0 };
-if (!dry) await syncChannels();
 for (const v of list.videos) {
   if (v.skip || !followed.has(v.channelId)) {
     n.skipped++;

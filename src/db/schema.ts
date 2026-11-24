@@ -43,9 +43,8 @@ export type TranscriptSegment = { start: number; duration: number; text: string 
 // One cached transcript per source. Kept out of the public UI; used only as
 // pipeline input.
 // The channels the site follows: their new videos are analysed without anyone
-// pasting a link, and they are what a report is drawn from. The list is kept
-// in code (src/ingest/channels.ts) and mirrored here by the ingest, so that
-// queries can join on it. A video belongs to the followed set when its
+// pasting a link, and they are what a report is drawn from. Kept at /admin
+// (src/ingest/followed.ts); one taken off the list stays here, not `active`. A video belongs to the followed set when its
 // channel is here and it was published on or after followedFrom: that is
 // worked out, never stored, so it stays right whoever sent the video in first.
 export const channels = pgTable("channels", {

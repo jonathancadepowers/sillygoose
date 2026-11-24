@@ -1,7 +1,8 @@
-// The channels Silly Goose follows: the newest videos of each are analysed
-// without anyone pasting a link (see src/worker/ingest.ts). The id is the
-// channel's own on YouTube (it does not change when a channel renames
-// itself); the handle is only for a person reading this list.
+// The channels the first issue of the report (2026-11-20) was built from. The list the site
+// follows now is kept at /admin, in the `channels` table (src/ingest/followed.ts); this one only
+// seeded it (src/worker/channels-seed.ts), and issue 1's build script checks its names against it.
+// The id is the channel's own on YouTube (it does not change when a channel renames itself); the
+// handle is only for a person reading this list.
 
 // `since`: the day it was first followed, when that is not the day the list began (FOLLOWED_FROM).
 // A channel's videos from before that day are never taken, and are no part of a report.

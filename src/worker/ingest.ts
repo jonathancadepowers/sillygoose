@@ -1,4 +1,4 @@
-// Looks at the channels Silly Goose follows (src/ingest/channels.ts) and
+// Looks at the channels Silly Goose follows (the list at /admin: src/ingest/followed.ts) and
 // queues every video published since each was first followed that the site
 // does not have. A video already here is left alone, so this is safe to run
 // as often as wanted. (The worker does the same by itself every
@@ -10,7 +10,7 @@
 // The worker does the analysing; this only queues it.
 import { pool } from "../db/client.js";
 import { getQueue } from "../db/queue.js";
-import { CHANNELS } from "../ingest/channels.js";
+import { loadFollowed } from "../ingest/followed.js";
 import { ingestNewest } from "../ingest/run.js";
 
 const args = process.argv.slice(2);
@@ -18,7 +18,8 @@ const dry = args.includes("--dry");
 const mostAt = args.indexOf("--most");
 const most = mostAt >= 0 ? Math.max(0, Math.min(200, Number(args[mostAt + 1]) || 0)) : undefined;
 const names = args.filter((a, i) => !a.startsWith("--") && !(mostAt >= 0 && i === mostAt + 1)).map((n) => n.toLowerCase());
-const channels = names.length ? CHANNELS.filter((c) => names.some((n) => c.name.toLowerCase().includes(n))) : CHANNELS;
+const followed = await loadFollowed();
+const channels = names.length ? followed.filter((c) => names.some((n) => c.name.toLowerCase().includes(n))) : followed;
 
 const r = await ingestNewest({ dry, channels, most });
 console.log(`[ingest] done: ${r.channels} channels, ${r.queued} queued, ${r.retried} tried again, ${r.here} already here, ${r.shorts} Shorts passed over, ${r.held} held for the next look, ${r.failed} channels failed${dry ? " (dry run: nothing queued)" : ""}`);

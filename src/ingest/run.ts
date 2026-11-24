@@ -1,8 +1,8 @@
-import { and, count, desc, eq, notInArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { config } from "../config.js";
 import { analyses, channels, sources } from "../db/schema.js";
-import { CHANNELS, followedFrom, type Channel } from "./channels.js";
+import { loadFollowed, type Followed } from "./followed.js";
 import { feedVideos, isShort } from "./youtube.js";
 import { findOrCreateAnalysis } from "../web/routes/analyses.js";
 
@@ -17,33 +17,16 @@ const RETRY_FOR_MS = 48 * 3600 * 1000; // after publishing
 const RETRY_GAP_MS = 2 * 3600 * 1000; // between tries
 const MOST_TRIES = 6;
 
-// The list in code is the list; the table mirrors it, for queries to join on.
-export async function syncChannels(): Promise<void> {
-  for (const c of CHANNELS) {
-    const row = { youtubeId: c.id, name: c.name, handle: c.handle, beat: c.group, followedFrom: followedFrom(c), active: true };
-    await db.insert(channels).values(row).onConflictDoUpdate({ target: channels.youtubeId, set: { name: row.name, handle: row.handle, beat: row.beat, followedFrom: row.followedFrom, active: true } });
-  }
-  await db
-    .update(channels)
-    .set({ active: false })
-    .where(
-      notInArray(
-        channels.youtubeId,
-        CHANNELS.map((c) => c.id),
-      ),
-    );
-}
-
 // `most`: how many new videos one look may queue in all (a brake: a mistake
 // in a date, or a feed gone wrong, must not start a hundred analyses).
-export async function ingestNewest(opts: { dry?: boolean; channels?: Channel[]; quiet?: boolean; most?: number } = {}): Promise<IngestResult> {
-  const list = opts.channels ?? CHANNELS;
+// The channels looked at are the ones on the list at /admin (src/ingest/followed.ts), unless some are named.
+export async function ingestNewest(opts: { dry?: boolean; channels?: Followed[]; quiet?: boolean; most?: number } = {}): Promise<IngestResult> {
+  const list = opts.channels ?? (await loadFollowed());
   const result: IngestResult = { channels: list.length, queued: 0, retried: 0, here: 0, shorts: 0, held: 0, failed: 0 };
   let room = opts.most ?? 30;
-  if (!opts.dry) await syncChannels();
   for (const channel of list) {
     try {
-      const { videos } = await feedVideos(channel.id, followedFrom(channel));
+      const { videos } = await feedVideos(channel.id, channel.from);
       // The oldest first, so that when there is not room for all, it is the newest that wait.
       for (const video of [...videos].reverse()) {
         const when = video.published.toISOString().slice(0, 10);
