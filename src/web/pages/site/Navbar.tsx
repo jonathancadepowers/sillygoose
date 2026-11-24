@@ -38,6 +38,24 @@ const MENU: { key: SitePage; href: string; label: string; mine?: boolean; admin?
   { key: "privacy", href: "/privacy", label: "Privacy Policy" },
 ];
 
+// The marks on the "Continue with" buttons, in the account menu and the sign-up box.
+const GoogleMark: FC = () => (
+  <svg viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+              </svg>
+);
+const AppleMark: FC = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="#000"
+                    d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"
+                  />
+                </svg>
+);
+
 export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ current, viewer }) => (
   <>
     <header class="nav">
@@ -107,22 +125,12 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
           <div class="nav-panel">
             <p class="acct-label">Sign up or log in</p>
             <a class="acct-with" href="/auth/google" rel="nofollow">
-              <svg viewBox="0 0 48 48" aria-hidden="true">
-                <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-                <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-                <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-                <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-              </svg>
+              <GoogleMark />
               Continue with Google
             </a>
             {config.APPLE_CLIENT_ID && (
               <a class="acct-with" href="/auth/apple" rel="nofollow">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    fill="#000"
-                    d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"
-                  />
-                </svg>
+                <AppleMark />
                 Continue with Apple
               </a>
             )}
@@ -191,6 +199,53 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
         </p>
       </div>
     </dialog>
+    {/* For someone not signed in who presses Pin or Hide: what an account is
+        for, and the free ways to make one. Email opens the account menu's own
+        email form, so there is only one of those. */}
+    {!viewer && (
+      <dialog class="prompt about join" aria-labelledby="join-title">
+        <div class="prompt-head">
+          <div>
+            <h2 class="prompt-title" id="join-title">
+              Make Silly Goose yours
+            </h2>
+            <p class="about-stage chip chip-yellow">Free</p>
+          </div>
+          <button type="button" class="pip-min prompt-close" aria-label="Close" title="Close">
+            <svg viewBox="0 0 10 10" aria-hidden="true">
+              <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+        <div class="about-body">
+          <p>Sign up to pin the insights worth coming back to, and to hide the tools, terms and tips you don’t care about, from every video on the site.</p>
+          <div class="join-with">
+            <a class="acct-with" href="/auth/google" rel="nofollow">
+              <GoogleMark />
+              Continue with Google
+            </a>
+            {config.APPLE_CLIENT_ID && (
+              <a class="acct-with" href="/auth/apple" rel="nofollow">
+                <AppleMark />
+                Continue with Apple
+              </a>
+            )}
+            {(config.NODE_ENV !== "production" || config.RESEND_API_KEY) && (
+              <button type="button" class="acct-with join-email">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <g fill="none" stroke="#1f1f1f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2.5" y="5" width="19" height="14" rx="2" />
+                    <path d="M3.5 7l8.5 6.5L20.5 7" />
+                  </g>
+                </svg>
+                Continue with email
+              </button>
+            )}
+          </div>
+          <p class="acct-note">No password needed. Already have an account? These sign you in.</p>
+        </div>
+      </dialog>
+    )}
     {/* The signed-in person's own settings: the same kind of panel. Each
         setting is a title and its choices; they are kept in this browser
         (site.ts), since what suits a phone need not suit a laptop. */}

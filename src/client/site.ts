@@ -1059,6 +1059,41 @@ function popMenu<T extends string>(button: HTMLElement, choices: [T, string][], 
 }
 const askHideScope = (button: HTMLElement, choose: (scope: HideScope) => void): void => popMenu(button, HIDE_SCOPES, choose);
 
+// Not signed in: Pin and Hide are there all the same, and a press offers an
+// account instead. "Continue with email" goes to the account menu's own form.
+const joinBox = document.querySelector<HTMLDialogElement>("dialog.join");
+if (!signedIn && joinBox) {
+  document.addEventListener("click", (e) => {
+    const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>(".mark[data-mark]") : null;
+    if (!button) return;
+    e.preventDefault();
+    joinBox.showModal();
+  });
+  joinBox.querySelector(".prompt-close")?.addEventListener("click", () => joinBox.close());
+  joinBox.addEventListener("click", (e) => {
+    if (e.target === joinBox) joinBox.close();
+  });
+  // The account menu's email form moves into the box (it keeps its own
+  // sending, in site.ts), so the page stays where it is.
+  // When the box shuts, the form goes back to the menu and the button returns.
+  const joinEmail = joinBox.querySelector<HTMLButtonElement>(".join-email");
+  const acctForm = document.querySelector<HTMLFormElement>(".acct-email");
+  const acctOpen = document.querySelector<HTMLButtonElement>(".acct-email-open");
+  if (joinEmail && acctForm && acctOpen) {
+    joinEmail.addEventListener("click", () => {
+      joinEmail.replaceWith(acctForm);
+      acctForm.hidden = false;
+      acctOpen.hidden = true;
+      acctForm.querySelector<HTMLInputElement>(".acct-input")?.focus();
+    });
+    joinBox.addEventListener("close", () => {
+      if (!joinBox.contains(acctForm)) return;
+      acctForm.replaceWith(joinEmail);
+      acctOpen.after(acctForm);
+    });
+  }
+}
+
 if (signedIn) {
   document.addEventListener("click", (e) => {
     const button = e.target instanceof Element ? e.target.closest<HTMLButtonElement>(".mark[data-mark][data-item]") : null;

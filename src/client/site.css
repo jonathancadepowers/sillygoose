@@ -419,6 +419,14 @@ td.tr-c-ch { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-it
 /* About the site (the navbar's question mark): the same panel, narrower,
    holding a few lines of text. */
 .about { width: min(480px, calc(100vw - 32px)); }
+/* The sign-up box: the account menu's "Continue with" buttons, on paper. */
+.join-with { display: grid; gap: 8px; margin-top: 18px; }
+.join .acct-with { width: 100%; height: 44px; margin: 0; border: 1px solid #cfc9bc; font-family: inherit; cursor: pointer; }
+.join .acct-with:hover { background: #f7f4ee; }
+.join .acct-note { margin-top: 12px; color: #6d685e; }
+.join .acct-input { height: 44px; border: 1px solid #cfc9bc; }
+.join .acct-send { height: 44px; }
+.join .acct-msg[data-kind="ok"] { color: var(--ink); }
 .about-stage { display: inline-block; margin: 8px 0 0; }
 .about-body { padding: 4px 24px 22px; font-size: 15px; line-height: 1.55; }
 .about-body p { margin: 0; }

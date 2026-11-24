@@ -264,11 +264,9 @@ export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Sai
                       <th scope="col" class="tr-c-v">
                         Videos
                       </th>
-                      {viewer && (
-                        <th scope="col" class="tr-c-hide">
-                          <span class="sr-only">Hide</span>
-                        </th>
-                      )}
+                      <th scope="col" class="tr-c-hide">
+                        <span class="sr-only">Hide</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -286,11 +284,9 @@ export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Sai
                             <span class="tr-n">{t.channels}</span>
                           </td>
                           <td class="tr-c-v">{t.videos}</td>
-                          {viewer && (
-                            <td class="tr-c-hide">
-                              <HideMark id={t.item} name={t.name} hidden={false} tips noun={ONE[k.key].toLowerCase()} />
-                            </td>
-                          )}
+                          <td class="tr-c-hide">
+                            <HideMark id={t.item} name={t.name} hidden={false} tips noun={ONE[k.key].toLowerCase()} />
+                          </td>
                         </tr>
                       ))}
                   </tbody>

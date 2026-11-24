@@ -355,8 +355,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                         <span class="side-text">Search Google</span>
                       </a>
                     )}
-                    {(t.context || marks) && (
-                      <div class="item-acts">
+                    <div class="item-acts">
                         {/* Where in the video this came up; pressing the three dots opens the note. */}
                         {t.context && (
                           <span class="tip tip-press">
@@ -372,9 +371,9 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                             </span>
                           </span>
                         )}
-                        {marks && <MarkButtons id={t.id} name={t.name} pinned={marks.pin.has(t.id)} hidden={t.hidden} tips noun={def.section === "argument" ? "tip" : def.one} />}
+                        {/* Signed out, they are drawn the same, and a press offers an account (site.ts). */}
+                        <MarkButtons id={t.id} name={t.name} pinned={marks?.pin.has(t.id) ?? false} hidden={t.hidden ?? false} tips noun={def.section === "argument" ? "tip" : def.one} />
                       </div>
-                    )}
                   </div>
                 </li>
               );
