@@ -1449,11 +1449,12 @@ th[aria-sort="ascending"] .nb-sort::after { transform: rotate(180deg); }
 .note-name a { color: inherit; text-decoration: none; }
 .note-name a:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .note-table td .chip { display: inline-block; padding: 4px 8px 3px; line-height: 1.2; }
-.note-col-kind { width: 92px; }
+/* Wide enough for the longest kind there is ("Tip & take") inside its chip, with the cell's padding. */
+.note-col-kind { width: 136px; }
 .note-col-b { width: 30%; }
 .note-videos .note-col-b { width: 24%; }
 .note-col-c { width: 100px; }
-.note-col-d { width: 128px; }
+.note-col-d { width: 104px; }
 .note-col-marks { width: 76px; }
 .note-table td.note-col-marks { padding-left: 0; overflow: visible; }
 /* In the table a row shows only the marks that are set. The ones that are
@@ -1479,9 +1480,9 @@ th[aria-sort="ascending"] .nb-sort::after { transform: rotate(180deg); }
 @media (max-width: 640px) {
   .note-table th, .note-table td { padding-left: 12px; padding-right: 12px; }
   .note-col-b, .note-col-c { display: none; }
-  .note-col-kind { width: 76px; }
+  .note-col-kind { width: 116px; }
   .note-table td.note-col-kind { padding-right: 0; text-overflow: clip; }
-  .note-videos .note-col-d { width: 116px; }
+  .note-videos .note-col-d { width: 96px; }
 }
 
 /* An insight's panel: the About panel's shape. Its kind as a chip over its

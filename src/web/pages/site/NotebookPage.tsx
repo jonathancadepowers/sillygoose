@@ -28,7 +28,8 @@ const KIND: Record<ItemSection, { word: string; color: string }> = {
   argument: { word: "Tip & Take", color: "green" },
 };
 
-const formatDay = (d: Date): string => d.toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+// A day, as shortly as it can be said: 11/23/26.
+const formatDay = (d: Date): string => d.toLocaleDateString("en-US", { month: "numeric", day: "numeric", year: "2-digit", timeZone: "UTC" });
 function formatLength(totalSeconds: number): string {
   const s = Math.max(0, Math.floor(totalSeconds));
   const h = Math.floor(s / 3600);
@@ -74,7 +75,6 @@ export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null
                 <tr>
                   <SortHead by="name" label="Insight" />
                   <SortHead by="kind" label="Kind" cls="note-col-kind" />
-                  <SortHead by="video" label="Video" cls="note-col-b" />
                   <SortHead by="at" label="Saved" cls="note-col-d" sorted="descending" />
                   <th scope="col" class="note-col-unmark">
                     <span class="sr-only">Unpin</span>
@@ -172,7 +172,6 @@ const InsightRow: FC<{ item: NoteItem }> = ({ item: t }) => {
       <td class="note-col-kind">
         <span class={`chip chip-${kind.color}`}>{kind.word}</span>
       </td>
-      <td class="note-col-b">{video}</td>
       <td class="note-col-d">{formatDay(t.at)}</td>
       {/* The way to take a pin off, shown while it has one. */}
       <td class="note-col-unmark">
