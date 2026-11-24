@@ -52,8 +52,8 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; report: { 
             <p class="hb-label">Field Notes</p>
             <h2 class="hb-head" id="hb-notes">A report on AI, every two weeks.</h2>
             <p class="hb-text">
-              Every other Friday we publish a report on what the AI world was focused on over the past two weeks. We build it from every video our {channels > 0 ? `${channels} ` : ""}AI channels posted in that time
-              {report ? ` (${report.videos} videos in the latest report)` : ""}, analyzing each one and pulling out the tools, techniques and ideas that came up most. Every point links to the moment in the video where it was said.
+              Every other Friday we publish a report on what the AI world was focused on over the past two weeks. It’s built from every video posted in that time by the {channels > 0 ? `${channels} ` : ""}YouTube channels we follow, run by people who make videos about AI
+              {report ? ` (${report.videos} videos in the latest report)` : ""}. We analyze what those creators said and pull out the tools, techniques and ideas that came up most. Every point credits the creator and links to the moment in their video where they said it.
             </p>
             <a class="hb-go" href="/report">Read the latest report →</a>
           </div>
@@ -64,7 +64,7 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; report: { 
             <p class="hb-label">The Library</p>
             <h2 class="hb-head" id="hb-library">Every video we’ve analyzed.</h2>
             <p class="hb-text">
-              A list of the AI videos we’ve analyzed{library > 0 ? `, ${library.toLocaleString("en-US")} so far` : ""}, newest first. Each one has its own page listing the tools, terms and tips from the video, every one linked to the exact moment it comes up, so you can jump straight to it.
+              A list of YouTube videos about AI, made by other creators, that we’ve analyzed{library > 0 ? `, ${library.toLocaleString("en-US")} so far` : ""}, newest first. Each one has its own page listing the tools, terms and tips the creator talked about, every one linked to the exact moment they said it, so you can jump straight to that part of their video.
             </p>
             <a class="hb-go" href="/library">Browse the Library →</a>
           </div>
@@ -73,8 +73,8 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; report: { 
         <section class="hb hb-own" aria-labelledby="hb-own">
           <div class="hb-body">
             <p class="hb-label">Your own video</p>
-            <h2 class="hb-head" id="hb-own">Try it on any video.</h2>
-            <p class="hb-text">Paste any YouTube link and get the same map of its tools, terms and tips, each a click from its moment.</p>
+            <h2 class="hb-head" id="hb-own">Analyze any YouTube video yourself.</h2>
+            <p class="hb-text">Paste a link to any YouTube video and Silly Goose builds the same kind of page for it: the tools, terms and tips the creator talked about, each linked to the moment they said it.</p>
 
             <form class="ask" method="post" action="/analyze">
               <label class="sr-only" for="ask-url">
