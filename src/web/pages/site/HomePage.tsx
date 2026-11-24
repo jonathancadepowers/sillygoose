@@ -67,12 +67,12 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: 
               {latest && (
                 <>
                   <svg class="hs-arrow hs-arrow-side" viewBox="0 0 44 30" aria-hidden="true" focusable="false">
-                    <path d="M42 6 C30 1, 13 4, 4 20" />
-                    <path d="M3 21 L4.5 12.5 M3 21 L11 18.5" />
+                    <path d="M42 15.5 C30 14.6, 16 15.4, 4 15" />
+                    <path d="M3.5 15 L10 10.5 M3.5 15 L10.5 19.5" />
                   </svg>
                   <svg class="hs-arrow hs-arrow-up" viewBox="0 0 34 30" aria-hidden="true" focusable="false">
-                    <path d="M32 26 C17 27, 7 19, 8 3" />
-                    <path d="M8 2 L3.5 8.5 M8 2 L13 8" />
+                    <path d="M15 28 C15.6 19, 14.6 11, 15 3" />
+                    <path d="M15 2.5 L10.5 8.5 M15 2.5 L19.5 8.5" />
                   </svg>
                 </>
               )}

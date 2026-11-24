@@ -258,8 +258,7 @@
 
 /* Under the hero's words: the newest video analyzed, as a card, and a sentence beside it. */
 .hero-status { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px 64px; }
-.hs-card { display: flex; align-items: center; gap: 14px; max-width: 560px; min-width: 0; padding: 10px 18px 10px 10px; border: 1px solid #e0dacf; border-radius: 10px; color: var(--ink); text-decoration: none; background: #f7f4ef; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
-.hs-card:hover { border-color: #cfc8bb; box-shadow: 0 6px 18px rgba(28, 28, 28, 0.08); }
+.hs-card { display: flex; align-items: center; gap: 14px; max-width: 560px; min-width: 0; color: var(--ink); text-decoration: none; }
 .hs-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 .hs-thumb { flex: none; width: 120px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #2b2a28; }
 .hs-words { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -276,7 +275,7 @@
 .hs-arrow path { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 /* Side by side, the arrow pointing back left at the card; where that does not fit, stacked, the arrow pointing up. */
 .hs-text { white-space: nowrap; }
-.hs-arrow-side { left: -54px; top: -6px; width: 44px; height: 30px; }
+.hs-arrow-side { left: -54px; top: -2px; width: 44px; height: 30px; }
 .hs-arrow-up { display: none; }
 @media (max-width: 900px) {
   .hero-status { flex-direction: column; align-items: flex-start; gap: 10px; }
@@ -287,7 +286,7 @@
 @media (max-width: 640px) {
   .hs-text { font-size: 21px; }
   .hs-thumb { width: 84px; }
-  .hs-card { gap: 12px; padding-right: 12px; }
+  .hs-card { gap: 12px; }
   .hs-when { gap: 6px; font-size: 10px; letter-spacing: 0.08em; white-space: nowrap; }
   .hs-from { font-size: 15px; }
 }
