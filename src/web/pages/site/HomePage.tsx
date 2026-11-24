@@ -24,9 +24,9 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number }> = ({ vie
       <header class="hero">
         <div class="hero-words">
           <h1 class="hero-head">
-            <span class="hero-line">Less watching.</span> <span class="hero-line hero-hl">More knowing.</span>
+            <span class="hero-line">Get more out of</span> <span class="hero-line hero-hl">every AI video.</span>
           </h1>
-          <p class="hero-sub">AI on YouTube is hours of talk for minutes of substance. Silly Goose watches it for you and keeps the minutes: the tools, the tips and the jargon in plain words, each tied to the moment it was said.</p>
+          <p class="hero-sub">Silly Goose pulls the tools, terms and tips out of AI videos on YouTube and links each one to the moment it’s said, so you can jump straight to the parts you care about, and share them.</p>
           {channels > 0 && (
             <p class="hero-meta">
               <i class="hero-dot" aria-hidden="true"></i>
@@ -51,7 +51,7 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number }> = ({ vie
           <div class="hb-body">
             <p class="hb-label">Field Notes</p>
             <h2 class="hb-head" id="hb-notes">The fortnight in AI, in one read.</h2>
-            <p class="hb-text">We watch the AI channels so you don’t have to, then write down what actually mattered. Every point links to the moment it was said.</p>
+            <p class="hb-text">Every other Friday, we gather what the AI channels covered into one read: the tools, techniques and tips worth knowing. Every point links to the moment it was said.</p>
             <a class="hb-go" href="/report">Read Field Notes →</a>
           </div>
         </section>
@@ -59,8 +59,8 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number }> = ({ vie
         <section class="hb hb-library" aria-labelledby="hb-library">
           <div class="hb-body">
             <p class="hb-label">The Library</p>
-            <h2 class="hb-head" id="hb-library">Every video, without the hour.</h2>
-            <p class="hb-text">Each video becomes a page you can skim in a few minutes: the tools, the jargon, the claims. Watch only the parts worth watching.</p>
+            <h2 class="hb-head" id="hb-library">Every video, mapped.</h2>
+            <p class="hb-text">Each video becomes a page of its tools, jargon and claims, each linked to its moment. Jump straight to the parts you care about.</p>
             <a class="hb-go" href="/library">Browse the Library →</a>
           </div>
         </section>
@@ -68,8 +68,8 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number }> = ({ vie
         <section class="hb hb-own" aria-labelledby="hb-own">
           <div class="hb-body">
             <p class="hb-label">Your own video</p>
-            <h2 class="hb-head" id="hb-own">Know what’s in it before you press play.</h2>
-            <p class="hb-text">Paste any YouTube link and get the same breakdown, so you can decide if it deserves your time.</p>
+            <h2 class="hb-head" id="hb-own">Try it on any video.</h2>
+            <p class="hb-text">Paste any YouTube link and get the same map of its tools, terms and tips, each a click from its moment.</p>
 
             <form class="ask" method="post" action="/analyze">
               <label class="sr-only" for="ask-url">

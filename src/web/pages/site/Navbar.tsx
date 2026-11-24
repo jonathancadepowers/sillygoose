@@ -184,11 +184,11 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
         </button>
       </div>
       <div class="about-body">
-        <p>Silly Goose keeps up with AI on YouTube so you don’t have to. Every three hours it checks a hand-picked list of AI channels and breaks each new video down: the tools mentioned, the jargon explained in plain words, and the tips and takes, each tied to the moment it comes up.</p>
+        <p>Silly Goose follows a hand-picked list of AI channels on YouTube. Every three hours it checks for new videos and maps each one: the tools mentioned, the jargon explained in plain words, and the tips and takes, each tied to the moment it comes up so you can jump straight there.</p>
         <p>
           You can read it at three sizes. The <a href="/library">Library</a> has every video, each as a page you can skim in a few minutes. <a href="/trends">Trends</a> shows what the channels as a whole keep coming back to, over the past week, fortnight or month. And every other Friday, <a href="/report">Field Notes</a> gathers the fortnight into one read about what actually mattered.
         </p>
-        <p>You can also paste any YouTube link of your own and get the same breakdown, so you know what is in a video before you give it an hour.</p>
+        <p>You can also paste any YouTube link of your own and get the same breakdown for it.</p>
         <p>It is in early research preview: still very experimental, and missing a lot of the features we plan to build into it.</p>
         <p>
           Created by{" "}

@@ -307,7 +307,7 @@ export const ShareGonePage: FC<{ viewer: Viewer | null }> = ({ viewer }) => (
       <div class="sh-more">
         <a class="sh-card sh-card-ink" href="/">
           <span class="sh-label">This is Silly Goose</span>
-          <span class="sh-card-big">Less watching. More knowing. →</span>
+          <span class="sh-card-big">Silly Goose extracts AI-related insights from videos: tools, terms, and tips. →</span>
         </a>
       </div>
     </article>
