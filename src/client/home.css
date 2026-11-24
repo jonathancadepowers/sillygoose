@@ -19,7 +19,8 @@
    right, as wide as the boxes below. */
 .hero { display: grid; grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr); align-items: center; gap: 32px; width: 100%; max-width: 1080px; }
 .hero-words { display: flex; flex-direction: column; gap: 22px; }
-.hero-head { margin: 0; font-size: clamp(38px, 5vw, 66px); font-weight: 900; font-stretch: 78%; line-height: 1; text-wrap: pretty; letter-spacing: -0.02em; color: var(--ink); }
+.hero-head { margin: 0; font-size: clamp(44px, 6.4vw, 88px); font-weight: 900; font-stretch: 78%; line-height: 1; text-wrap: pretty; letter-spacing: -0.02em; color: var(--ink); }
+.hero-br { display: none; }
 .hero-hl { display: inline; padding: 0 0.06em; background: linear-gradient(transparent 52%, var(--orange) 52%, var(--orange) 92%, transparent 92%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .hero-sub { max-width: 46em; margin: 0; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.5; color: #3a3833; }
 .hero-meta { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6d685e; }
@@ -48,7 +49,10 @@
   .hero-fly { max-width: 190px; }
   .hero-streaks { display: none; }
   .hero-words { gap: 18px; }
-  .hero-head { font-size: min(10.4vw, 46px); }
+  .hero-head { font-size: min(12vw, 56px); }
+  /* On a phone the headline breaks after "AI videos," and keeps "actionable notes." together. */
+  .hero-br { display: inline; }
+  .hero-hl { white-space: nowrap; }
 }
 
 .home-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; width: 100%; max-width: 1080px; }

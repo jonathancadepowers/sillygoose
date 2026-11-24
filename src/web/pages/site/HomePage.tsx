@@ -24,7 +24,8 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; report: { 
       <header class="hero">
         <div class="hero-words">
           <h1 class="hero-head">
-            Every YouTube video about AI, <span class="hero-hl">turned into organized, actionable notes.</span>
+            AI videos,
+            <br class="hero-br" /> turned into <span class="hero-hl">actionable notes.</span>
           </h1>
           <p class="hero-sub">We follow AI’s most thoughtful creators and pull out the tools, terms and tips they mention. No news, no hype: just what people are actually using and talking about. Jump right to the moment they said it. Share the best ones. Take your AI learning curve vertical.</p>
           {channels > 0 && (
