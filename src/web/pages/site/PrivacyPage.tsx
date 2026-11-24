@@ -12,7 +12,7 @@ export const PrivacyPage: FC<{ viewer?: Viewer | null }> = ({ viewer }) => (
       <div class="analysis-head">
         <h1 class="analysis-title">Privacy Policy</h1>
       </div>
-      <p class="prose-date">Last updated November 20, 2026</p>
+      <p class="prose-date">Last updated November 24, 2026</p>
 
       <p>
         Silly Goose (sillygoose.tv) is run by Jonathan Powers. This page says what the site keeps about you, why, and how to have it removed. The short version: if you sign in we keep your email address, and that is all we know about you.
@@ -28,7 +28,8 @@ export const PrivacyPage: FC<{ viewer?: Viewer | null }> = ({ viewer }) => (
       <p>If you sign in with Apple and choose "Hide My Email", the address we receive is the private relay address Apple creates for you, not your real one.</p>
       <p>If you sign in by email, we send a one-time sign-in link to the address you give. There is no password. We keep a record that a link was sent to that address, and whether it was used.</p>
       <p>Whichever ways you sign in, the same email address always leads to the same Silly Goose account.</p>
-      <p>While you are signed in, we also keep what fills your Notebook: the insights you pin, the videos whose analysis you open, and the insights whose moment in the video you play, each with the time. Only you can see your Notebook. Nothing in it is shown to other visitors or shared with anyone.</p>
+      <p>While you are signed in, we also keep what fills your Notebook: the insights you pin and the things you hide, each with the time. Only you can see your Notebook. Nothing in it is shown to other visitors or shared with anyone.</p>
+      <p>We also keep a record of the videos whose analysis you open and the insights whose moment in the video you play, each with the time. We use it to see how the site is used. It is not shown to other visitors or shared with anyone.</p>
       <p>We use your email address only to identify your account. We do not send marketing email, and we do not sell or share your address with anyone.</p>
 
       <h2>Cookies</h2>
@@ -48,7 +49,7 @@ export const PrivacyPage: FC<{ viewer?: Viewer | null }> = ({ viewer }) => (
         <li>Cloudflare and Heroku, which deliver and host the site. Like any web host, they process the internet address of each request and keep short-lived technical logs.</li>
         <li>YouTube. A video is loaded from YouTube only when you press play, and YouTube's own privacy policy applies to the player.</li>
       </ul>
-      <p>We do not use analytics or advertising services.</p>
+      <p>We do not use outside analytics or advertising services. The record of use described above is kept in the site’s own database.</p>
 
       <h2>Deleting your data</h2>
       <p>
