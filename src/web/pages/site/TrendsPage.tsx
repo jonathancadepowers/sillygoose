@@ -115,11 +115,8 @@ export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Sai
               {hiddenLists && hiddenLists.everyone.length > 0 && (
                 <>
                   {" "}
-                  (
-                  <button type="button" class="tr-hidden-open" aria-haspopup="dialog">
-                    {hiddenLists.everyone.length} obvious and ubiquitous tools, terms, and tips were intentionally hidden.
-                  </button>
-                  )
+                  {/* A link, not a button, so it wraps with the sentence (a button moves down whole). */}
+                  (<a href="#what-is-hidden" class="tr-hidden-open" role="button" aria-haspopup="dialog">{hiddenLists.everyone.length} obvious and ubiquitous tools, terms, and tips were intentionally hidden.</a>)
                 </>
               )}
             </p>
@@ -445,14 +442,22 @@ const HIDDEN_WORD: Record<string, { word: string; color: string }> = {
   person: { word: "Person", color: "grey" },
 };
 const HiddenList: FC<{ items: HiddenName[] }> = ({ items }) => (
-  <ul class="tr-hidden-list">
-    {items.map((h) => (
-      <li>
-        <span class="tr-hidden-name">{h.name}</span>
-        <span class={`chip chip-${HIDDEN_WORD[h.kind]?.color ?? "grey"}`}>{HIDDEN_WORD[h.kind]?.word ?? h.kind}</span>
-      </li>
-    ))}
-  </ul>
+  <table class="tr-hidden-table">
+    <thead>
+      <tr>
+        <th scope="col">Name</th>
+        <th scope="col">Kind</th>
+      </tr>
+    </thead>
+    <tbody>
+      {items.map((h) => (
+        <tr>
+          <td class="tr-hidden-name">{h.name}</td>
+          <td>{HIDDEN_WORD[h.kind]?.word ?? h.kind}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
 );
 const HiddenBox: FC<{ lists: { everyone: HiddenName[]; mine: HiddenName[] | null }; signedIn: boolean }> = ({ lists, signedIn }) => (
   <dialog class="prompt about tr-hidden-box" aria-labelledby="tr-hidden-title">

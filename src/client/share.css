@@ -206,7 +206,7 @@ body:has(.vs-bar:not([hidden])) :is(.tv, .pip) { bottom: 112px; }
 }
 
 /* Trends: the line saying what's hidden, and its read-only box. */
-.tr-hidden-open { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; text-decoration: underline; text-decoration-color: #b3ad9f; text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: pointer; }
+.tr-hidden-open { color: inherit; text-decoration: underline; text-decoration-color: #b3ad9f; text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: pointer; }
 .tr-hidden-open:hover { text-decoration-color: currentColor; }
 .tr-hidden-open:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 2px; }
 .tr-hidden-box { width: min(560px, calc(100vw - 32px)); }
@@ -215,6 +215,8 @@ body:has(.vs-bar:not([hidden])) :is(.tv, .pip) { bottom: 112px; }
 .tr-hidden-h:first-child { margin-top: 4px; }
 .tr-hidden-h b { margin-left: 6px; color: #8a857a; }
 .about-body .tr-hidden-p { margin: 4px 0 0; font-size: 14px; color: #6d685e; }
-.tr-hidden-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
-.tr-hidden-list li { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 9px; border: 1px solid var(--rule); border-radius: 6px; font-size: 14px; background: #f7f4ef; }
-.tr-hidden-list .chip { margin: 0; transform: scale(0.85); transform-origin: right center; }
+.tr-hidden-table { width: 100%; margin: 10px 0 0; border-collapse: collapse; font-size: 14px; }
+.tr-hidden-table th { padding: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-align: left; text-transform: uppercase; color: #6d685e; border-bottom: 1px solid var(--rule); }
+.tr-hidden-table td { padding: 6px 0; border-bottom: 1px solid var(--rule); color: #3a3833; }
+.tr-hidden-table .tr-hidden-name { font-weight: 600; color: var(--ink); }
+.tr-hidden-table th:last-child, .tr-hidden-table td:last-child { width: 1%; padding-left: 16px; white-space: nowrap; }

@@ -44,7 +44,7 @@ export const ToolItem = z.object({
   kind: z
     .enum(["product", "model", "company"])
     .describe(
-      "What sort of thing it is. model: an AI model itself, from any maker (GPT-6.2 Sol, Kimi K3.1 Pro, DeepSeek R1, Qwen, Flux, Whisper, a named open-weights model). company: a company, lab or organization itself (Anthropic, NVIDIA, a university). product: everything else a person uses: an app, a service, a library, a framework, a device, a benchmark, including the apps built around a model (ChatGPT, Claude Code). When a name is both a company and the product it makes (Lovable, Cursor, Notion, Midjourney, Perplexity), it is a product: company is only for an organization named as an organization, one that makes several things or none a viewer would use (Anthropic, NVIDIA, Microsoft, a university).",
+      "What sort of thing it is. model: an AI model itself, from any maker (GPT-6.2 Sol, Kimi K3.1 Pro, DeepSeek R1, Qwen, Flux, Whisper, a named open-weights model). company: a company or lab that makes technology, named as itself (Anthropic, NVIDIA, Microsoft). Never a government body, a school or university, a charity, a news outlet or a person: those are not tools at all. product: everything else a person uses: an app, a service, a library, a framework, a device, a benchmark, including the apps built around a model (ChatGPT, Claude Code). When a name is both a company and the product it makes (Lovable, Cursor, Notion, Midjourney, Perplexity), it is a product: company is only for a technology company or lab named as itself, one that makes several things (Anthropic, NVIDIA, Microsoft).",
     ),
   lab: z
     .enum(["none", ...FRONTIER_LABS])

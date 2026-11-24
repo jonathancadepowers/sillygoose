@@ -975,7 +975,10 @@ if (lastAnalyzed) {
 // Trends: what's hidden from the board, read-only.
 const hiddenBox = document.querySelector<HTMLDialogElement>("dialog.tr-hidden-box");
 if (hiddenBox) {
-  document.querySelector(".tr-hidden-open")?.addEventListener("click", () => hiddenBox.showModal());
+  document.querySelector(".tr-hidden-open")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    hiddenBox.showModal();
+  });
   hiddenBox.querySelector(".prompt-close")?.addEventListener("click", () => hiddenBox.close());
   hiddenBox.addEventListener("click", (e) => {
     if (e.target === hiddenBox) hiddenBox.close();

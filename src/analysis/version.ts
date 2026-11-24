@@ -4,4 +4,5 @@
 // same video (a prompt reworded, a field added, a rule tightened), so a
 // report can see whether its videos were all analysed the same way.
 //   2026-11-22.1  key/mention/sponsor roles, product/model/company kinds, one-tag rule, fresh tags per video
-export const PIPELINE_VERSION = "2026-11-22.1";
+//   2026-11-24.1  governments and their agencies, schools, charities, news outlets and people are never tools
+export const PIPELINE_VERSION = "2026-11-24.1";
