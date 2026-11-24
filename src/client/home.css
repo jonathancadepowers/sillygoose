@@ -55,38 +55,51 @@
   .hero-hl { white-space: nowrap; }
 }
 
-.home-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; width: 100%; max-width: 1080px; }
-.hb { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e0dacf; border-top: 0; border-radius: 8px; background: #f7f4ef; }
-.hb::before { content: ""; flex: none; height: 8px; background: var(--hb-strip); }
-.hb-notes { --hb-strip: var(--yellow); }
-.hb-library { --hb-strip: var(--blue); }
-.hb-own { --hb-strip: var(--orange); border: 0; color: var(--block-head-ink); background: var(--block-head-bg); }
-.hb-body { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 28px 28px 24px; }
-.hb-label { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #6d685e; }
-.hb-head { margin: 0; font-size: 28px; font-weight: 900; font-stretch: 88%; line-height: 1.1; letter-spacing: -0.01em; text-wrap: pretty; }
-.hb-text { margin: 0; font-size: 16px; line-height: 1.5; color: #3a3833; }
-.hb-own .hb-label { color: #c9c2b5; }
-.hb-own .hb-text { color: #d8d2c6; }
-.hb-go { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; margin-top: auto; padding-top: 8px; font-size: 15px; font-weight: 700; color: var(--ink); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: color 0.15s ease, text-decoration-color 0.15s ease; }
-.hb-go:hover { color: #a9431c; text-decoration-color: currentColor; }
-.hb-go:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
-@media (max-width: 900px) {
-  .home-boxes { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
+/* Where to go next. Three cards in a row, each wholly a link: a strip of its
+   colour, a small label, the line that says what it is, and an arrow that
+   fills with the colour on hover. Under them, across the full width, the
+   charcoal bar for a video of your own. */
+.home-boxes { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 1080px; }
+.hg-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.hg-card { position: relative; display: flex; flex-direction: column; gap: 12px; min-height: 176px; padding: 26px 26px 22px; overflow: hidden; border: 1px solid #e0dacf; border-radius: 10px; color: var(--ink); text-decoration: none; background: #f7f4ef; transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
+.hg-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: var(--hg); }
+.hg-notes { --hg: var(--yellow); }
+.hg-library { --hg: var(--blue); }
+.hg-trends { --hg: var(--purple); }
+.hg-label { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #6d685e; }
+.hg-title { font-size: 26px; font-weight: 900; font-stretch: 88%; line-height: 1.1; letter-spacing: -0.01em; text-wrap: pretty; }
+.hg-arrow { display: grid; place-items: center; align-self: flex-end; width: 40px; height: 40px; margin-top: auto; border: 1.5px solid var(--ink); border-radius: 50%; transition: background-color 0.18s ease, transform 0.18s ease; }
+.hg-arrow svg { width: 20px; height: 20px; }
+@media (hover: hover) {
+  .hg-card:hover { transform: translateY(-3px); border-color: #cfc8bb; box-shadow: 0 12px 28px rgba(28, 28, 28, 0.09); }
+  .hg-card:hover .hg-arrow { background: var(--hg); transform: translateX(3px); }
 }
-@media (max-width: 520px) {
-  .home { --home-gap: 16px; padding: 32px 16px 48px; }
-  .hb-body { padding: 24px 20px 20px; }
-  .hb-head { font-size: 25px; }
+.hg-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* Your own video: the words at the left, the paste box filling the rest. */
+.hb-own { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 32px; padding: 22px 22px 22px 28px; border-radius: 10px; color: var(--block-head-ink); background: var(--block-head-bg); }
+.hb-own::before { content: none; }
+.own-words { display: flex; flex-direction: column; gap: 4px; }
+.hb-label { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #c9c2b5; }
+.hb-head { margin: 0; font-size: 24px; font-weight: 900; font-stretch: 88%; line-height: 1.1; letter-spacing: -0.01em; white-space: nowrap; }
+.hb-own .ask-error, .hb-own .found { grid-column: 1 / -1; }
+@media (max-width: 900px) {
+  .hg-cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .hg-card { min-height: 0; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 20px 20px 18px; }
+  .hg-label { flex: 1 0 100%; }
+  .hg-title { flex: 1 1 0; font-size: 22px; }
+  .hg-arrow { align-self: center; margin-top: 0; }
+  .hb-own { grid-template-columns: minmax(0, 1fr); padding: 20px; }
+  .hb-head { white-space: normal; }
 }
 
 /* Working: the paste box alone, in the middle, from the top down so nothing
    jumps as facts arrive. */
 .home:not([data-state="idle"]) { justify-content: flex-start; gap: 28px; padding-top: clamp(36px, 9vh, 104px); }
-.home:not([data-state="idle"]) .hb-notes,
-.home:not([data-state="idle"]) .hb-library,
-.home:not([data-state="idle"]) .hb-own .hb-head,
-.home:not([data-state="idle"]) .hb-own .hb-text { display: none; }
-.home:not([data-state="idle"]) .home-boxes { grid-template-columns: minmax(0, 1fr); max-width: 600px; }
+.home:not([data-state="idle"]) .hg-cards,
+.home:not([data-state="idle"]) .own-words { display: none; }
+.home:not([data-state="idle"]) .home-boxes { max-width: 600px; }
+.home:not([data-state="idle"]) .hb-own { grid-template-columns: minmax(0, 1fr); }
 .home:not([data-state="idle"]) .hero { grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .home:not([data-state="idle"]) .hero-status,
 .home:not([data-state="idle"]) .hero-words,
@@ -106,7 +119,6 @@
   overflow: hidden;
   background: var(--paper);
 }
-.hb-own .hb-text { margin-bottom: 8px; }
 .ask:focus-within { box-shadow: 0 0 0 2px var(--orange); }
 .ask-input {
   flex: 1 1 auto;

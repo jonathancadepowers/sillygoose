@@ -86,64 +86,74 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: 
         </div>
       </header>
 
+      {/* Where to go next: three cards, each one link, and under them the box
+          for a video of your own (home.ts runs it; while it works, the cards
+          fold away and the box takes the middle). */}
       <div class="home-boxes">
-        <section class="hb hb-notes" aria-labelledby="hb-notes">
-          <div class="hb-body">
-            <p class="hb-label">Field Notes</p>
-            <h2 class="hb-head" id="hb-notes">A report every two weeks on what AI creators are saying.</h2>
-            <p class="hb-text">
-              Every other Friday we publish a report on what the AI world was focused on over the past two weeks. It’s built from every video posted in that time by the {channels > 0 ? `${channels} ` : ""}YouTube channels we follow, run by people who make videos about AI
-              {report ? ` (${report.videos} videos in the latest report)` : ""}. We analyze what those creators said and pull out the tools, techniques and ideas that came up most. Every point credits the creator and links to the moment in their video where they said it.
-            </p>
-            <a class="hb-go" href="/report">Read the latest report →</a>
-          </div>
-        </section>
+        <nav class="hg-cards" aria-label="Explore Silly Goose">
+          <a class="hg-card hg-notes" href="/report">
+            <span class="hg-label">Field Notes</span>
+            <span class="hg-title">Our bi-weekly report on the state of AI.</span>
+            <span class="hg-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          </a>
+          <a class="hg-card hg-library" href="/library">
+            <span class="hg-label">The Library</span>
+            <span class="hg-title">Every video we’ve ever analyzed.</span>
+            <span class="hg-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          </a>
+          <a class="hg-card hg-trends" href="/trends">
+            <span class="hg-label">Trends</span>
+            <span class="hg-title">Trends and patterns of what is being discussed.</span>
+            <span class="hg-arrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </span>
+          </a>
+        </nav>
 
-        <section class="hb hb-library" aria-labelledby="hb-library">
-          <div class="hb-body">
-            <p class="hb-label">The Library</p>
-            <h2 class="hb-head" id="hb-library">Every video we’ve analyzed.</h2>
-            <p class="hb-text">
-              A list of YouTube videos about AI, made by other creators, that we’ve analyzed{library > 0 ? `, ${library.toLocaleString("en-US")} so far` : ""}, newest first. Each one has its own page listing the tools, terms and tips the creator talked about, every one linked to the exact moment they said it, so you can jump straight to that part of their video.
-            </p>
-            <a class="hb-go" href="/library">Browse the Library →</a>
-          </div>
-        </section>
-
-        <section class="hb hb-own" aria-labelledby="hb-own">
-          <div class="hb-body">
+        <section class="hb-own" aria-labelledby="hb-own">
+          <div class="own-words">
             <p class="hb-label">Your own video</p>
-            <h2 class="hb-head" id="hb-own">Analyze any AI video yourself.</h2>
-            <p class="hb-text">Paste a link to any YouTube video that talks about AI, and Silly Goose builds the same kind of page for it: the tools, terms and tips the creator talked about, each linked to the moment they said it.</p>
-
-            <form class="ask" method="post" action="/analyze">
-              <label class="sr-only" for="ask-url">
-                YouTube link
-              </label>
-              <input class="ask-input" id="ask-url" name="url" type="text" inputmode="url" placeholder="Paste YouTube link..." autocomplete="off" autocapitalize="off" spellcheck={false} required />
-              {/* While working, the box reads out what is being done. */}
-              <p class="ask-status" aria-live="polite">
-                <span class="ask-stage"></span>
-                <span class="ask-clock" aria-hidden="true"></span>
-              </p>
-              <button class="ask-go" type="submit" aria-label="Break this video down">
-                <svg class="ask-arrow" viewBox="0 0 32 32" aria-hidden="true">
-                  <path d="M5 16h21M18 7.5l8.5 8.5-8.5 8.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                <span class="ask-spin" aria-hidden="true"></span>
-                <svg class="ask-check" viewBox="0 0 32 32" aria-hidden="true">
-                  <path d="M6 17l7 7L26 9" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </button>
-            </form>
-            <p class="ask-error" role="alert" hidden></p>
-
-            {/* The analysis page's header, assembling as its first facts arrive. */}
-            <div class="found">
-              <h1 class="found-title"></h1>
-              <ul class="chips found-chips" aria-label="About this video"></ul>
-            </div>
+            <h2 class="hb-head" id="hb-own">
+              Analyze any AI video yourself.
+            </h2>
           </div>
+        <form class="ask" method="post" action="/analyze">
+          <label class="sr-only" for="ask-url">
+            YouTube link
+          </label>
+          <input class="ask-input" id="ask-url" name="url" type="text" inputmode="url" placeholder="Paste YouTube link..." autocomplete="off" autocapitalize="off" spellcheck={false} required />
+          {/* While working, the box reads out what is being done. */}
+          <p class="ask-status" aria-live="polite">
+            <span class="ask-stage"></span>
+            <span class="ask-clock" aria-hidden="true"></span>
+          </p>
+          <button class="ask-go" type="submit" aria-label="Break this video down">
+            <svg class="ask-arrow" viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M5 16h21M18 7.5l8.5 8.5-8.5 8.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="ask-spin" aria-hidden="true"></span>
+            <svg class="ask-check" viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M6 17l7 7L26 9" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </form>
+        <p class="ask-error" role="alert" hidden></p>
+
+        {/* The analysis page's header, assembling as its first facts arrive. */}
+        <div class="found">
+          <h1 class="found-title"></h1>
+          <ul class="chips found-chips" aria-label="About this video"></ul>
+        </div>
         </section>
       </div>
       <ChannelsBox followed={followed} />
