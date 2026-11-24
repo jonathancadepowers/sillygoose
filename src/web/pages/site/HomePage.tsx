@@ -41,17 +41,25 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: 
                     {channels} AI channels
                   </button>
                 </span>
+                {/* How often, and when last: one line, each part kept whole if a phone wraps it. */}
                 <span class="hero-meta-line">
-                  Checked every <span class="hero-chip">3 hours</span>
-                </span>
-                {lastAnalyzed && (
-                  <span class="hero-meta-line">
-                    Last video analyzed{" "}
-                    <time class="hero-chip hero-ago" datetime={lastAnalyzed.toISOString()}>
-                      {ago(lastAnalyzed)}
-                    </time>
+                  <span class="hero-keep">
+                    Checked every <span class="hero-chip">3 hours</span>
                   </span>
-                )}
+                  {lastAnalyzed && (
+                    <>
+                      <span class="hero-sep" aria-hidden="true">
+                        ·
+                      </span>
+                      <span class="hero-keep">
+                        Last video analyzed{" "}
+                        <time class="hero-chip hero-ago" datetime={lastAnalyzed.toISOString()}>
+                          {ago(lastAnalyzed)}
+                        </time>
+                      </span>
+                    </>
+                  )}
+                </span>
               </span>
             </p>
           )}
