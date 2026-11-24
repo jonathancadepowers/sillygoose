@@ -179,6 +179,23 @@ html, body {
 /* Trends (TrendsPage.tsx): a spotlight, then boxes each under a dark strip with its kind's colour
    at the end, the full board a table a kind at a time, and a page for each thing. */
 .tr-intro { margin: 10px 0 0; font-size: 17px; line-height: 1.5; color: #3b3935; }
+/* The one time range for the whole page: it stays at the top of the window while the page scrolls. */
+.tr-range { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 18px -12px 0; padding: 10px 12px; background: var(--paper); border-bottom: 1px solid var(--rule); }
+.tr-range-label { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #6d685e; }
+.tr-range-opts { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px; border-radius: 8px; background: rgba(60, 45, 25, 0.07); }
+.tr-range-opts a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 6px; font-size: 14px; font-weight: 700; text-decoration: none; color: #55514a; }
+.tr-range-opts a[aria-current="true"] { color: #f3f0ea; background: var(--ink); }
+.tr-range-opts a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (hover: hover) { .tr-range-opts a:not([aria-current]):hover { color: var(--ink); background: rgba(60, 45, 25, 0.08); } }
+.tr-short { display: none; }
+@media (max-width: 560px) {
+  .tr-range { flex-wrap: nowrap; gap: 10px; }
+  .tr-range-opts { flex: 1; flex-wrap: nowrap; }
+  .tr-range-opts a { flex: 1; justify-content: center; padding: 0 6px; font-size: 13px; white-space: nowrap; }
+  .tr-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tr-short { display: inline; }
+}
+.tr-note { margin: 18px 0 0; padding: 10px 14px; border-radius: 6px; font-size: 14px; color: #55514a; background: rgba(60, 45, 25, 0.06); }
 .tr-head { display: flex; align-items: stretch; color: var(--block-head-ink); background: var(--block-head-bg); }
 .tr-head > div { flex: 1; padding: 11px 18px 10px; }
 .tr-head::after { content: ""; flex: none; width: 40px; background: var(--tr-tab); }

@@ -2,7 +2,7 @@ import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
 import { HideMark } from "./MarkButtons.js";
 import type { Viewer } from "../../auth/session.js";
-import { KINDS, ofKind, type Board, type Kind, type Said, type Thing } from "../../trends.js";
+import { KINDS, RANGES, ofKind, type Board, type Kind, type Range, type Said, type Thing } from "../../trends.js";
 
 // Trends: what every analysed video, taken together, is talking about (the numbers: src/web/trends.ts).
 // From the top: the most talked-about tool, with how it came up; the tools picking up and the new
@@ -22,7 +22,26 @@ const clock = (s: number): string => {
   return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
 };
 const day = (d: Date): string => d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-const pageOf = (t: Thing): string => `/trends/${encodeURIComponent(t.id)}`;
+// The range in words: "the past 2 weeks", and the length alone ("2 weeks") for "the 2 weeks before".
+const SPAN: Record<string, string> = { "7d": "week", "14d": "2 weeks", "30d": "month" };
+const inRange = (r: Range): string => (r.days == null ? "so far" : `in the past ${SPAN[r.key]}`);
+// A thing's page, in the same range.
+let rangeKey = "14d";
+const pageOf = (t: Thing): string => `/trends/${encodeURIComponent(t.id)}?range=${rangeKey}`;
+// The one switch for the whole page: every number on it is counted over the range chosen here.
+const RangeBar: FC<{ range: Range; path: string }> = ({ range, path }) => (
+  <nav class="tr-range" aria-label="Time range">
+    <span class="tr-range-label">Showing</span>
+    <span class="tr-range-opts">
+      {RANGES.map((r) => (
+        <a href={`${path}?range=${r.key}`} aria-current={r.key === range.key ? "true" : undefined}>
+          <span class="tr-long">{r.label}</span>
+          <span class="tr-short" aria-hidden="true">{r.short}</span>
+        </a>
+      ))}
+    </span>
+  </nav>
+);
 const moment = (publicId: string, seconds: number): string => `/a/${publicId}#t=${seconds}`;
 const LABS: { key: string; name: string }[] = [
   { key: "anthropic", name: "Anthropic" },
@@ -58,14 +77,20 @@ const Moment: FC<{ s: Said | { publicId: string; seconds: number } }> = ({ s }) 
 );
 
 export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Said[] } | null; viewer?: Viewer | null }> = ({ board, spotlight, viewer }) => {
+  rangeKey = board.range.key;
+  const r = board.range;
   const tools = ofKind(board, "tools");
-  const now = Date.now();
-  const rising = tools
-    .filter((t) => t.recent > t.before)
-    .sort((a, b) => b.recent - b.before - (a.recent - a.before) || b.recent - a.recent || b.channels - a.channels)
-    .slice(0, 6);
-  const most = Math.max(1, ...rising.map((t) => Math.max(t.recent, t.before)));
-  const fresh = tools.filter((t) => now - t.first.getTime() < 14 * 864e5).slice(0, 6);
+  const since = r.days == null ? null : Date.now() - r.days * 864e5;
+  // What is picking up, and what is new, only mean something against a stretch of time.
+  const rising =
+    since == null
+      ? []
+      : tools
+          .filter((t) => t.videos > t.before)
+          .sort((a, b) => b.videos - b.before - (a.videos - a.before) || b.videos - a.videos || b.channels - a.channels)
+          .slice(0, 6);
+  const most = Math.max(1, ...rising.map((t) => Math.max(t.videos, t.before)));
+  const fresh = since == null ? [] : tools.filter((t) => t.first.getTime() >= since).slice(0, 6);
   const labs = LABS.map((l) => ({ ...l, models: board.labModels.filter((t) => t.lab === l.key).slice(0, 4) })).filter((l) => l.models.length);
   // Only the kinds there is something of get a tab.
   const kinds = KINDS.filter((k) => ofKind(board, k.key).length > 0);
@@ -79,18 +104,19 @@ export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Sai
           <TrendsIcon />
           <h1 class="analysis-title">Trends</h1>
         </div>
+        <RangeBar range={r} path="/trends" />
         {board.videos === 0 ? (
-          <p class="analysis-summary">No videos have been analysed yet.</p>
+          <p class="analysis-summary">No videos came out {inRange(r)}. Try a longer range.</p>
         ) : (
           <>
             <p class="tr-intro">
-              What {plural(board.videos, "video", "videos")} from {plural(board.channels, "channel", "channels")} are talking about, ranked by how many different channels bring each thing up. Only what at least one video is about counts, not what they all mention in passing.
+              What {r.days == null ? "all " : ""}{plural(board.videos, "video", "videos")} from {plural(board.channels, "channel", "channels")}{r.days == null ? "" : ` published ${inRange(r)}`} are talking about, ranked by how many different channels bring each thing up. Only what at least one video is about counts, not what they all mention in passing.
             </p>
 
             {spotlight && (
               <section class="tr-spot">
                 <div class="tr-spot-main">
-                  <p class="tr-kicker">Most talked about</p>
+                  <p class="tr-kicker">Most talked about {inRange(r)}</p>
                   <h2 class="tr-spot-name">
                     <a href={pageOf(spotlight.thing)}>{spotlight.thing.name}</a>
                   </h2>
@@ -127,21 +153,22 @@ export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Sai
               </section>
             )}
 
+            {since == null && <p class="tr-note">Choose a shorter range to see which tools are picking up and which are new.</p>}
             {(rising.length > 0 || fresh.length > 0) && (
               <div class="tr-pair">
                 {rising.length > 0 && (
                   <section class="tr-box">
-                    <Head title="Tools picking up" what="Videos in the last 14 days, against the 14 before" color="blue" />
+                    <Head title="Tools picking up" what={`Videos in the past ${SPAN[r.key]}, against the ${SPAN[r.key]} before`} color="blue" />
                     <ol class="tr-rows">
                       {rising.map((t) => (
                         <li class="tr-rise">
                           <a href={pageOf(t)}>{t.name}</a>
                           <span class="tr-spark" aria-hidden="true">
                             <i style={`height: ${Math.max(2, Math.round((t.before / most) * 24))}px`}></i>
-                            <i class="is-now" style={`height: ${Math.max(2, Math.round((t.recent / most) * 24))}px`}></i>
+                            <i class="is-now" style={`height: ${Math.max(2, Math.round((t.videos / most) * 24))}px`}></i>
                           </span>
-                          <span class="tr-delta" aria-label={`${t.before} videos before, ${t.recent} in the last 14 days`}>
-                            +{t.recent - t.before}
+                          <span class="tr-delta" aria-label={`${t.before} videos before, ${t.videos} in the past ${SPAN[r.key]}`}>
+                            +{t.videos - t.before}
                           </span>
                         </li>
                       ))}
@@ -150,7 +177,7 @@ export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Sai
                 )}
                 {fresh.length > 0 && (
                   <section class="tr-box">
-                    <Head title="New tools on the radar" what="First turned up in the last 14 days" color="blue" />
+                    <Head title="New tools on the radar" what={`First turned up in the past ${SPAN[r.key]}`} color="blue" />
                     <ol class="tr-rows">
                       {fresh.map((t) => (
                         <li class="tr-new">
@@ -171,7 +198,7 @@ export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Sai
 
             {labs.length > 0 && (
               <section class="tr-box tr-wide">
-                <Head title="The model race" what="Which of each frontier lab's models the channels bring up" color="purple" />
+                <Head title="The model race" what={`Which of each frontier lab's models the channels bring up ${inRange(r)}`} color="purple" />
                 <div class="tr-labs">
                   {labs.map((l) => (
                     <div class="tr-lab">
@@ -181,7 +208,7 @@ export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Sai
                       <ol>
                         {l.models.map((m) => (
                           <li>
-                            <a href={m.key > 0 ? pageOf(m) : `/models#${l.key}`}>{m.name}</a>
+                            <a href={board.things.some((t) => t.id === m.id) ? pageOf(m) : `/models#${l.key}`}>{m.name}</a>
                             <Bar n={m.channels} of={board.channels} />
                             <span class="tr-n">{m.channels}</span>
                           </li>
@@ -196,7 +223,7 @@ export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Sai
 
             {terms.length > 0 && (
               <section class="tr-box tr-wide">
-                <Head title="Words to know" what="The jargon the most channels use, in plain words" color="orange" />
+                <Head title="Words to know" what={`The jargon the most channels used ${inRange(r)}, in plain words`} color="orange" />
                 <dl class="tr-terms">
                   {terms.map((t) => (
                     <div>
@@ -212,7 +239,7 @@ export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Sai
             )}
 
             <section class="tr-box tr-wide tr-board" id="board" data-kind="tools">
-              <Head title="The full board" what="Everything, ranked by how many channels bring it up. One kind at a time." color="yellow" />
+              <Head title="The full board" what={`Everything ${inRange(r)}, ranked by how many channels bring it up. One kind at a time.`} color="yellow" />
               <div class="tr-tabs" role="group" aria-label="Kind">
                 {kinds.map((k) => (
                   <button type="button" class="tr-tab" data-kind={k.key} aria-pressed={k.key === "tools" ? "true" : "false"}>
@@ -273,7 +300,7 @@ export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Sai
 
             {board.takes.length > 0 && (
               <section class="tr-box tr-wide">
-                <Head title="Ideas going around" what="Tips and takes more than one channel made" color="green" />
+                <Head title="Ideas going around" what={`Tips and takes more than one channel made ${inRange(r)}`} color="green" />
                 <ol class="tr-takes">
                   {board.takes.slice(0, 10).map((t) => (
                     <li>
@@ -298,15 +325,19 @@ export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Sai
 
 // One thing: what it is, how widely it comes up, what every video said about it (each opening the
 // video at that moment), the things of its own kind the same videos name, and the video to start with.
-export const TrendPage: FC<{ thing: Thing; board: Board; said: Said[]; withs: { thing: Thing; n: number }[]; viewer?: Viewer | null }> = ({ thing, board, said, withs, viewer }) => {
+export const TrendPage: FC<{ thing: Thing; board: Board; said: Said[]; withs: { thing: Thing; n: number }[]; asked: Range; viewer?: Viewer | null }> = ({ thing, board, said, withs, asked, viewer }) => {
+  rangeKey = board.range.key;
+  const r = board.range;
   const rank = ofKind(board, thing.kind).findIndex((t) => t.id === thing.id) + 1;
   const start = said.find((s) => s.key) ?? said[0];
   return (
     <SiteLayout title={`${thing.name} · Trends`} current="trends" viewer={viewer}>
       <article class="analysis trends tr-thing">
-        <a class="tr-back" href="/trends">
+        <a class="tr-back" href={`/trends?range=${r.key}`}>
           ← Trends
         </a>
+        <RangeBar range={asked} path={`/trends/${encodeURIComponent(thing.id)}`} />
+        {asked.key !== r.key && <p class="tr-note">{thing.name} was not talked about {inRange(asked)}. Showing all time instead.</p>}
         <div class="tr-thing-head">
           <span class={`chip chip-${COLOR[thing.kind]}`}>{ONE[thing.kind]}</span>
           <h1 class="tr-thing-name">{thing.name}</h1>
@@ -328,13 +359,15 @@ export const TrendPage: FC<{ thing: Thing; board: Board; said: Said[]; withs: { 
               <b>#{rank}</b>Of all {KINDS.find((k) => k.key === thing.kind)!.title.toLowerCase()}
             </p>
           )}
-          <p>
-            <b>{thing.recent}</b>Videos, last 14 days
-          </p>
+          {r.days != null && (
+            <p>
+              <b>{thing.before}</b>Videos, the {SPAN[r.key]} before
+            </p>
+          )}
         </div>
         <div class="tr-thing-cols">
           <section class="tr-box tr-thing-said">
-            <Head title="What the videos said" what="Newest first. Each opens the video at the moment it comes up." color={COLOR[thing.kind]} />
+            <Head title="What the videos said" what={`${r.days == null ? "Every video" : `The videos ${inRange(r)}`}, newest first. Each opens the video at the moment it comes up.`} color={COLOR[thing.kind]} />
             <ol class="tr-said">
               {said.map((s) => (
                 <li>
