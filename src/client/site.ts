@@ -1391,7 +1391,8 @@ if (noteBox) {
   toasts();
   if (owed() && !asking) asking = window.setTimeout(() => void sync(), 2500);
 
-  // A tool or a tip is noted as a whole, from its title. The editor presses the title with the
+  // A tool or a tip is noted as a whole, from its title, and so is any other heading of the report
+  // (a topic's, the hot take's, a shorter item's). The editor presses the title with the
   // right button (or holds it, on a touch screen) and is offered the note in a small menu of its
   // own, in place of the browser's. Once there is a note its numbered bubble sits to the right of
   // the title, and the menu offers to open it instead.
@@ -1402,10 +1403,13 @@ if (noteBox) {
       menu = null;
     };
     document.addEventListener("contextmenu", (e) => {
-      const title = e.target instanceof Element ? e.target.closest<HTMLElement>(".rp-picks h3[data-where]") : null;
+      const title = e.target instanceof Element ? e.target.closest<HTMLElement>(".report h2[data-where], .report h3[data-where]") : null;
       shutMenu();
       const link = title?.querySelector<HTMLAnchorElement>("a");
-      const quote = link?.textContent?.trim() ?? "";
+      // The heading's own words, without the number of a note already on it.
+      const words = title?.cloneNode(true) as HTMLElement | undefined;
+      words?.querySelectorAll(".rp-mark-n").forEach((n) => n.remove());
+      const quote = words?.textContent?.trim() ?? "";
       if (!title || !quote || noteBox.open) return;
       e.preventDefault();
       const where = title.dataset.where ?? "";

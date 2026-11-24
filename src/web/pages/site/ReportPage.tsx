@@ -147,7 +147,7 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
   const most = Math.max(1, ...e.threads.map((t) => t.channels));
   const followed = e.channels.length;
   // The notes are numbered in the order a reader meets them.
-  const order = ["lede", ...e.threads.flatMap((t) => [`thread:${t.id}:standfirst`, ...t.body.map((_, i) => `thread:${t.id}:body:${i}`), ...t.voices.map((_, i) => `thread:${t.id}:voice:${i}`)]), ...e.tools.flatMap((_, i) => [`tool:${i}:name`, `tool:${i}`]), ...e.tips.flatMap((_, i) => [`tip:${i}:name`, `tip:${i}`]), ...(e.opinion?.body ?? []).map((_, i) => `opinion:${i}`), ...e.radar.map((_, i) => `radar:${i}`), ...e.method.map((_, i) => `method:${i}`)];
+  const order = ["lede", ...e.threads.flatMap((t) => [`thread:${t.id}:title`, `thread:${t.id}:standfirst`, ...t.body.map((_, i) => `thread:${t.id}:body:${i}`), ...t.voices.map((_, i) => `thread:${t.id}:voice:${i}`)]), ...e.tools.flatMap((_, i) => [`tool:${i}:name`, `tool:${i}`]), ...e.tips.flatMap((_, i) => [`tip:${i}:name`, `tip:${i}`]), "opinion:title", ...(e.opinion?.body ?? []).map((_, i) => `opinion:${i}`), ...e.radar.flatMap((_, i) => [`radar:${i}:title`, `radar:${i}`]), ...e.method.map((_, i) => `method:${i}`)];
   const placed = [...e.notes].sort((a, b) => order.indexOf(a.where) - order.indexOf(b.where) || plainOf(blockText(e, a.where) ?? "").indexOf(a.quote) - plainOf(blockText(e, b.where) ?? "").indexOf(b.quote));
   const ctx: Ctx = { notes: e.notes, n: new Map(placed.map((x, i) => [x.id, i + 1])), editor: viewer?.admin === true };
   return (
@@ -241,7 +241,11 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
                 {two(i + 1)}
               </span>
               <div class="rp-thread-words">
-                <h2 class="rp-thread-title">{t.title}</h2>
+                <h2 class="rp-thread-title" data-where={`thread:${t.id}:title`}>
+                  {t.title}
+                  <TitleBubble where={`thread:${t.id}:title`} ctx={ctx} />
+                </h2>
+                <Exchanges notes={ctx.notes.filter((n) => n.where === `thread:${t.id}:title`)} ctx={ctx} />
                 <p class="rp-thread-meta">
                   {t.videos.length} videos
                   <i aria-hidden="true">·</i>
@@ -378,7 +382,11 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
         {e.opinion && (
           <section class="rp-opinion" id="take">
             <p class="rp-opinion-kicker">A hot take from a robot about the current state of robots</p>
-            <h2 class="rp-opinion-title">{e.opinion.title}</h2>
+            <h2 class="rp-opinion-title" data-where="opinion:title">
+              {e.opinion.title}
+              <TitleBubble where="opinion:title" ctx={ctx} />
+            </h2>
+            <Exchanges notes={ctx.notes.filter((n) => n.where === "opinion:title")} ctx={ctx} />
             {e.opinion.body.map((p, k) => (
               <Para text={p} where={`opinion:${k}`} ctx={ctx} />
             ))}
@@ -392,7 +400,11 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
             <ul class="rp-radar-grid">
               {e.radar.map((r, k) => (
                 <li>
-                  <h3>{r.publicId ? <a href={`/a/${r.publicId}`} target="_blank" rel="noopener">{r.title}</a> : r.title}</h3>
+                  <h3 data-where={`radar:${k}:title`}>
+                    {r.publicId ? <a href={`/a/${r.publicId}`} target="_blank" rel="noopener">{r.title}</a> : r.title}
+                    <TitleBubble where={`radar:${k}:title`} ctx={ctx} />
+                  </h3>
+                  <Exchanges notes={ctx.notes.filter((n) => n.where === `radar:${k}:title`)} ctx={ctx} />
                   <Para text={r.note} where={`radar:${k}`} ctx={ctx} />
                 </li>
               ))}
