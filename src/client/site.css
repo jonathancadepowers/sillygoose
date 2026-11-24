@@ -2053,7 +2053,6 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .rp-note-box { width: min(680px, calc(100vw - 32px)); max-height: min(86vh, 760px); }
 .rp-note-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 24px 4px; overscroll-behavior: contain; }
 .rp-note-body .rp-noted { display: block; }
-.report .rp-noted .rp-noted-kicker { margin: 0; font-family: var(--hand); font-size: 22px; line-height: 1; color: #6d685e; transform: rotate(-1deg); transform-origin: left center; }
 .rp-note-foot { border-top: 1px solid var(--rule); padding-top: 12px; }
 .rp-note-steps { display: flex; gap: 8px; }
 .rp-note-steps[hidden], .rp-note-foot[hidden] { display: none; }

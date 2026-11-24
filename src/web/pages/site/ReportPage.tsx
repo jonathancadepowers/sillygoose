@@ -72,7 +72,6 @@ const Exchanges: FC<{ notes: EditionNote[]; ctx: Ctx }> = ({ notes: mine, ctx })
   <>
       {mine.map((note) => (
         <aside class="rp-noted" id={`note-${note.id}`} data-n={ctx.n.get(note.id)} data-live={note.live ? "true" : undefined} data-waiting={note.turns.at(-1)?.who === "editor" ? "true" : undefined} hidden>
-          <p class="rp-noted-kicker">Jonathan pushed back</p>
           <blockquote class="rp-noted-quote">{note.quote}</blockquote>
           <ol class="rp-noted-turns">
             {note.turns.map((t) => (

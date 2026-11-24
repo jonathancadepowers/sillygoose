@@ -1502,13 +1502,10 @@ if (noteBox) {
     fresh = { where, quote };
     const aside = document.createElement("aside");
     aside.className = "rp-noted";
-    const kicker = document.createElement("p");
-    kicker.className = "rp-noted-kicker";
-    kicker.textContent = "A new note";
     const said = document.createElement("blockquote");
     said.className = "rp-noted-quote";
     said.textContent = quote;
-    aside.append(kicker, said);
+    aside.append(said);
     body.replaceChildren(aside);
     set(".rp-note-num", "New Discussion");
     set(".rp-note-pos", "");
