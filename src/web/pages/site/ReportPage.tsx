@@ -441,7 +441,7 @@ export const ReportPage: FC<{ edition: Edition; review?: Review | null; viewer?:
             <ol>
               <li>
                 Every other week, Silly Goose grabs the transcript of new videos from a{" "}
-                <a href="/channels" target="_blank" rel="noopener">curated list of YouTubers</a> who (I think) say the smartest, most interesting things about AI.
+                <a href="#sources" class="rp-huh-to">curated list of YouTubers</a> who (I think) say the smartest, most interesting things about AI.
                 That's 200-ish videos.
               </li>
               <li>

@@ -854,6 +854,8 @@ if (huhBox) {
   huhBox.querySelector(".prompt-close")?.addEventListener("click", () => huhBox.close());
   huhBox.addEventListener("click", (e) => {
     if (e.target === huhBox) huhBox.close();
+    // A link to a part of this page (the sources): the panel steps aside so the page can be seen going there.
+    else if (e.target instanceof Element && e.target.closest('a[href^="#"]')) huhBox.close();
   });
 }
 
