@@ -777,6 +777,39 @@ if (navMenus.length) {
   });
 }
 
+// Leaving a page, and coming Back to it. The browser animates from one page to the next (the
+// goose glides: @view-transition in home.css), and while that runs, the page on screen is only a
+// picture of the old one: presses on it do nothing. That picture showed the menu still open, and if
+// the next page was slow to be ready it stayed up for seconds, looking like a menu that had stopped
+// working. So the glide is kept for the one change it was made for, the homepage handing over to a
+// video's analysis, and skipped everywhere else, Back and Forward included. A menu is shut as the
+// page is left, and again if the browser brings the page back from its memory as it was.
+type Skippable = { skipTransition(): void; ready?: Promise<unknown>; finished?: Promise<unknown>; updateCallbackDone?: Promise<unknown> };
+type PageSwap = Event & { viewTransition?: Skippable | null; activation?: { navigationType?: string; entry?: { url?: string } } | null };
+window.addEventListener("pageswap", (event) => {
+  const e = event as PageSwap;
+  document.querySelectorAll<HTMLDetailsElement>(".nav-menu[open]").forEach((menu) => (menu.open = false));
+  if (!e.viewTransition) return;
+  const to = e.activation?.entry?.url ? new URL(e.activation.entry.url, location.href) : null;
+  const handOver = location.pathname === "/" && !!to && to.pathname.startsWith("/a/") && e.activation?.navigationType !== "traverse";
+  if (handOver) return;
+  // A skipped transition says so by rejecting its promises; that is not an error here.
+  for (const p of [e.viewTransition.ready, e.viewTransition.finished, e.viewTransition.updateCallbackDone]) p?.catch(() => {});
+  e.viewTransition.skipTransition();
+});
+// The page arrived at gets the same choice: only a handover from the homepage glides.
+window.addEventListener("pagereveal", (event) => {
+  const e = event as Event & { viewTransition?: Skippable | null };
+  if (!e.viewTransition) return;
+  for (const p of [e.viewTransition.ready, e.viewTransition.finished, e.viewTransition.updateCallbackDone]) p?.catch(() => {});
+  const from = document.referrer ? new URL(document.referrer) : null;
+  const traverse = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "back_forward";
+  if (traverse || !(from?.origin === location.origin && from.pathname === "/" && location.pathname.startsWith("/a/"))) e.viewTransition.skipTransition();
+});
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted) document.querySelectorAll<HTMLDetailsElement>(".nav-menu[open]").forEach((menu) => (menu.open = false));
+});
+
 // Signing in by email. "Continue with email" swaps itself for the form; the
 // form is sent from here (the server answers nothing else), and the answer,
 // "check your inbox" or what went wrong, is shown in its place.
