@@ -26,6 +26,7 @@ import { parseReplay } from "./replay.js";
 import { authRoutes, viewerFrom } from "./routes/auth.js";
 import { notebookRoutes } from "./routes/notebook.js";
 import { reportRoutes } from "./routes/report.js";
+import { shareRoutes } from "./routes/shares.js";
 import { adminRoutes } from "./routes/admin.js";
 import { marksOn, recordView } from "./notebook.js";
 
@@ -38,6 +39,15 @@ app.use(logger());
 app.use(makeCloudflareOnly({ enforce: isProduction && config.REQUIRE_CLOUDFLARE, home: config.PUBLIC_ORIGIN.replace(/\/$/, "") }));
 // One address for the site, https and without "www." (see canonical.ts).
 app.use(makeCanonical({ enforce: isProduction, home: config.PUBLIC_ORIGIN }));
+// No other site may show these pages in a frame, except a share's embed card
+// (routes/shares.tsx), which sets its own rule.
+app.use("*", async (c, next) => {
+  await next();
+  if (!/^\/s\/[a-z0-9]+\/embed$/.test(c.req.path)) {
+    c.header("X-Frame-Options", "SAMEORIGIN");
+    if (!c.res.headers.has("Content-Security-Policy")) c.header("Content-Security-Policy", "frame-ancestors 'self'");
+  }
+});
 app.use("/assets/*", serveStatic({ root: "./public" }));
 app.use("/img/*", serveStatic({ root: "./public" })); // hand-placed images; Vite empties /assets on build
 // The dev-only endpoints: open in development, closed in production unless
@@ -51,6 +61,7 @@ app.route("/", authRoutes);
 app.route("/", notebookRoutes);
 app.route("/", adminRoutes);
 app.route("/", reportRoutes);
+app.route("/", shareRoutes);
 
 // The site has three pages: the homepage, an analysis page, and the library
 // of every video analysed so far (reached from the navbar's menu bars).

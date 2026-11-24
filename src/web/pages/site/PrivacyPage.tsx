@@ -15,7 +15,7 @@ export const PrivacyPage: FC<{ viewer?: Viewer | null }> = ({ viewer }) => (
       <p class="prose-date">Last updated November 24, 2026</p>
 
       <p>
-        Silly Goose (sillygoose.tv) is run by Jonathan Powers. This page says what the site keeps about you, why, and how to have it removed. The short version: if you sign in we keep your email address, and that is all we know about you.
+        Silly Goose (sillygoose.tv) is run by Jonathan Powers. This page says what the site keeps about you, why, and how to have it removed. The short version: if you sign in we keep your email address, and if you share something, the name you chose to show on it. That is all we know about you.
       </p>
 
       <h2>If you sign in</h2>
@@ -30,10 +30,11 @@ export const PrivacyPage: FC<{ viewer?: Viewer | null }> = ({ viewer }) => (
       <p>Whichever ways you sign in, the same email address always leads to the same Silly Goose account.</p>
       <p>While you are signed in, we also keep what fills your Notebook: the insights you pin and the things you hide, each with the time. Only you can see your Notebook. Nothing in it is shown to other visitors or shared with anyone.</p>
       <p>We also keep a record of the videos whose analysis you open and the insights whose moment in the video you play, each with the time. We use it to see how the site is used. It is not shown to other visitors or shared with anyone.</p>
+      <p>If you share an insight, we keep the share: the insight, the name you chose to show on it, your note if you wrote one, and when you made it. A share is public. Anyone with its link can see it, and it can be shown on other websites. Your email address is never shown on it. You can change the name or the note, or delete the share, at any time. We count how often each share is opened, without recording who opened it. Its video loads from YouTube only when someone presses play.</p>
       <p>We use your email address only to identify your account. We do not send marketing email, and we do not sell or share your address with anyone.</p>
 
       <h2>Cookies</h2>
-      <p>Silly Goose sets a cookie only when you sign in: one that keeps you signed in on that browser for up to sixty days, and a short-lived one used during the sign-in itself. Logging out removes the first. We do not use advertising or tracking cookies.</p>
+      <p>Silly Goose sets a cookie only when you sign in: one that keeps you signed in on that browser for up to sixty days, and a short-lived one used during the sign-in itself. Logging out removes the first. If you close the "early research preview" note without signing in, a cookie remembers that until you close your browser. We do not use advertising or tracking cookies.</p>
       <p>Cloudflare, which protects the site from abuse, may set a cookie of its own to tell people from bots.</p>
 
       <h2>Videos you submit</h2>

@@ -25,7 +25,7 @@ notebookRoutes.get("/notebook", async (c) => {
 });
 
 // Sent only by the site's own script: JSON, from this site, by someone signed in.
-const sender = async (c: Context) => {
+export const sender = async (c: Context) => {
   if (!(c.req.header("content-type") ?? "").includes("application/json")) return { refusal: c.json({ error: "Not understood." }, 400) };
   const home = isProduction ? config.PUBLIC_ORIGIN.replace(/\/$/, "") : new URL(c.req.url).origin;
   const from = c.req.header("origin");

@@ -5,8 +5,11 @@ import "@fontsource-variable/archivo/wdth-italic.css";
 import "@fontsource-variable/caveat/wght.css";
 import "./site.css";
 import "./timeline.css";
+import "./share-video.css";
+import "./share.css";
 import "./home.css";
 import { startHome } from "./home.js";
+import { shareInsight, startSharing } from "./share.js";
 import { startNotebook } from "./notebook.js";
 import { enhanceTimeline } from "./timeline.js";
 import { startLive } from "./live.js";
@@ -1103,6 +1106,10 @@ if (signedIn) {
     const item = button.dataset.item!;
     // On the Trends page the switch sits in a row's heading, which a press would otherwise open.
     if (button.closest("summary")) e.preventDefault();
+    if (button.dataset.mark === "share") {
+      void shareInsight(item, button);
+      return;
+    }
     if (button.dataset.mark === "hide") {
       // Hide (or show again): the server says which rows that takes off this
       // page, since the same thing may be here under more than one name.
@@ -1762,3 +1769,6 @@ if (stackEl && pillEl) {
   }).observe(pillEl.parentElement ?? document.body, { childList: true });
   lift();
 }
+
+// Shared insights: the share page, the name box, the Settings name (share.ts).
+startSharing();

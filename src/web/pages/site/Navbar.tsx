@@ -217,7 +217,7 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
           </button>
         </div>
         <div class="about-body">
-          <p>Sign up to pin the insights worth coming back to, and to hide the tools, terms and tips you don’t care about.</p>
+          <p>Sign up to pin the insights worth coming back to, hide the tools, terms and tips you don’t care about, and share the moments worth passing on.</p>
           <div class="join-with">
             <a class="acct-with" href="/auth/google" rel="nofollow">
               <GoogleMark />
@@ -245,6 +245,49 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
         </div>
       </dialog>
     )}
+    {/* The first time someone shares: the name their shares will show. A
+        made-up one is filled in (site.ts), so one press accepts it. Also
+        opened by "Change name" on a share page. */}
+    {viewer && (
+      <dialog class="prompt about name-box" aria-labelledby="name-title">
+        <div class="prompt-head">
+          <div>
+            <h2 class="prompt-title" id="name-title">
+              Your shares need a name
+            </h2>
+          </div>
+          <button type="button" class="pip-min prompt-close" aria-label="Close" title="Close">
+            <svg viewBox="0 0 10 10" aria-hidden="true">
+              <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+        <form class="about-body name-form" novalidate>
+          <p class="name-lede">It goes on every page you share. We made one up for you. Keep it, or type your own.</p>
+          <label class="name-label" for="name-in">
+            Shown on your shares as
+          </label>
+          <div class="name-row">
+            <input id="name-in" class="name-input" type="text" maxlength={40} autocomplete="off" spellcheck={false} />
+            <button type="button" class="name-again" aria-label="Make up another name" title="Make up another name">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+          </div>
+          <p class="name-small">Change it any time in Settings. Your email is never shown.</p>
+          <p class="name-msg" role="alert" hidden></p>
+          <div class="name-acts">
+            <button type="submit" class="name-go">
+              Share as <span class="name-echo"></span>
+            </button>
+            <button type="button" class="name-later">
+              Not now
+            </button>
+          </div>
+        </form>
+      </dialog>
+    )}
     {/* The signed-in person's own settings: the same kind of panel. Each
         setting is a title and its choices; they are kept in this browser
         (site.ts), since what suits a phone need not suit a laptop. */}
@@ -263,6 +306,16 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
           </button>
         </div>
         <div class="about-body">
+          <form class="set-name" novalidate>
+            <label for="set-name-in">Name on your shares</label>
+            <div class="name-row">
+              <input id="set-name-in" class="name-input" type="text" maxlength={40} autocomplete="nickname" value={viewer.displayName ?? ""} placeholder="Not set until you first share" />
+              <button type="submit" class="name-save">
+                Save
+              </button>
+            </div>
+            <p class="name-msg" role="status" hidden></p>
+          </form>
           <fieldset class="set-one" data-setting="claude-open">
             <legend>Open Claude in</legend>
             <label>

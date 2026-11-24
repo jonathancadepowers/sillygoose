@@ -372,7 +372,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                           </span>
                         )}
                         {/* Signed out, they are drawn the same, and a press offers an account (site.ts). */}
-                        <MarkButtons id={t.id} name={t.name} pinned={marks?.pin.has(t.id) ?? false} hidden={t.hidden ?? false} tips noun={def.section === "argument" ? "tip" : def.one} />
+                        <MarkButtons id={t.id} name={t.name} pinned={marks?.pin.has(t.id) ?? false} hidden={t.hidden ?? false} tips noun={def.section === "argument" ? "tip" : def.one} share />
                       </div>
                   </div>
                 </li>

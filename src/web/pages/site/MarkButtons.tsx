@@ -23,7 +23,8 @@ const EYE = "M2.2 12c2.3-4.2 5.7-6.3 9.8-6.3s7.5 2.1 9.8 6.3c-2.3 4.2-5.7 6.3-9.
 // `tips`: say what each does in the site's own small label over the button
 // (see [data-tip] in site.css) in place of the browser's slower one.
 // `noun`: what kind of thing Hide would hide ("tool", "term", "tip"), named in its label.
-export const MarkButtons: FC<{ id: string; name: string; pinned: boolean; hidden?: boolean; tips?: boolean; noun?: string }> = ({ id, name, pinned, hidden, tips, noun }) => (
+// `share`: a fourth switch that shares the insight on a page of its own (routes/shares.tsx).
+export const MarkButtons: FC<{ id: string; name: string; pinned: boolean; hidden?: boolean; tips?: boolean; noun?: string; share?: boolean }> = ({ id, name, pinned, hidden, tips, noun, share }) => (
   <span class="marks">
     <button type="button" class="mark mark-pin" data-mark="pin" data-item={id} aria-pressed={pinned ? "true" : "false"} aria-label={`Pin: ${name}`} title={tips ? undefined : "Pin"} data-tip={tips ? "Pin for later" : undefined} data-tip-on={tips ? "Pinned" : undefined}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -35,6 +36,16 @@ export const MarkButtons: FC<{ id: string; name: string; pinned: boolean; hidden
       </svg>
     </button>
     {hidden != null && <HideMark id={id} name={name} hidden={hidden} tips={tips} noun={noun} />}
+    {share && (
+      <button type="button" class="mark mark-share" data-mark="share" data-item={id} aria-label={`Share: ${name}`} data-tip={`Share this ${noun ?? "insight"}`}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path class="mark-shape" d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" stroke-width="2.1" />
+            <path class="mark-point" d="M12 15V3.5M7.5 8l4.5-4.5L16.5 8" stroke-width="2.1" />
+          </g>
+        </svg>
+      </button>
+    )}
   </span>
 );
 

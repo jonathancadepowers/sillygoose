@@ -742,8 +742,8 @@ td.tr-c-ch { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-it
 }
 .item-side [data-tip-on][aria-pressed="true"]::after, .tr-c-hide [data-tip-on][aria-pressed="true"]::after { content: attr(data-tip-on); }
 .item-side [data-tip]:focus-visible::after, .tr-c-hide [data-tip]:focus-visible::after { visibility: visible; opacity: 1; transition-delay: 0s; }
-/* Hide is the last box on the right, and its label is long: it lines up with the box's right edge. */
-.item-side .mark-hide::after, .tr-c-hide .mark-hide::after { left: auto; right: 0; transform: none; }
+/* The last box on the right (Share, or Hide) has a long label: it lines up with the box's right edge. */
+.item-side .mark:last-child::after, .tr-c-hide .mark-hide::after { left: auto; right: 0; transform: none; }
 @media (hover: hover) {
   .item-side [data-tip]:hover::after, .tr-c-hide [data-tip]:hover::after { visibility: visible; opacity: 1; transition-delay: 0.25s; }
 }
@@ -1630,6 +1630,8 @@ th[aria-sort="ascending"] .nb-sort::after { transform: rotate(180deg); }
 /* Hide: the third switch on a row. Not set, a plain eye; set (the row is
    among the hidden ones), the eye is struck through. */
 .mark-hide { --mark: #cfc9bc; }
+.mark-share { --mark: var(--orange); }
+.mark-share .mark-shape, .item-acts .mark-share .mark-shape { fill: none; }
 .mark-hide .mark-strike { opacity: 0; }
 .mark-hide[aria-pressed="true"] .mark-strike { opacity: 1; }
 .mark-hide[aria-pressed="true"] .mark-shape { fill: none; }
@@ -2133,6 +2135,27 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .toast-stack .rp-toasts { position: static; width: auto; }
 .pv-toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 4px; padding: 12px 6px 12px 14px; border: 1.5px solid var(--ink); border-left: 6px solid var(--orange); border-radius: 8px; background: #f7f4ee; box-shadow: 0 6px 18px rgba(28, 28, 28, 0.16); animation: rp-toast-in 0.22s ease-out; }
 .preview-shut .pv-toast { display: none; }
+.sg-flash { pointer-events: auto; padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: 8px; font-size: 14px; font-weight: 600; background: #f7f4ee; box-shadow: 0 6px 18px rgba(28, 28, 28, 0.16); animation: rp-toast-in 0.22s ease-out; }
+/* The name box (first share) and the Settings name field. */
+.name-form { display: flex; flex-direction: column; gap: 10px; }
+.name-form p { margin: 0; }
+.name-lede { color: #3a3833; }
+.name-label, .set-name label { font-size: 13px; font-weight: 700; }
+.name-row { display: flex; gap: 6px; }
+.name-input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid #cfc9bc; border-radius: 6px; font: inherit; font-size: 16px; color: var(--ink); background: #fff; }
+.name-input:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
+.name-again, .name-save { flex: none; display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 12px; border: 1px solid #cfc9bc; border-radius: 6px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); background: #fff; cursor: pointer; }
+.name-again svg { width: 20px; height: 20px; }
+.name-again:hover, .name-save:hover { background: #f7f4ee; }
+.name-small { font-size: 13px; color: #6d685e; }
+.about-body .name-msg { font-size: 14px; color: #a9431c; }
+.about-body .name-msg[data-kind="ok"] { color: #3f7a32; }
+.name-msg[hidden] { display: none; }
+.name-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.name-go { flex: 1; min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px; font: inherit; font-size: 15px; font-weight: 800; color: var(--ink); background: var(--orange); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name-go:disabled { opacity: 0.6; }
+.name-later { min-height: 44px; padding: 0 16px; border: 1px solid #cfc9bc; border-radius: 6px; font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); background: transparent; cursor: pointer; }
+.set-name { display: flex; flex-direction: column; gap: 8px; margin: 0 0 18px; padding-bottom: 18px; border-bottom: 1px solid var(--rule); }
 .pv-toast-words { flex: 1; min-width: 0; }
 .pv-toast-words strong { display: block; font-size: 14px; font-weight: 800; line-height: 19px; color: var(--ink); }
 .pv-toast-words p { margin: 4px 0 0; font-size: 13px; line-height: 18px; color: #5e594f; }

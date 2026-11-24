@@ -1,4 +1,4 @@
-import type { FC, PropsWithChildren } from "hono/jsx";
+import type { Child, FC, PropsWithChildren } from "hono/jsx";
 import { Navbar, type SitePage } from "./Navbar.js";
 import { asset } from "../../assets.js";
 import type { Viewer } from "../../auth/session.js";
@@ -6,7 +6,8 @@ import type { Viewer } from "../../auth/session.js";
 // Shell for the real UI: page background, navbar, then the page content.
 // "current" tells the navbar's menu which of its pages this is; "viewer" is
 // the person signed in, if anyone, for its account corner.
-export const SiteLayout: FC<PropsWithChildren<{ title?: string; current?: SitePage; viewer?: Viewer | null }>> = ({ title, current, viewer, children }) => (
+// "head": anything more for the page's <head> (a shared insight's link-preview tags).
+export const SiteLayout: FC<PropsWithChildren<{ title?: string; current?: SitePage; viewer?: Viewer | null; head?: Child }>> = ({ title, current, viewer, head, children }) => (
   <html lang="en">
     <head>
       <meta charset="utf-8" />
@@ -24,6 +25,7 @@ export const SiteLayout: FC<PropsWithChildren<{ title?: string; current?: SitePa
       />
       <title>{title ? `${title} · Silly Goose` : "Silly Goose"}</title>
       <link rel="stylesheet" href={asset("site.css")} />
+      {head}
     </head>
     <body>
       <Navbar current={current} viewer={viewer} />

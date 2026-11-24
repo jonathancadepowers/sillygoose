@@ -285,6 +285,10 @@ export const users = pgTable(
     // When they put away the "early research preview" toast; it is not shown
     // to them again. Signed out, a session cookie does the same (sg_preview).
     previewShutAt: timestamp("preview_shut_at", { withTimezone: true }),
+    // The name shown on the pages they share ("Curious Goose 4821", or their
+    // own). Asked for the first time they share, never at sign-up; null until
+    // then. The email address is never shown anywhere.
+    displayName: text("display_name"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("users_email").on(t.email), uniqueIndex("users_username").on(t.username)],
@@ -455,3 +459,29 @@ export const ingestChecks = pgTable("ingest_checks", {
   events: jsonb("events").$type<CheckEvent[]>().notNull().default([]),
   error: text("error"),
 });
+
+// An insight someone has shared: a page of its own at /s/<public_id>, with the
+// video at that moment, the insight, and an optional note from the sharer.
+// The insight's words and moment are copied in when it is shared, so the page
+// still stands if the analysis is run again and its rows are replaced
+// (`item_id` then goes to null). One share per person per insight. `views`:
+// how often someone other than the sharer opened the page or its embed.
+export const shares = pgTable(
+  "shares",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    publicId: text("public_id").notNull().$defaultFn(newPublicId),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    itemId: uuid("item_id").references(() => analysisItems.id, { onDelete: "set null" }),
+    sourceId: uuid("source_id").notNull().references(() => sources.id, { onDelete: "cascade" }),
+    section: text("section").$type<ItemSection>().notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    seconds: real("seconds").notNull(),
+    note: text("note"),
+    views: integer("views").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("shares_public_id").on(t.publicId), uniqueIndex("shares_user_item").on(t.userId, t.itemId), index("shares_user_created").on(t.userId, t.createdAt)],
+);
