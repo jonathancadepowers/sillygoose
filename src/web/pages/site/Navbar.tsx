@@ -34,8 +34,8 @@ const MENU: { key: SitePage; href: string; label: string; mine?: boolean; admin?
   { key: "trends", href: "/trends", label: "Trends" },
   { key: "models", href: "/models", label: "Frontier Models" },
   { key: "notebook", href: "/notebook", label: "My Notebook", mine: true },
-  { key: "privacy", href: "/privacy", label: "Privacy Policy" },
   { key: "admin", href: "/admin", label: "Admin", admin: true },
+  { key: "privacy", href: "/privacy", label: "Privacy Policy" },
 ];
 
 export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ current, viewer }) => (
