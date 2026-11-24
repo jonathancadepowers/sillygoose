@@ -20,6 +20,7 @@ import { startNotebook } from "./notebook.js";
 import { enhanceTimeline } from "./timeline.js";
 import { startLive } from "./live.js";
 import { formatTime } from "../shared/timeline.js";
+import { ago } from "../shared/ago.js";
 
 // A person's own settings, kept in this browser (what suits a phone need not
 // suit a laptop). Changed in the Settings panel under the account menu.
@@ -958,6 +959,17 @@ if (huhBox) {
     // A link to a part of this page (the sources): the panel steps aside so the page can be seen going there.
     else if (e.target instanceof Element && e.target.closest('a[href^="#"]')) huhBox.close();
   });
+}
+
+// "Last video analyzed 12 mins ago" under the homepage's headline, kept current while the page is open.
+const lastAnalyzed = document.querySelector<HTMLTimeElement>("time.hero-ago");
+if (lastAnalyzed) {
+  const at = Date.parse(lastAnalyzed.dateTime);
+  if (!Number.isNaN(at)) {
+    const tick = () => (lastAnalyzed.textContent = ago(at));
+    tick();
+    window.setInterval(tick, 30_000);
+  }
 }
 
 // The channels we follow, from "26 AI channels" under the homepage's headline.

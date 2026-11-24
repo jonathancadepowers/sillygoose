@@ -23,7 +23,8 @@
 .hero-br { display: none; }
 .hero-hl { display: inline; padding: 0 0.06em; background: linear-gradient(transparent 52%, var(--orange) 52%, var(--orange) 92%, transparent 92%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .hero-sub { max-width: 46em; margin: 0; font-size: clamp(17px, 1.5vw, 19px); line-height: 1.5; color: #3a3833; }
-.hero-meta { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6d685e; }
+.hero-meta { display: inline-flex; align-items: flex-start; gap: 10px; margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; line-height: 18px; text-transform: uppercase; color: #6d685e; }
+.hero-meta .hero-dot { margin-top: 5px; }
 .hero-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #3f9a4a; box-shadow: 0 0 0 0 rgba(63, 154, 74, 0.5); animation: hero-live 2.2s ease-out infinite; }
 @keyframes hero-live { 70% { box-shadow: 0 0 0 7px rgba(63, 154, 74, 0); } 100% { box-shadow: 0 0 0 0 rgba(63, 154, 74, 0); } }
 

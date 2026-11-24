@@ -2,6 +2,7 @@ import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
 import { Goose } from "./Goose.js";
 import { Subscribe } from "./Subscribe.js";
+import { ago } from "../../../shared/ago.js";
 import type { Viewer } from "../../auth/session.js";
 
 // The homepage, for someone who has never been here: the goose, then three
@@ -18,7 +19,7 @@ import type { Viewer } from "../../auth/session.js";
 // itself in. Without JavaScript the form simply posts and the server redirects.
 export type FollowedChannel = { id: string; name: string; handle: string; videos: number };
 
-export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: FollowedChannel[]; report: { videos: number; channels: number } | null; library: number }> = ({ viewer, channels, followed, report, library }) => (
+export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: FollowedChannel[]; report: { videos: number; channels: number } | null; library: number; lastAnalyzed?: Date | null }> = ({ viewer, channels, followed, report, library, lastAnalyzed }) => (
   <SiteLayout current="home" viewer={viewer}>
     <article class="home" data-state="idle">
       {/* The hero: what the site is for, in as few words as will carry it, and
@@ -34,11 +35,23 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: 
           {channels > 0 && (
             <p class="hero-meta">
               <i class="hero-dot" aria-hidden="true"></i>
-              Following{" "}
-              <button type="button" class="hero-channels" aria-haspopup="dialog">
-                {channels} AI channels
-              </button>
-              , checked every three hours
+              <span>
+                Following YouTube’s best{" "}
+                <button type="button" class="hero-channels" aria-haspopup="dialog">
+                  {channels} AI channels
+                </button>
+                , checked every three hours.
+                {lastAnalyzed && (
+                  <>
+                    {" "}
+                    Last video analyzed{" "}
+                    <time class="hero-ago" datetime={lastAnalyzed.toISOString()}>
+                      {ago(lastAnalyzed)}
+                    </time>
+                    .
+                  </>
+                )}
+              </span>
             </p>
           )}
         </div>

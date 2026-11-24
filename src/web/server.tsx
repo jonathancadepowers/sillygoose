@@ -72,7 +72,7 @@ app.route("/", shareRoutes);
 app.get("/", async (c) => {
   const report = editions()[0] ?? null; // the one "Read the latest report" opens (/report)
   const [followed, counts] = await Promise.all([loadFollowed(), videoCounts()]);
-  const [{ n } = { n: 0 }] = ((await db.execute(sql`select count(distinct source_id)::int as n from analyses where status = 'complete'`)).rows ?? []) as { n: number }[];
+  const [{ n, last } = { n: 0, last: null }] = ((await db.execute(sql`select count(distinct source_id)::int as n, max(completed_at) as last from analyses where status = 'complete'`)).rows ?? []) as { n: number; last: string | Date | null }[];
   return c.html(
     <HomePage
       viewer={await viewerFrom(c)}
@@ -80,6 +80,7 @@ app.get("/", async (c) => {
       followed={followed.map((f) => ({ id: f.id, name: f.name, handle: f.handle, videos: counts.get(f.id) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }))}
       report={report ? { videos: report.corpus.length, channels: report.channels.length } : null}
       library={Number(n)}
+      lastAnalyzed={last ? new Date(last) : null}
     />,
   );
 });
