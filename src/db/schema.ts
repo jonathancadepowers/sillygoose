@@ -471,6 +471,10 @@ export const shares = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     publicId: text("public_id").notNull().$defaultFn(newPublicId),
+    // "insight": one insight, at its moment. "video": the whole video, with
+    // exactly three moments picked from it (share_moments); its section,
+    // title and description are then the first moment's and are not shown.
+    kind: text("kind").$type<"insight" | "video">().notNull().default("insight"),
     userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
     itemId: uuid("item_id").references(() => analysisItems.id, { onDelete: "set null" }),
     sourceId: uuid("source_id").notNull().references(() => sources.id, { onDelete: "cascade" }),
@@ -488,4 +492,21 @@ export const shares = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("shares_public_id").on(t.publicId), uniqueIndex("shares_user_item").on(t.userId, t.itemId), index("shares_user_created").on(t.userId, t.createdAt)],
+);
+
+// The three moments of a video share, in the video's order (position 1 to 3),
+// each copied in when picked, like a single share's insight.
+export const shareMoments = pgTable(
+  "share_moments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    shareId: uuid("share_id").notNull().references(() => shares.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    itemId: uuid("item_id").references(() => analysisItems.id, { onDelete: "set null" }),
+    section: text("section").$type<ItemSection>().notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    seconds: real("seconds").notNull(),
+  },
+  (t) => [uniqueIndex("share_moments_share_position").on(t.shareId, t.position)],
 );

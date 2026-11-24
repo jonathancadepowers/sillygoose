@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { config, isProduction } from "../../config.js";
 import { viewerFrom } from "./auth.js";
 import { sender } from "./notebook.js";
-import { countView, deleteShare, insightCounts, INTRO_MAX, loadShare, setDisplayName, setIntro, setNote, setStart, shareItem } from "../shares.js";
+import { countView, deleteShare, insightCounts, INTRO_MAX, loadShare, setDisplayName, setIntro, setMoments, setNote, setStart, shareItem, shareVideo } from "../shares.js";
 import { EmbedPage, embedHeight, ShareGonePage, SharePage, usualIntro } from "../pages/site/SharePage.js";
 
 // Shared insights.
@@ -11,6 +11,8 @@ import { EmbedPage, embedHeight, ShareGonePage, SharePage, usualIntro } from "..
 //   GET  /s/<id>/embed      the card other sites put in an iframe (the one page that may be framed)
 //   GET  /oembed?url=...    oEmbed, so blogging tools turn a pasted share link into the card
 //   POST /me/shares         {item}: share it, or find the share already made; {needName} the first time
+//   POST /me/video-shares   {items: [3]}: share the whole video with three moments from it
+//   POST /s/<id>/moments    {items: [3]}: a video share's moments, swapped
 //   POST /me/name           {name}: the name shown on your shares
 //   POST /s/<id>/note       {note}: the sharer's note (empty: none)
 //   POST /s/<id>/start      {seconds}: where the video starts
@@ -56,19 +58,20 @@ shareRoutes.get("/oembed", async (c) => {
   const maxwidth = Number(c.req.query("maxwidth")) || 640;
   const width = Math.max(280, Math.min(640, maxwidth));
   const height = embedHeight(share);
+  const title = share.kind === "video" ? (share.video.title ?? "A video worth watching") : share.title;
   return c.json({
     version: "1.0",
     type: "rich",
     provider_name: "Silly Goose",
     provider_url: `${origin}/`,
-    title: share.title,
+    title,
     author_name: share.sharer,
     width,
     height,
     thumbnail_url: `${origin}/thumb/${encodeURIComponent(share.video.externalId)}.jpg`,
     thumbnail_width: 480,
     thumbnail_height: 360,
-    html: `<iframe src="${origin}/s/${share.publicId}/embed" width="${width}" height="${height}" style="border:0;max-width:100%" title="Silly Goose: ${share.title.replace(/[<>&"]/g, "")}" loading="lazy"></iframe>`,
+    html: `<iframe src="${origin}/s/${share.publicId}/embed" width="${width}" height="${height}" style="border:0;max-width:100%" title="Silly Goose: ${title.replace(/[<>&"]/g, "")}" loading="lazy"></iframe>`,
   });
 });
 
@@ -79,6 +82,24 @@ shareRoutes.post("/me/shares", async (c) => {
   const r = await shareItem(viewer.id, viewer.displayName, String(body?.item ?? ""));
   if ("error" in r) return c.json({ error: r.error }, r.status);
   return c.json(r);
+});
+
+shareRoutes.post("/me/video-shares", async (c) => {
+  const { viewer, refusal } = await sender(c);
+  if (!viewer) return refusal;
+  const body = (await c.req.json().catch(() => null)) as { items?: unknown } | null;
+  const r = await shareVideo(viewer.id, viewer.displayName, body?.items);
+  if ("error" in r) return c.json({ error: r.error }, r.status);
+  return c.json(r);
+});
+
+shareRoutes.post("/s/:id/moments", async (c) => {
+  const { viewer, refusal } = await sender(c);
+  if (!viewer) return refusal;
+  const share = await loadShare(c.req.param("id"));
+  if (!share || share.userId !== viewer.id) return c.json({ error: "Not found." }, 404);
+  const body = (await c.req.json().catch(() => null)) as { items?: unknown } | null;
+  return (await setMoments(share, body?.items)) ? c.json({ path: `/s/${share.publicId}` }) : c.json({ error: "Pick exactly three moments from this video." }, 400);
 });
 
 shareRoutes.post("/me/name", async (c) => {

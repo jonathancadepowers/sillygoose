@@ -119,3 +119,82 @@
   .sh-card { flex: none; padding: 16px 18px; }
   .sh-card-big { font-size: 16px; }
 }
+
+/* A whole video with three moments (VideoSharePage). */
+.vs-strip { position: relative; height: 30px; margin: 2px 15px 0; }
+.vs-strip::before { content: ""; position: absolute; left: -15px; right: -15px; top: 13px; height: 4px; border-radius: 2px; background: #d8d2c6; }
+.vs-dot { position: absolute; top: 0; transform: translateX(-50%); display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid var(--paper); border-radius: 50%; font-size: 12px; font-weight: 800; color: var(--ink); text-decoration: none; }
+.vs-dot:hover { transform: translateX(-50%) scale(1.12); }
+.vs-tool { background: var(--blue); }
+.vs-term { background: var(--orange); }
+.vs-argument { background: var(--green); }
+.vs-moments { display: flex; flex-direction: column; gap: 14px; }
+.vs-h { margin: 0; font-size: 28px; font-weight: 900; font-stretch: 88%; line-height: 1.15; text-wrap: pretty; }
+.vs-moment { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 16px; padding: 20px; border: 1px solid #e0dacf; border-radius: 8px; background: #f7f4ef; scroll-margin-top: 16px; }
+.vs-moment:target { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.vs-n { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 15px; font-weight: 900; }
+.vs-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.vs-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.vs-jump { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 0; border-radius: 5px; font: inherit; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--paper); background: var(--block-head-bg); cursor: pointer; }
+.vs-jump:hover { background: #111; }
+.vs-jump:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.vs-title { margin: 0; font-size: 21px; font-weight: 800; line-height: 1.25; text-wrap: pretty; }
+.vs-desc { margin: 0; font-size: 16px; line-height: 1.5; color: #3a3833; }
+.vs-swap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 10px; border: 2px dashed #e0a800; border-radius: 6px; }
+.vs-swap .sh-btn { height: 36px; padding: 0 12px; font-size: 13px; }
+.vs-swap span { font-size: 12px; color: #6d685e; }
+@media (max-width: 640px) {
+  .vs-strip { margin: 2px 31px 0; }
+  .vs-h { font-size: 23px; }
+  .vs-moment { grid-template-columns: 30px minmax(0, 1fr); gap: 12px; padding: 16px; }
+  .vs-n { width: 28px; height: 28px; font-size: 13px; }
+  .vs-title { font-size: 18px; }
+}
+
+/* Picking three moments on an analysis page (AnalysisPage.tsx, VideoSharePicker). */
+.vs-pick { margin: 14px 0 0; }
+.vs-go { display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px; border: 0; border-radius: 6px; font: inherit; font-size: 15px; font-weight: 700; color: var(--paper); background: var(--block-head-bg); cursor: pointer; }
+.vs-go svg { width: 18px; height: 18px; }
+.vs-go:hover { background: #111; }
+.vs-go[hidden] { display: none; }
+.vs-band { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-radius: 8px; color: var(--paper); background: var(--block-head-bg); scroll-margin-top: 16px; }
+.vs-band[hidden] { display: none; }
+.vs-band-h { margin: 0; font-size: 18px; font-weight: 800; }
+.vs-band-p { margin: 3px 0 0; font-size: 14px; color: #d8d2c6; }
+.vs-cancel { height: 40px; padding: 0 14px; border: 1px solid #8f897e; border-radius: 6px; font: inherit; font-size: 14px; font-weight: 700; color: var(--paper); background: transparent; cursor: pointer; }
+.vs-cancel:hover { border-color: var(--paper); }
+
+.vs-tick { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -8px 8px 0 -6px; padding: 0; border: 0; background: none; cursor: pointer; }
+.vs-tick span { display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--block-head-bg); border-radius: 6px; color: var(--paper); background: #fbf9f5; }
+.vs-tick svg { width: 16px; height: 16px; visibility: hidden; }
+.vs-tick[aria-checked="true"] span { background: var(--block-head-bg); }
+.vs-tick[aria-checked="true"] svg { visibility: visible; }
+.vs-tick:focus-visible span { outline: 2px solid var(--orange); outline-offset: 2px; }
+.picking .item.vs-on { background-color: #fbefc9; }
+.picking .item.vs-dim { opacity: 0.5; }
+.picking .item.vs-dim .vs-tick { cursor: not-allowed; }
+.analysis.picking { padding-bottom: 150px; }
+
+.vs-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 55; border-top: 1px solid var(--block-head-bg); background: #f7f4ef; box-shadow: 0 -10px 30px rgba(28, 28, 28, 0.12); }
+.vs-bar[hidden] { display: none; }
+.vs-bar-in { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; max-width: 1040px; margin: 0 auto; padding: 14px 24px; }
+.vs-slots { display: flex; gap: 6px; }
+.vs-slots i { width: 34px; height: 10px; border-radius: 5px; background: #d8d2c6; transition: background-color 0.15s ease; }
+.vs-slots i.on { background: var(--block-head-bg); }
+.vs-bar-words { flex: 1 1 260px; }
+.vs-bar-words p { margin: 0; }
+.vs-count { font-size: 16px; font-weight: 800; }
+.vs-msg { margin-top: 2px !important; font-size: 14px; color: #3a3833; }
+.vs-msg[data-warn="1"] { color: #a9431c; font-weight: 600; }
+.vs-make { height: 48px; padding: 0 22px; border: 0; border-radius: 6px; font: inherit; font-size: 16px; font-weight: 800; color: var(--ink); background: var(--orange); cursor: pointer; }
+.vs-make[aria-disabled="true"] { color: #8a857a; background: #e1dbcf; cursor: not-allowed; }
+.vs-make:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* While picking, the corner toasts and the video sit above the bar. */
+body:has(.vs-bar:not([hidden])) .toast-stack { bottom: 110px; }
+@media (max-width: 640px) {
+  .vs-bar-in { padding: 12px 16px; gap: 10px 14px; }
+  .vs-make { flex: 1 1 100%; height: 46px; }
+  .analysis.picking { padding-bottom: 190px; }
+  body:has(.vs-bar:not([hidden])) .toast-stack { bottom: 160px; }
+}
+body:has(.vs-bar:not([hidden])) :is(.tv, .pip) { bottom: 112px; }

@@ -473,6 +473,50 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
   );
 };
 
+// Sharing the whole video with three moments from it (share.ts runs it).
+// "Share this video" starts picking: a band says what to do, every insight
+// gets a tick box, and a bar at the foot of the window counts to three.
+// It is always three: the bar's button works only then. Opened from a video
+// share's "Swap for another" (?pick=<share>&keep=<two items>), the same
+// picking saves the share's three moments instead of making a new share.
+const VideoSharePicker: FC = () => (
+  <div class="vs-pick">
+    <button type="button" class="vs-go">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      Share this video
+    </button>
+    <div class="vs-band" hidden>
+      <div>
+        <p class="vs-band-h">Share the whole video, with the 3 moments you’d point to</p>
+        <p class="vs-band-p">Tick three tools, terms or tips. They’ll get the full video, with these three marked.</p>
+      </div>
+      <button type="button" class="vs-cancel">
+        Cancel
+      </button>
+    </div>
+  </div>
+);
+const VideoShareBar: FC = () => (
+  <div class="vs-bar" role="region" aria-label="Your picks" hidden>
+    <div class="vs-bar-in">
+      <span class="vs-slots" aria-hidden="true">
+        <i></i>
+        <i></i>
+        <i></i>
+      </span>
+      <div class="vs-bar-words" aria-live="polite">
+        <p class="vs-count">0 of 3 picked</p>
+        <p class="vs-msg">Pick three moments.</p>
+      </div>
+      <button type="button" class="vs-make" aria-disabled="true">
+        Make the share page →
+      </button>
+    </div>
+  </div>
+);
+
 // The progress pill, in the corner opposite the television, where it stays
 // in view as the page is scrolled. On top, one sentence for someone who has
 // never seen the site on what is going on, with an "i" that opens a few
@@ -542,6 +586,7 @@ export const AnalysisPage: FC<Props> = (data) => {
           <h1 class="analysis-title">{title}</h1>
         </div>
         <Chips {...data} v={v.chips} />
+        {analysis?.status === "complete" && source.kind === "youtube" && <VideoSharePicker />}
         <Summary {...data} v={v.summary} />
         <Timeline source={source} moments={moments} live={progress.live} v={v.timeline} />
 
@@ -550,6 +595,7 @@ export const AnalysisPage: FC<Props> = (data) => {
         ))}
 
         {(progress.live || progress.failed) && <Pill progress={progress} />}
+        {analysis?.status === "complete" && source.kind === "youtube" && <VideoShareBar />}
 
         {/* The AI prompt, opened by its chip above. site.ts fetches the text
             (it carries the whole transcript) the first time this opens. */}

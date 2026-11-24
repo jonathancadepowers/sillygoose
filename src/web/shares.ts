@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
-import { and, count, desc, eq, gt, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
-import { analyses, analysisItems, shares, sources, users, type ItemSection } from "../db/schema.js";
+import { analyses, analysisItems, shareMoments, shares, sources, users, type ItemSection } from "../db/schema.js";
 
 // Sharing an insight: a page of its own (/s/<id>) with the video at that
 // moment, the insight, and an optional note. See the `shares` table.
@@ -44,7 +44,7 @@ export async function setDisplayName(userId: string, raw: unknown): Promise<stri
   return name;
 }
 
-export type ShareResult = { path: string } | { needName: true; suggest: string } | { error: string; status: 404 | 429 };
+export type ShareResult = { path: string } | { needName: true; suggest: string } | { error: string; status: 400 | 404 | 429 };
 
 // Shares an insight for someone, or finds the share they already made of it.
 export async function shareItem(userId: string, displayName: string | null | undefined, itemId: string): Promise<ShareResult> {
@@ -74,8 +74,72 @@ export async function shareItem(userId: string, displayName: string | null | und
   return again ? { path: `/s/${again.publicId}` } : { error: "Not found.", status: 404 };
 }
 
+export type Moment = { position: number; itemId: string | null; section: ItemSection; title: string; description: string; seconds: number };
+
+// The three insights picked for a video share: exactly three different
+// ones, all from the same video, put in the video's order. Null: not that.
+async function pickThree(raw: unknown): Promise<{ sourceId: string; rows: { id: string; section: ItemSection; name: string; novice: string; seconds: number }[] } | null> {
+  if (!Array.isArray(raw) || raw.length !== 3) return null;
+  const ids = [...new Set(raw.map(String))];
+  if (ids.length !== 3 || ids.some((id) => !/^[0-9a-f-]{36}$/i.test(id))) return null;
+  const rows = await db
+    .select({ id: analysisItems.id, section: analysisItems.section, name: analysisItems.name, novice: analysisItems.novice, seconds: analysisItems.timestampSeconds, sourceId: analyses.sourceId })
+    .from(analysisItems)
+    .innerJoin(analyses, eq(analyses.id, analysisItems.analysisId))
+    .where(inArray(analysisItems.id, ids));
+  if (rows.length !== 3 || new Set(rows.map((r) => r.sourceId)).size !== 1) return null;
+  rows.sort((a, b) => a.seconds - b.seconds);
+  return { sourceId: rows[0]!.sourceId, rows };
+}
+
+const momentRows = (shareId: string, rows: { id: string; section: ItemSection; name: string; novice: string; seconds: number }[]) =>
+  rows.map((r, i) => ({ shareId, position: i + 1, itemId: r.id, section: r.section, title: r.name, description: r.novice, seconds: r.seconds }));
+
+// Shares a whole video with three moments picked from it, or finds the share
+// of the same three already made.
+export async function shareVideo(userId: string, displayName: string | null | undefined, items: unknown): Promise<ShareResult> {
+  const picked = await pickThree(items);
+  if (!picked) return { error: "Pick exactly three moments from this video.", status: 400 };
+  const mine = await db
+    .select({ id: shares.id, publicId: shares.publicId })
+    .from(shares)
+    .where(and(eq(shares.userId, userId), eq(shares.kind, "video"), eq(shares.sourceId, picked.sourceId)));
+  for (const s of mine) {
+    const have = await db.select({ itemId: shareMoments.itemId }).from(shareMoments).where(eq(shareMoments.shareId, s.id));
+    const set = new Set(have.map((h) => h.itemId));
+    if (picked.rows.every((r) => set.has(r.id))) return { path: `/s/${s.publicId}` };
+  }
+  if (!displayName) return { needName: true, suggest: madeUpName() };
+  const [made24] = await db.select({ n: count() }).from(shares).where(and(eq(shares.userId, userId), gt(shares.createdAt, new Date(Date.now() - 24 * 3600 * 1000))));
+  if ((made24?.n ?? 0) >= SHARES_PER_DAY) return { error: `That's ${SHARES_PER_DAY} shares in a day. Try again tomorrow.`, status: 429 };
+  const first = picked.rows[0]!;
+  const path = await db.transaction(async (tx) => {
+    const [made] = await tx
+      .insert(shares)
+      .values({ kind: "video", userId, sourceId: picked.sourceId, section: first.section, title: first.name, description: first.novice, seconds: 0 })
+      .returning({ id: shares.id, publicId: shares.publicId });
+    await tx.insert(shareMoments).values(momentRows(made!.id, picked.rows));
+    return `/s/${made!.publicId}`;
+  });
+  return { path };
+}
+
+// The sharer swaps moments: the share takes the three given, from the same video.
+export async function setMoments(share: Share, items: unknown): Promise<boolean> {
+  const picked = await pickThree(items);
+  if (!picked || picked.sourceId !== share.sourceId || share.kind !== "video") return false;
+  await db.transaction(async (tx) => {
+    await tx.delete(shareMoments).where(eq(shareMoments.shareId, share.id));
+    await tx.insert(shareMoments).values(momentRows(share.id, picked.rows));
+    await tx.update(shares).set({ updatedAt: new Date() }).where(eq(shares.id, share.id));
+  });
+  return true;
+}
+
 export type Share = {
   id: string;
+  kind: "insight" | "video";
+  moments: Moment[]; // a video share's three, in the video's order; none for an insight
   sourceId: string;
   publicId: string;
   userId: string;
@@ -96,6 +160,7 @@ export async function loadShare(publicId: string): Promise<Share | null> {
   const [row] = await db
     .select({
       id: shares.id,
+      kind: shares.kind,
       sourceId: shares.sourceId,
       publicId: shares.publicId,
       userId: shares.userId,
@@ -122,8 +187,18 @@ export async function loadShare(publicId: string): Promise<Share | null> {
     .innerJoin(sources, eq(sources.id, shares.sourceId))
     .where(eq(shares.publicId, publicId));
   if (!row) return null;
+  const moments =
+    row.kind === "video"
+      ? await db
+          .select({ position: shareMoments.position, itemId: shareMoments.itemId, section: shareMoments.section, title: shareMoments.title, description: shareMoments.description, seconds: shareMoments.seconds })
+          .from(shareMoments)
+          .where(eq(shareMoments.shareId, row.id))
+          .orderBy(shareMoments.position)
+      : [];
   return {
     id: row.id,
+    kind: row.kind,
+    moments,
     sourceId: row.sourceId,
     publicId: row.publicId,
     userId: row.userId,
@@ -205,10 +280,10 @@ export async function insightCounts(sourceId: string): Promise<Record<ItemSectio
 }
 
 // Everything someone has shared, the latest first: their Notebook's Shared tab.
-export type MyShare = { publicId: string; title: string; section: ItemSection; at: Date; views: number; note: string | null; video: string | null; channel: string | null };
+export type MyShare = { publicId: string; kind: "insight" | "video"; title: string; section: ItemSection; at: Date; views: number; note: string | null; video: string | null; channel: string | null };
 export async function loadMyShares(userId: string): Promise<MyShare[]> {
   return db
-    .select({ publicId: shares.publicId, title: shares.title, section: shares.section, at: shares.createdAt, views: shares.views, note: shares.note, video: sources.title, channel: sources.channelName })
+    .select({ publicId: shares.publicId, kind: shares.kind, title: shares.title, section: shares.section, at: shares.createdAt, views: shares.views, note: shares.note, video: sources.title, channel: sources.channelName })
     .from(shares)
     .innerJoin(sources, eq(sources.id, shares.sourceId))
     .where(eq(shares.userId, userId))
