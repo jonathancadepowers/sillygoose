@@ -6,12 +6,11 @@ import { editionReviews, type ReviewAnswer } from "../db/schema.js";
 // few questions after each edition; the model that wrote it replies, from a Claude Code session
 // (src/worker/review-reply.ts), with what it will do about them next time. Everyone can read both.
 
-// `rated`: answered with a mark out of five (and a word about it, if wanted).
+// `rated`: answered with a mark out of five alone, no words. The others are answered in words alone.
 export const REVIEW_QUESTIONS: { q: string; rated: boolean; hint: string }[] = [
-  { q: "Overall, how good was this issue?", rated: true, hint: "Why that mark?" },
-  { q: "How much of it could you put to use this week?", rated: true, hint: "What, for instance?" },
+  { q: "Overall, how good was this issue?", rated: true, hint: "" },
+  { q: "How much of it could you put to use this week?", rated: true, hint: "" },
   { q: "What was the most useful part?", rated: false, hint: "A topic, a tip, a tool, a line" },
-  { q: "What should have been left out?", rated: false, hint: "What you skimmed or skipped" },
   { q: "What should the next issue do differently?", rated: false, hint: "The one change that would matter most" },
 ];
 export const REVIEW_MOST = 2000; // characters in one answer
@@ -34,7 +33,7 @@ export function readAnswers(sent: unknown): ReviewAnswer[] | { error: string } {
     if (ask.rated) {
       const rating = Number(one?.rating);
       if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { error: "Give the first two questions a mark out of five." };
-      answers.push({ q: ask.q, rating, text });
+      answers.push({ q: ask.q, rating, text: "" });
     } else answers.push({ q: ask.q, text });
   }
   if (!answers.some((a) => a.text)) return { error: "Say something in at least one answer, so there is something to reply to." };

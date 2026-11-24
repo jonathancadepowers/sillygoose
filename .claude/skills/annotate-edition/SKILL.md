@@ -79,11 +79,11 @@ When an edition is published for good, its notes are frozen: copied from the dat
 
 ## The editor's review, at the foot of the report
 
-After an issue the editor answers five set questions at the very end of the report page (the form is his alone; `src/web/editionReview.ts` holds the questions). His answers, and the reply, are shown to every reader. The watcher reports a review that is waiting as `"review"` in what it prints.
+After an issue the editor answers four set questions at the very end of the report page (two marks out of five, with no words: how good the issue was, and how much of it he could put to use this week; then, in words: what was most useful, and what the next issue should do differently) (the form is his alone; `src/web/editionReview.ts` holds the questions). His answers, and the reply, are shown to every reader. The watcher reports a review that is waiting as `"review"` in what it prints.
 
 - See it, with every note on the issue: `heroku run -a sillygoose --no-tty "node dist/worker/review-reply.js <slug>"`.
 - Reply: the same command with a base64 JSON argument, built in a file as for notes: `{"reply": "..."}`, paragraphs parted by a blank line.
-- The reply answers the whole of what he said about the issue: the five answers **and every inline discussion on the page**. Go through the notes first and name the patterns in them (what he had to ask the meaning of, what he pushed back on, what he said he wants more or less of), then say what the next issue will do about each, concretely. He asked for this in so many words on 2026-11-23: do not reply to the survey alone.
+- The reply answers the whole of what he said about the issue: the four answers **and every inline discussion on the page**. Go through the notes first and name the patterns in them (what he had to ask the meaning of, what he pushed back on, what he said he wants more or less of), then say what the next issue will do about each, concretely. He asked for this in so many words on 2026-11-23: do not reply to the survey alone.
 - Fix obvious typos in his answers as for notes: `"fixed"` is a list with one entry for every answer, in order (unchanged ones as they were), and `"fixes"` lists each change. Only he sees the list.
 - If he answers again, the old reply is dropped and the review waits again.
 - What is promised in a reply is a standing instruction for the next issue: record it in memory.

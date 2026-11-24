@@ -606,7 +606,7 @@ export const ReportPage: FC<{ edition: Edition; review?: Review | null; viewer?:
           <section class="rp-review" id="review" data-waiting={review && !review.reply ? "true" : undefined}>
             <h2 class="rp-section-title">The Editor’s Review</h2>
             <p class="rp-section-what">
-              After each issue {EDITOR_NAME} answers five questions about it. The AI that wrote the issue replies with what it will do differently next time, going by these answers and by every discussion on the page.
+              After each issue {EDITOR_NAME} answers four questions about it. The AI that wrote the issue replies with what it will do differently next time, going by these answers and by every discussion on the page.
             </p>
             {review && (
               <div class="rp-review-said">
@@ -670,9 +670,11 @@ export const ReportPage: FC<{ edition: Edition; review?: Review | null; viewer?:
                           <small>1 poor, 5 excellent</small>
                         </div>
                       )}
-                      <textarea name={`text-${i}`} rows={ask.rated ? 2 : 3} maxlength={REVIEW_MOST} placeholder={ask.hint} aria-label={ask.q}>
-                        {review?.answers[i]?.text ?? ""}
-                      </textarea>
+                      {!ask.rated && (
+                        <textarea name={`text-${i}`} rows={3} maxlength={REVIEW_MOST} placeholder={ask.hint} aria-label={ask.q}>
+                          {review?.answers[i]?.text ?? ""}
+                        </textarea>
+                      )}
                     </fieldset>
                   ))}
                   <div class="rp-review-foot">
