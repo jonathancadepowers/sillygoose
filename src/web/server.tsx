@@ -9,6 +9,7 @@ import { AnalysisPage, NotFoundPage } from "./pages/site/AnalysisPage.js";
 import { health } from "./routes/health.js";
 import { analysesApi, loadLibrary, loadPublicAnalysis } from "./routes/analyses.js";
 import { LibraryPage } from "./pages/site/LibraryPage.js";
+import { thumbnail } from "./thumbs.js";
 import { TrendsPage } from "./pages/site/TrendsPage.js";
 import { trendsFor } from "./trends.js";
 import { defaultThings } from "./admin.js";
@@ -56,7 +57,9 @@ app.get("/", async (c) => c.html(<HomePage viewer={await viewerFrom(c)} />));
 app.get("/privacy", async (c) => c.html(<PrivacyPage viewer={await viewerFrom(c)} />));
 // There was once a page of the followed channels here. Each issue of the report lists its own sources now.
 app.get("/channels", (c) => c.redirect("/report#sources", 301));
-app.get("/library", async (c) => c.html(<LibraryPage rows={await loadLibrary()} viewer={await viewerFrom(c)} />));
+app.get("/library", async (c) => c.html(<LibraryPage rows={await loadLibrary(400)} viewer={await viewerFrom(c)} />));
+// A video's thumbnail, passed on from YouTube (thumbs.ts).
+app.get("/thumb/:id", async (c) => (await thumbnail(c.req.param("id"))) ?? c.body(null, 404));
 // Trends: what all the analysed videos, taken together, talk about (trends.ts).
 app.get("/trends", async (c) => {
   const viewer = await viewerFrom(c);

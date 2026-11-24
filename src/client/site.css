@@ -222,35 +222,36 @@ html, body {
 .trend-videos a:hover { text-decoration-color: currentColor; }
 @media (max-width: 640px) { .trend-tagged { display: none; } .trend-bar { display: none; } .trend-name { flex: 1 1 auto; } .trend-count { width: auto; } .trend-more { padding-left: 20px; } }
 
-/* The library: every analysed video in one quiet panel, a row a video. A
-   row is one link. Its title is set like an entry's name on an analysis
-   page; under it, in small tracked capitals, who made it, how long it is and
-   when it was analysed; at its end, how many insights of each kind. */
-.lib { margin: 20px 0 0; padding: 0; list-style: none; background: var(--block-bg); border-radius: 0 0 6px 6px; overflow: hidden; }
-.lib-row + .lib-row { border-top: 1px solid var(--rule); }
-.lib-link { display: flex; align-items: center; gap: 10px 28px; padding: 17px 20px 16px; color: inherit; text-decoration: none; transition: background-color 0.15s ease; }
-.lib-link:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+/* The library: a day at a time, the newest first; under each day's heading, its videos as cards
+   in rows. A card is one link: the thumbnail (its length on it), the title, the channel, and what
+   was drawn out of the video, in the kinds' colours. */
+.lib-days { margin-top: 8px; }
+.lib-day { margin-top: 34px; }
+.lib-day-head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 16px; padding-bottom: 10px; border-bottom: 2px solid var(--ink); }
+.lib-day-name { font-size: 20px; font-weight: 800; font-stretch: 88%; line-height: 26px; letter-spacing: -0.005em; }
+.lib-day-n { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #8a857a; }
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 28px 22px; margin: 0; padding: 0; list-style: none; }
+.lib-card { min-width: 0; }
+.lib-link { display: flex; flex-direction: column; height: 100%; color: inherit; text-decoration: none; border-radius: 8px; }
+.lib-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.lib-thumb { position: relative; display: block; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 8px; background: #ddd7cb; }
+.lib-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.25s ease; }
+.lib-len { position: absolute; right: 6px; bottom: 6px; padding: 2px 5px; border-radius: 4px; font-size: 11.5px; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; color: #fff; background: rgba(0, 0, 0, 0.78); }
+.lib-title { display: -webkit-box; margin: 10px 0 0; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 16px; font-weight: 800; font-stretch: 88%; line-height: 21px; letter-spacing: -0.005em; }
+.lib-chan { margin: 3px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; line-height: 1.3; text-transform: uppercase; color: #8a857a; }
+.lib-counts { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 0; padding: 0; list-style: none; }
+.lib-counts .chip { white-space: nowrap; }
+.lib-counts .lib-cost { background-color: var(--chip-plain); }
+.lib-wait { color: #8a857a; background-color: var(--chip-plain); }
 @media (hover: hover) {
-  .lib-link:hover { background-color: rgba(60, 45, 25, 0.045); }
+  .lib-link:hover .lib-thumb img { transform: scale(1.04); }
   .lib-link:hover .lib-title { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 }
-.lib-main { flex: 1 1 auto; min-width: 0; }
-.lib-title { margin: 0; font-size: 18px; font-weight: 800; font-stretch: 88%; line-height: 24px; letter-spacing: -0.005em; text-wrap: balance; }
-.lib-meta { margin: 4px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; line-height: 1.3; text-transform: uppercase; color: #8a857a; font-variant-numeric: tabular-nums; }
-.lib-meta > span + span::before { content: "·"; margin: 0 8px; }
-/* The counts stand in four columns, one per kind, so each kind lines up down the page. */
-.lib-counts { flex: none; display: grid; grid-template-columns: 76px 76px 124px 88px; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.lib-counts .lib-cost { grid-column: 4; background-color: var(--chip-plain); }
-.lib-counts .chip { white-space: nowrap; text-align: center; padding-left: 4px; padding-right: 4px; }
-.lib-counts .chip-blue { grid-column: 1; }
-.lib-counts .chip-orange { grid-column: 2; }
-.lib-counts .chip-green { grid-column: 3; }
-.lib-wait { flex: none; color: #8a857a; background-color: var(--chip-plain); }
-@media (max-width: 760px) {
-  .lib-link { flex-wrap: wrap; padding: 15px 16px 14px; }
-  .lib-main { flex-basis: 100%; }
-  .lib-counts { display: flex; flex-wrap: wrap; }
-  .lib-counts .chip { padding-left: 9px; padding-right: 9px; }
+@media (prefers-reduced-motion: reduce) { .lib-thumb img { transition: none; } }
+@media (max-width: 560px) {
+  .lib-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 14px; }
+  .lib-title { font-size: 14.5px; line-height: 19px; }
+  .lib-counts .chip { padding-left: 6px; padding-right: 6px; font-size: 10px; }
 }
 
 /* The progress pill: what is being done now, in the corner opposite the

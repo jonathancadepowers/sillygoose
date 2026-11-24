@@ -4,13 +4,12 @@ import type { LibraryRow } from "../../routes/analyses.js";
 import type { ItemSection } from "../../../db/schema.js";
 import type { Viewer } from "../../auth/session.js";
 
-// The library: every video that has been analysed, newest first, each a link
-// to its analysis page. It is reached from the navbar's menu ("Analysis Library") and
-// nowhere else. It has the analysis page's own frame (the same navbar, the
-// same column, a title set the same way) and under that one quiet panel: a
-// row a video, with its title, who made it, how long it is and when it was
-// analysed, and at the row's end how many of each kind of insight it holds,
-// in the colours those kinds have everywhere else.
+// The library: every video that has been analysed, the newest first, as cards in rows: the
+// video's thumbnail, its title and who made it, and under that what Silly Goose drew out of it,
+// in the colours those kinds have everywhere else. The cards are grouped by the day they were
+// analysed, so a visit shows at once what is new. The server groups by the day in UTC;
+// site.ts groups them again by the reader's own day and calls the first two Today and
+// Yesterday. Reached from the navbar's menu ("Analysis Library").
 
 const COUNTS: { section: ItemSection; one: string; many: string; color: string }[] = [
   { section: "tool", one: "tool", many: "tools", color: "blue" },
@@ -26,58 +25,78 @@ function formatLength(totalSeconds: number): string {
   const sec = String(s % 60).padStart(2, "0");
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
 }
-// "Nov 20, 2026"
-const formatDay = (d: Date): string => d.toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+// "Monday, November 24", by the day in UTC (site.ts says it again in the reader's own time).
+const dayName = (d: Date): string => d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+const dayKey = (d: Date): string => d.toISOString().slice(0, 10);
 
-export const LibraryPage: FC<{ rows: LibraryRow[]; viewer?: Viewer | null }> = ({ rows, viewer }) => (
-  <SiteLayout title="Analysis Library" current="library" viewer={viewer}>
-    <article class="analysis library">
-      <div class="analysis-head">
-        <LibraryIcon />
-        <h1 class="analysis-title">Analysis Library</h1>
-      </div>
-      {rows.length === 0 && <p class="analysis-summary">No videos have been analysed yet.</p>}
-      {rows.length > 0 && (
-        <ol class="lib">
-          {rows.map((r) => (
-            <li class="lib-row">
-              <a class="lib-link" href={`/a/${r.publicId}`}>
-                <div class="lib-main">
-                  <h2 class="lib-title">{r.title}</h2>
-                  <p class="lib-meta">
-                    {r.channel && <span>{r.channel}</span>}
-                    {r.durationSeconds != null && (
-                      <span>
-                        <span class="sr-only">Length </span>
-                        {formatLength(r.durationSeconds)}
-                      </span>
-                    )}
-                    <span>
-                      <span class="sr-only">Analysed </span>
-                      {formatDay(r.analysedAt)}
-                    </span>
-                  </p>
-                </div>
-                {r.complete ? (
-                  <ul class="lib-counts" aria-label="Insights">
-                    {COUNTS.filter((c) => r.counts[c.section] > 0).map((c) => (
-                      <li class={`chip chip-${c.color}`}>
-                        {r.counts[c.section]} {r.counts[c.section] === 1 ? c.one : c.many}
-                      </li>
-                    ))}
-                    {r.costUsd != null && <li class="chip lib-cost">${r.costUsd.toFixed(2)} cost</li>}
-                  </ul>
-                ) : (
-                  // Still being analysed: its page is filling in right now.
-                  <span class="chip lib-wait">Analysing now</span>
-                )}
-              </a>
+export const LibraryPage: FC<{ rows: LibraryRow[]; viewer?: Viewer | null }> = ({ rows, viewer }) => {
+  const days: { key: string; name: string; rows: LibraryRow[] }[] = [];
+  for (const r of rows) {
+    const key = dayKey(r.analysedAt);
+    if (days.at(-1)?.key !== key) days.push({ key, name: dayName(r.analysedAt), rows: [] });
+    days.at(-1)!.rows.push(r);
+  }
+  return (
+    <SiteLayout title="Analysis Library" current="library" viewer={viewer}>
+      <article class="analysis library">
+        <div class="analysis-head">
+          <LibraryIcon />
+          <h1 class="analysis-title">Analysis Library</h1>
+        </div>
+        {rows.length === 0 && <p class="analysis-summary">No videos have been analysed yet.</p>}
+        <div class="lib-days">
+          {days.map((d) => (
+            <section class="lib-day">
+              <h2 class="lib-day-head">
+                <span class="lib-day-name">{d.name}</span>
+                <span class="lib-day-n">{d.rows.length === 1 ? "1 video" : `${d.rows.length} videos`}</span>
+              </h2>
+              <ol class="lib-grid">
+                {d.rows.map((r) => (
+                  <Card row={r} admin={viewer?.admin === true} />
+                ))}
+              </ol>
+            </section>
+          ))}
+        </div>
+      </article>
+    </SiteLayout>
+  );
+};
+
+// One video: its thumbnail (with its length on it), its title, its channel, and what was drawn out of it.
+// The cost of the analysis is for an administrator's eyes.
+const Card: FC<{ row: LibraryRow; admin: boolean }> = ({ row: r, admin }) => (
+  <li class="lib-card" data-at={r.analysedAt.toISOString()}>
+    <a class="lib-link" href={`/a/${r.publicId}`}>
+      <span class="lib-thumb">
+        <img src={`/thumb/${r.youtubeId}`} alt="" width="320" height="180" loading="lazy" decoding="async" />
+        {r.durationSeconds != null && (
+          <span class="lib-len">
+            <span class="sr-only">Length </span>
+            {formatLength(r.durationSeconds)}
+          </span>
+        )}
+      </span>
+      <h3 class="lib-title">{r.title}</h3>
+      {r.channel && <p class="lib-chan">{r.channel}</p>}
+      {r.complete ? (
+        <ul class="lib-counts" aria-label="What was drawn out of it">
+          {COUNTS.filter((c) => r.counts[c.section] > 0).map((c) => (
+            <li class={`chip chip-${c.color}`}>
+              {r.counts[c.section]} {r.counts[c.section] === 1 ? c.one : c.many}
             </li>
           ))}
-        </ol>
+          {admin && r.costUsd != null && <li class="chip lib-cost">${r.costUsd.toFixed(2)}</li>}
+        </ul>
+      ) : (
+        // Still being analysed: its page is filling in right now.
+        <p class="lib-counts">
+          <span class="chip lib-wait">Analysing now</span>
+        </p>
       )}
-    </article>
-  </SiteLayout>
+    </a>
+  </li>
 );
 
 // A flat black mark in the style of the analysis page's video icon: three

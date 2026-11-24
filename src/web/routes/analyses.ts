@@ -414,6 +414,7 @@ export const NOT_HIDDEN_FOR_ALL = sql`not exists (
 // One video in the library: what its row shows.
 export type LibraryRow = {
   publicId: string;
+  youtubeId: string;
   title: string;
   channel: string | null;
   durationSeconds: number | null;
@@ -439,6 +440,7 @@ export async function loadLibrary(limit = 300): Promise<LibraryRow[]> {
       enrichmentUsage: analyses.enrichmentUsage,
       sourceId: sources.id,
       publicId: sources.publicId,
+      youtubeId: sources.externalId,
       title: sources.title,
       channel: sources.channelName,
       durationSeconds: sources.durationSeconds,
@@ -477,6 +479,7 @@ export async function loadLibrary(limit = 300): Promise<LibraryRow[]> {
   }
   return latest.map((r) => ({
     publicId: r.publicId,
+    youtubeId: r.youtubeId,
     title: r.title!,
     channel: r.channel,
     durationSeconds: r.durationSeconds,

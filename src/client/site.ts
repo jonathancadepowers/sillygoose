@@ -847,6 +847,48 @@ if (settingsBox) {
   });
 }
 
+// The library (LibraryPage.tsx): its cards grouped again by the reader's own day, the server
+// having grouped them by the day in UTC, with the first two days called Today and Yesterday.
+const libDays = document.querySelector<HTMLElement>(".lib-days");
+if (libDays) {
+  const cards = Array.from(libDays.querySelectorAll<HTMLElement>(".lib-card"));
+  const key = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const today = new Date();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  const name = (d: Date) =>
+    key(d) === key(today) ? "Today" : key(d) === key(yesterday) ? "Yesterday" : d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", ...(d.getFullYear() !== today.getFullYear() ? { year: "numeric" } : {}) });
+  const groups: { at: Date; cards: HTMLElement[] }[] = [];
+  for (const card of cards) {
+    const at = new Date(card.dataset.at ?? "");
+    if (Number.isNaN(at.getTime())) continue;
+    const last = groups.at(-1);
+    if (last && key(last.at) === key(at)) last.cards.push(card);
+    else groups.push({ at, cards: [card] });
+  }
+  if (groups.length) {
+    libDays.replaceChildren(
+      ...groups.map((g) => {
+        const section = document.createElement("section");
+        section.className = "lib-day";
+        const head = document.createElement("h2");
+        head.className = "lib-day-head";
+        const dayName = document.createElement("span");
+        dayName.className = "lib-day-name";
+        dayName.textContent = name(g.at);
+        const n = document.createElement("span");
+        n.className = "lib-day-n";
+        n.textContent = g.cards.length === 1 ? "1 video" : `${g.cards.length} videos`;
+        head.append(dayName, n);
+        const grid = document.createElement("ol");
+        grid.className = "lib-grid";
+        grid.append(...g.cards);
+        section.append(head, grid);
+        return section;
+      }),
+    );
+  }
+}
+
 // A time the server wrote in UTC (time[data-local]): said again in the reader's own time.
 document.querySelectorAll<HTMLTimeElement>("time[data-local]").forEach((t) => {
   const at = new Date(t.dateTime);
