@@ -16,7 +16,7 @@ import type { Viewer } from "../../auth/session.js";
 // and becomes a status line, and the video's title and first chips appear in
 // it, as the analysis page shows them. Then the analysis page opens, filling
 // itself in. Without JavaScript the form simply posts and the server redirects.
-export type FollowedChannel = { id: string; name: string; handle: string; videos: number };
+export type FollowedChannel = { id: string; name: string; handle: string; videos: number; latest: { publicId: string; youtubeId: string; title: string | null } | null };
 export type LatestVideo = { publicId: string; youtubeId: string; title: string; channel: string | null; handle: string; at: Date };
 
 export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: FollowedChannel[]; report: { videos: number; channels: number } | null; library: number; latest: LatestVideo | null }> = ({ viewer, channels, followed, report, library, latest }) => (
@@ -187,9 +187,19 @@ const ChannelsBox: FC<{ followed: FollowedChannel[] }> = ({ followed }) => (
           {followed.map((c) => (
             <tr>
               <td>
-                <a class="ch-name" href={`https://www.youtube.com/channel/${c.id}`} target="_blank" rel="noopener noreferrer">
-                  {c.name}
-                </a>
+                <span class="ch-who">
+                  {/* Its newest video we analyzed, opening its analysis; an empty frame where there is none yet. */}
+                  {c.latest ? (
+                    <a class="ch-thumb" href={`/a/${c.latest.publicId}`} title={c.latest.title ? `Latest analyzed: ${c.latest.title}` : "Latest analyzed video"} aria-label={`Latest analyzed video from ${c.name}${c.latest.title ? `: ${c.latest.title}` : ""}`}>
+                      <img src={`/thumb/${encodeURIComponent(c.latest.youtubeId)}.jpg`} alt="" loading="lazy" />
+                    </a>
+                  ) : (
+                    <span class="ch-thumb ch-thumb-none" aria-hidden="true"></span>
+                  )}
+                  <a class="ch-name" href={`https://www.youtube.com/channel/${c.id}`} target="_blank" rel="noopener noreferrer">
+                    {c.name}
+                  </a>
+                </span>
               </td>
               <td class="ch-n">{c.videos}</td>
               <td class="ch-sub">

@@ -13,7 +13,7 @@ import { health } from "./routes/health.js";
 import { analysesApi, loadLibrary, loadPublicAnalysis } from "./routes/analyses.js";
 import { LibraryPage } from "./pages/site/LibraryPage.js";
 import { thumbnail } from "./thumbs.js";
-import { loadFollowed, videoCounts } from "../ingest/followed.js";
+import { latestVideos, loadFollowed, videoCounts } from "../ingest/followed.js";
 import { TrendPage, TrendsPage } from "./pages/site/TrendsPage.js";
 import { boardFor, comesUpWith, ofKind, rangeOf, saidAbout } from "./trends.js";
 import { defaultThings } from "./admin.js";
@@ -71,7 +71,7 @@ app.route("/", shareRoutes);
 // and channels, and how many videos the Library has.
 app.get("/", async (c) => {
   const report = editions()[0] ?? null; // the one "Read the latest report" opens (/report)
-  const [followed, counts] = await Promise.all([loadFollowed(), videoCounts()]);
+  const [followed, counts, newest] = await Promise.all([loadFollowed(), videoCounts(), latestVideos()]);
   // The newest video analyzed from a channel we follow (not one a visitor pasted), for the card under the hero.
   const [latest] = ((await db.execute(sql`
     select s.public_id, s.external_id, s.title, s.channel_name, c.handle, a.completed_at
@@ -86,7 +86,7 @@ app.get("/", async (c) => {
     <HomePage
       viewer={await viewerFrom(c)}
       channels={followed.length}
-      followed={followed.map((f) => ({ id: f.id, name: f.name, handle: f.handle, videos: counts.get(f.id) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }))}
+      followed={followed.map((f) => ({ id: f.id, name: f.name, handle: f.handle, videos: counts.get(f.id) ?? 0, latest: newest.get(f.id) ?? null })).sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }))}
       report={report ? { videos: report.corpus.length, channels: report.channels.length } : null}
       library={Number(n)}
       latest={latest ? { publicId: latest.public_id, youtubeId: latest.external_id, title: latest.title ?? "A new video", channel: latest.channel_name, handle: latest.handle.replace(/^@/, ""), at: new Date(latest.completed_at) } : null}

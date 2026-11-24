@@ -9,7 +9,8 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 56px;
+  --home-gap: 56px;
+  gap: var(--home-gap);
   /* The window, less the navbar above. */
   min-height: calc(100vh - var(--nav-h) - 1px);
   min-height: calc(100svh - var(--nav-h) - 1px);
@@ -17,7 +18,7 @@
 }
 /* The hero: a very large headline on the left, the goose in flight on the
    right, as wide as the boxes below. */
-.hero { display: grid; grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr); align-items: center; gap: 32px; width: 100%; max-width: 1080px; }
+.hero { --hero-row-gap: 32px; display: grid; grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr); align-items: center; gap: var(--hero-row-gap) 32px; width: 100%; max-width: 1080px; }
 .hero-words { display: flex; flex-direction: column; gap: 22px; }
 .hero-head { margin: 0; font-size: clamp(44px, 6.4vw, 88px); font-weight: 900; font-stretch: 78%; line-height: 1; text-wrap: pretty; letter-spacing: -0.02em; color: var(--ink); }
 .hero-br { display: none; }
@@ -43,7 +44,7 @@
   .hero-streaks i { opacity: 0.6; }
 }
 @media (max-width: 760px) {
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .hero { --hero-row-gap: 8px; grid-template-columns: minmax(0, 1fr); }
   .hero-art { order: -1; justify-items: start; }
   .hero-fly { max-width: 190px; }
   .hero-streaks { display: none; }
@@ -73,7 +74,7 @@
   .home-boxes { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
 }
 @media (max-width: 520px) {
-  .home { gap: 32px; padding: 32px 16px 48px; }
+  .home { --home-gap: 32px; padding: 32px 16px 48px; }
   .hb-body { padding: 24px 20px 20px; }
   .hb-head { font-size: 25px; }
 }
@@ -87,6 +88,7 @@
 .home:not([data-state="idle"]) .hb-own .hb-text { display: none; }
 .home:not([data-state="idle"]) .home-boxes { grid-template-columns: minmax(0, 1fr); max-width: 600px; }
 .home:not([data-state="idle"]) .hero { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.home:not([data-state="idle"]) .hero-status,
 .home:not([data-state="idle"]) .hero-words,
 .home:not([data-state="idle"]) .hero-streaks { display: none; }
 .home:not([data-state="idle"]) .hero-art { order: 0; justify-items: center; }
@@ -246,6 +248,11 @@
 .ch-table .ch-n { width: 1%; padding-right: 22px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ch-table td.ch-n { font-size: 14px; color: #6d685e; }
 .ch-table .ch-sub { width: 1%; text-align: center; white-space: nowrap; }
+.ch-who { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.about-body .ch-thumb { flex: none; display: block; width: 56px; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 4px; background: #e4ded2; text-decoration: none; }
+.ch-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.15s ease; }
+.ch-thumb:hover img { opacity: 0.85; }
+.ch-thumb:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 .about-body .ch-name { font-weight: 700; text-decoration: none; }
 .about-body .ch-name:hover { text-decoration: underline; }
 .about-body .ch-bell { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #8a857a; text-decoration: none; transition: color 0.15s ease, background-color 0.15s ease; }
@@ -257,7 +264,7 @@
 
 
 /* Under the hero's words: the newest video analyzed, as a card, and a sentence beside it. */
-.hero-status { grid-column: 1 / -1; justify-self: start; display: flex; align-items: center; gap: 14px 64px; max-width: 100%; padding: 12px 28px 12px 12px; border: 1px solid rgba(28, 28, 28, 0.05); border-radius: 14px; background: rgba(255, 255, 255, 0.28); }
+.hero-status { grid-column: 1 / -1; justify-self: start; margin-top: calc(var(--home-gap) - var(--hero-row-gap)); display: flex; align-items: center; gap: 14px 64px; max-width: 100%; padding: 12px 28px 12px 12px; border: 1px solid rgba(28, 28, 28, 0.05); border-radius: 14px; background: rgba(255, 255, 255, 0.28); }
 .hs-card { display: flex; align-items: center; gap: 14px; max-width: 560px; min-width: 0; color: var(--ink); text-decoration: none; }
 .hs-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
 .hs-thumb { flex: none; width: 120px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; background: #2b2a28; }
