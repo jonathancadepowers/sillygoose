@@ -82,7 +82,7 @@ export type Thing = {
   kind: Kind;
   name: string;
   what: string | null; // in plain words
-  link: string | null; // its own site, or the Frontier Models page
+  link: string | null; // its own site
   lab: string | null; // a frontier model's lab
   videos: number;
   channels: number;
@@ -172,7 +172,7 @@ export async function loadBoard(range: Range = DEFAULT_RANGE): Promise<Board> {
     kind: "models",
     name: m.name,
     what: m.what,
-    link: `/models#${m.lab}`,
+    link: null,
     lab: m.lab,
     videos: m.videos,
     channels: m.channels,

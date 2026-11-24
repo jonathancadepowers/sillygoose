@@ -15,7 +15,6 @@ import { TrendPage, TrendsPage } from "./pages/site/TrendsPage.js";
 import { boardFor, comesUpWith, ofKind, rangeOf, saidAbout } from "./trends.js";
 import { defaultThings } from "./admin.js";
 import { hiddenThings } from "./notebook.js";
-import { ModelsPage } from "./pages/site/ModelsPage.js";
 import { PrivacyPage } from "./pages/site/PrivacyPage.js";
 import { refreshSourceStats } from "../analysis/sourceStats.js";
 import { loadChatPrompt } from "./chatPrompt.js";
@@ -102,8 +101,8 @@ app.get("/trends/:id", async (c) => {
   if (!thing) return c.html(<NotFoundPage viewer={viewer} />, 404);
   return c.html(<TrendPage thing={thing} board={board} asked={asked} said={await saidAbout(thing.things, board.range)} withs={await comesUpWith(thing, board)} viewer={viewer} />);
 });
-// Frontier Models: the big labs' current models, kept by hand (frontierModels.ts).
-app.get("/models", async (c) => c.html(<ModelsPage viewer={await viewerFrom(c)} />));
+// The Frontier Models page is gone: old links go to Trends, where the model race is.
+app.get("/models", (c) => c.redirect("/trends", 301));
 
 // The real analysis page, being built in parts. Addressed by the source's
 // short public ID, e.g. /a/k3f9x2qm.

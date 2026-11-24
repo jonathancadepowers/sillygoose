@@ -29,7 +29,7 @@ await Promise.all(
         .innerJoin(sources, eq(sources.id, analyses.sourceId))
         .where(eq(analysisItems.entityId, entity.id))
         .limit(1);
-      // A frontier lab's model has its place on the Frontier Models page; a name no insight carries has nothing to go on.
+      // A frontier lab's model is known from frontierModels.ts; a name no insight carries has nothing to go on.
       if (!seen || seen.lab) {
         skipped++;
         continue;

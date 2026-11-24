@@ -194,7 +194,7 @@ export type ItemRole = (typeof ITEM_ROLES)[number];
 export const ITEM_SECTIONS = ["tool", "term", "argument"] as const;
 export type ItemSection = (typeof ITEM_SECTIONS)[number];
 
-// The labs whose models the Frontier Models page sets out (frontierModels.ts).
+// The frontier labs whose models frontierModels.ts sets out.
 export const FRONTIER_LABS = ["openai", "anthropic", "google"] as const;
 export type FrontierLab = (typeof FRONTIER_LABS)[number];
 

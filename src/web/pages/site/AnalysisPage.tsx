@@ -440,14 +440,11 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
             </div>
           )}
           {models.length > 0 && (
-            // One line per model: why it came up, and the moment. What each
-            // model is belongs to the Frontier Models page, not here.
+            // One line per model: why it came up, and the moment.
             <ul class="models-list">
               {models.map((t) => (
                 <li class="models-row" id={itemAnchor(t.id)}>
-                  <a class="models-lab" href={`/models#${t.lab}`}>
-                    {LAB_NAME[t.lab!]}
-                  </a>
+                  <span class="models-lab">{LAB_NAME[t.lab!]}</span>
                   <div class="models-main">
                     <span class="models-name">{t.name}</span>
                     <span class="models-why">{t.context ?? t.novice}</span>
@@ -804,7 +801,7 @@ const ArgumentsIcon: FC = () => (
   </svg>
 );
 
-// Three steps: the Frontier Models page's mark, small.
+// Three steps: the mark of the frontier models' tab, small.
 const ModelsMark: FC = () => (
   <svg class="models-mark" viewBox="0 0 32 24" aria-hidden="true">
     <path fill="currentColor" d="M0 2a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2Zm11 7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2Zm11 7a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2Z" />

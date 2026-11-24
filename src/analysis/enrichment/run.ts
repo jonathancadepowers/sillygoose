@@ -118,7 +118,7 @@ export async function runEnrichment(analysisId: string, opts: { force?: boolean 
     // Attach every tool and term to its entity (creating entities as needed).
     for (const it of items) {
       if (it.section !== "tool" && it.section !== "term") continue;
-      // A frontier lab's model has its place on the Frontier Models page: no link is looked up.
+      // A frontier lab's model is known from frontierModels.ts: no link is looked up.
       if (it.lab) continue;
       let ent = entityByItem.get(it.id);
       if (!ent) {

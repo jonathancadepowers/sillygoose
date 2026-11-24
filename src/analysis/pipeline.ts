@@ -258,7 +258,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
       // Made by a frontier lab, and one of its main line: a lab's transcriber or image model is a model like any other.
       const madeBy = section === "tool" && item.data.lab && item.data.lab !== "none" ? item.data.lab : null;
       const lab = madeBy && isFrontier(madeBy, item.data.name) ? madeBy : null;
-      // A frontier lab's model goes by the name on the Frontier Models page, whatever the captions heard.
+      // A frontier lab's model goes by its name in frontierModels.ts, whatever the captions heard.
       const name = lab ? properModelName(lab, item.data.name.trim()) : item.data.name.trim();
       const mark = `${section}|${entityKey(name)}`;
       if (!name || known.has(mark)) return false;

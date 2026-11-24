@@ -203,12 +203,12 @@ export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Sai
                   {labs.map((l) => (
                     <div class="tr-lab">
                       <h3>
-                        <a href={`/models#${l.key}`}>{l.name}</a>
+                        {l.name}
                       </h3>
                       <ol>
                         {l.models.map((m) => (
                           <li>
-                            <a href={board.things.some((t) => t.id === m.id) ? pageOf(m) : `/models#${l.key}`}>{m.name}</a>
+                            {board.things.some((t) => t.id === m.id) ? <a href={pageOf(m)}>{m.name}</a> : <span>{m.name}</span>}
                             <Bar n={m.channels} of={board.channels} />
                             <span class="tr-n">{m.channels}</span>
                           </li>
@@ -405,8 +405,8 @@ export const TrendPage: FC<{ thing: Thing; board: Board; said: Said[]; withs: { 
               </section>
             )}
             {thing.link && (
-              <a class="tr-site" href={thing.link} target={thing.link.startsWith("/") ? undefined : "_blank"} rel={thing.link.startsWith("/") ? undefined : "noopener noreferrer"}>
-                {thing.link.startsWith("/") ? "Frontier Models" : thing.link.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")} ↗
+              <a class="tr-site" href={thing.link} target="_blank" rel="noopener noreferrer">
+                {thing.link.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")} ↗
               </a>
             )}
           </aside>
