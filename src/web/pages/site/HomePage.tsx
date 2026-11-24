@@ -65,11 +65,11 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: 
                     </svg>
                   </>
                 )}
-                {latest ? "One of " : "We follow "}
+                {latest ? "One of " : "We scan "}
                 <button type="button" class="hero-channels" aria-haspopup="dialog">
                   {channels} AI channels
                 </button>
-                {latest ? " we follow. " : ". "}We check them all for new videos every 3 hours.
+                {latest ? " we scan for new videos every three hours" : " for new videos every three hours"}
               </p>
             )}
           </div>
