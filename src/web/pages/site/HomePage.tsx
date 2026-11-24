@@ -40,7 +40,9 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: 
                   <button type="button" class="hero-channels" aria-haspopup="dialog">
                     {channels} AI channels
                   </button>
-                  , <span class="hero-keep">checked every <span class="hero-chip">3 hours</span></span>
+                </span>
+                <span class="hero-meta-line">
+                  Checked every <span class="hero-chip">3 hours</span>
                 </span>
                 {lastAnalyzed && (
                   <span class="hero-meta-line">
