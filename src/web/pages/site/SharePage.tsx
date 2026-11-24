@@ -6,6 +6,7 @@ import type { Viewer } from "../../auth/session.js";
 import { KIND_OF, NOTE_MAX, type Share } from "../../shares.js";
 import type { ItemSection } from "../../../db/schema.js";
 import { formatTime } from "../../../shared/timeline.js";
+import { forBluesky, forCopy, forX, postText } from "../../sharePost.js";
 
 // A shared insight (/s/<id>): who shared it, the video large and ready at the
 // moment, the insight, the sharer's note, and ways to pass it on. The sharer
@@ -109,7 +110,8 @@ export const SharePage: FC<{ share: Share; viewer: Viewer | null; origin: string
   const owner = viewer?.id === share.userId;
   const admin = !!viewer?.admin;
   const url = `${origin}/s/${share.publicId}`;
-  const postText = `${share.title}`;
+  // What the post says (sharePost.ts): the sharer's note leads only when it is the sharer posting.
+  const post = { section: share.section, title: share.title, description: share.description, seconds: share.startSeconds ?? Math.floor(share.seconds), video: share.video.title, channel: share.video.channel, note: owner ? share.note : null };
   return (
     <SiteLayout title={share.title} viewer={viewer} head={<ShareHead share={share} origin={origin} />}>
       {(owner || admin) && (
@@ -232,20 +234,20 @@ export const SharePage: FC<{ share: Share; viewer: Viewer | null; origin: string
           <h2 class="sh-label" id="sh-pass-h">
             Pass it on
           </h2>
-          <button type="button" class="sh-btn sh-btn-orange sh-native" data-url={url} data-title={share.title} hidden>
+          <button type="button" class="sh-btn sh-btn-orange sh-native" data-url={url} data-title={share.title} data-text={postText(post)} hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
             Share…
           </button>
           <div class="sh-pass-row">
-            <a class="sh-btn sh-btn-ink" href={`https://x.com/intent/post?text=${encodeURIComponent(postText)}&url=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer">
+            <a class="sh-btn sh-btn-ink" href={`https://x.com/intent/post?text=${encodeURIComponent(forX(post))}&url=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer">
               Post on X
             </a>
-            <a class="sh-btn sh-btn-ink" href={`https://bsky.app/intent/compose?text=${encodeURIComponent(`${postText}\n\n${url}`)}`} target="_blank" rel="noopener noreferrer">
+            <a class="sh-btn sh-btn-ink" href={`https://bsky.app/intent/compose?text=${encodeURIComponent(forBluesky(post, url))}`} target="_blank" rel="noopener noreferrer">
               Post on Bluesky
             </a>
-            <button type="button" class="sh-btn sh-btn-line sh-copy" data-url={url}>
+            <button type="button" class="sh-btn sh-btn-line sh-copy" data-url={url} data-text={forCopy(post, url)}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2" />
                 <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2" />

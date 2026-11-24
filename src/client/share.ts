@@ -304,12 +304,13 @@ function wireSharePage(): void {
   const page = document.querySelector<HTMLElement>(".sh[data-share]");
   if (!page) return;
   const id = page.dataset.share!;
-  document.querySelectorAll<HTMLButtonElement>(".sh-copy").forEach((b) => b.addEventListener("click", () => void copy(b.dataset.url!, b)));
+  // Copy link copies the post, the link on its last line, ready to paste anywhere.
+  document.querySelectorAll<HTMLButtonElement>(".sh-copy").forEach((b) => b.addEventListener("click", () => void copy(b.dataset.text ?? b.dataset.url!, b)));
 
   const native = document.querySelector<HTMLButtonElement>(".sh-native");
   if (native && typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches) {
     native.hidden = false;
-    native.addEventListener("click", () => void navigator.share({ title: native.dataset.title, url: native.dataset.url }).catch(() => {}));
+    native.addEventListener("click", () => void navigator.share({ title: native.dataset.title, text: native.dataset.text, url: native.dataset.url }).catch(() => {}));
   }
 
   const embedOpen = document.querySelector<HTMLButtonElement>(".sh-embed-open");
