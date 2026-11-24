@@ -207,9 +207,8 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
         <div class="prompt-head">
           <div>
             <h2 class="prompt-title" id="join-title">
-              Make Silly Goose yours
+              Make Silly Goose Yours
             </h2>
-            <p class="about-stage chip chip-yellow">Free</p>
           </div>
           <button type="button" class="pip-min prompt-close" aria-label="Close" title="Close">
             <svg viewBox="0 0 10 10" aria-hidden="true">
