@@ -109,16 +109,3 @@ export async function videoCounts(): Promise<Map<string, number>> {
     group by s.channel_id`)) as unknown as { rows: { id: string; n: number }[] };
   return new Map(res.rows.map((r) => [r.id, r.n]));
 }
-
-// Each followed channel's most recently analyzed video, counted the same way
-// as videoCounts (published since we began following it): by its YouTube id.
-export async function latestVideos(): Promise<Map<string, { publicId: string; youtubeId: string; title: string | null }>> {
-  const res = (await db.execute(sql`
-    select distinct on (s.channel_id) s.channel_id as id, s.public_id, s.external_id, s.title
-    from sources s
-    join channels c on c.youtube_id = s.channel_id
-    join analyses a on a.source_id = s.id and a.status = 'complete'
-    where s.published_at >= c.followed_from
-    order by s.channel_id, a.completed_at desc nulls last`)) as unknown as { rows: { id: string; public_id: string; external_id: string; title: string | null }[] };
-  return new Map(res.rows.map((r) => [r.id, { publicId: r.public_id, youtubeId: r.external_id, title: r.title }]));
-}

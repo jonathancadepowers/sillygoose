@@ -16,10 +16,10 @@ import type { Viewer } from "../../auth/session.js";
 // and becomes a status line, and the video's title and first chips appear in
 // it, as the analysis page shows them. Then the analysis page opens, filling
 // itself in. Without JavaScript the form simply posts and the server redirects.
-export type FollowedChannel = { id: string; name: string; handle: string; videos: number; latest: { publicId: string; youtubeId: string; title: string | null } | null };
+export type FollowedChannel = { id: string; name: string; handle: string; videos: number };
 export type LatestVideo = { publicId: string; youtubeId: string; title: string; channel: string | null; handle: string; at: Date };
 
-export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: FollowedChannel[]; report: { videos: number; channels: number } | null; library: number; latest: LatestVideo | null }> = ({ viewer, channels, followed, report, library, latest }) => (
+export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: FollowedChannel[]; report: { videos: number; channels: number } | null; library: number; latest: LatestVideo | null; thumbs: string[] }> = ({ viewer, channels, followed, report, library, latest, thumbs }) => (
   <SiteLayout current="home" viewer={viewer}>
     <article class="home" data-state="idle">
       {/* The hero: what the site is for, in as few words as will carry it, and
@@ -91,41 +91,29 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: 
           fold away and the box takes the middle). */}
       <div class="home-boxes">
         <nav class="hg-cards" aria-label="Explore Silly Goose">
-          <a class="hg-card hg-notes" href="/report">
-            <span class="hg-label">Field Notes</span>
-            <span class="hg-title">Our bi-weekly report on the state of AI.</span>
-            <span class="hg-arrow" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </span>
-          </a>
-          <a class="hg-card hg-library" href="/library">
-            <span class="hg-label">The Library</span>
-            <span class="hg-title">Every video we’ve ever analyzed.</span>
-            <span class="hg-arrow" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </span>
-          </a>
-          <a class="hg-card hg-trends" href="/trends">
-            <span class="hg-label">Trends</span>
-            <span class="hg-title">Trends and patterns of what is being discussed.</span>
-            <span class="hg-arrow" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </span>
-          </a>
+          <Folder href="/report" label="Field Notes" color="var(--yellow)" tilt={-1.2} title="Our bi-weekly report on the state of AI.">
+            <ReportPages />
+          </Folder>
+          <Folder href="/library" label="The Library" color="var(--blue)" tilt={0.8} title="Every video we’ve ever analyzed.">
+            <span class="fp-thumbs" aria-hidden="true">
+              {thumbs.slice(0, 12).map((id, i) => (
+                <img src={`/thumb/${encodeURIComponent(id)}.jpg`} alt="" loading="lazy" style={`transform: rotate(${THUMB_TILTS[i % THUMB_TILTS.length]}deg)`} />
+              ))}
+            </span>
+          </Folder>
+          <Folder href="/trends" label="Trends" color="var(--purple)" tilt={-0.4} title="Trends and patterns of what is being discussed.">
+            <TrendLines />
+          </Folder>
         </nav>
 
         <section class="hb-own" aria-labelledby="hb-own">
           <div class="own-words">
-            <p class="hb-label">Your own video</p>
-            <h2 class="hb-head" id="hb-own">
-              Analyze any AI video yourself.
-            </h2>
+            <label class="hb-head" id="hb-own" for="ask-url">
+              Analyze any AI video
+              <svg viewBox="0 0 34 22" aria-hidden="true">
+                <path d="M2 11h28M21 3l9 8-9 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter" />
+              </svg>
+            </label>
           </div>
         <form class="ask" method="post" action="/analyze">
           <label class="sr-only" for="ask-url">
@@ -197,19 +185,9 @@ const ChannelsBox: FC<{ followed: FollowedChannel[] }> = ({ followed }) => (
           {followed.map((c) => (
             <tr>
               <td>
-                <span class="ch-who">
-                  {/* Its newest video we analyzed, opening its analysis; an empty frame where there is none yet. */}
-                  {c.latest ? (
-                    <a class="ch-thumb" href={`/a/${c.latest.publicId}`} title={c.latest.title ? `Latest analyzed: ${c.latest.title}` : "Latest analyzed video"} aria-label={`Latest analyzed video from ${c.name}${c.latest.title ? `: ${c.latest.title}` : ""}`}>
-                      <img src={`/thumb/${encodeURIComponent(c.latest.youtubeId)}.jpg`} alt="" loading="lazy" />
-                    </a>
-                  ) : (
-                    <span class="ch-thumb ch-thumb-none" aria-hidden="true"></span>
-                  )}
-                  <a class="ch-name" href={`https://www.youtube.com/channel/${c.id}`} target="_blank" rel="noopener noreferrer">
-                    {c.name}
-                  </a>
-                </span>
+                <a class="ch-name" href={`https://www.youtube.com/channel/${c.id}`} target="_blank" rel="noopener noreferrer">
+                  {c.name}
+                </a>
               </td>
               <td class="ch-n">{c.videos}</td>
               <td class="ch-sub">
@@ -229,4 +207,74 @@ const ChannelsBox: FC<{ followed: FollowedChannel[] }> = ({ followed }) => (
       </p>
     </div>
   </dialog>
+);
+
+// A card on the homepage drawn as a paper file folder: a tab on top with a
+// dot of its colour and its name, ruled paper with a margin line, a black
+// arrow at the top right, the title, and a picture along the bottom. Each
+// sits at a slight angle of its own. The whole folder is the link.
+const Folder: FC<{ href: string; label: string; color: string; tilt: number; title: string; children: unknown }> = ({ href, label, color, tilt, title, children }) => (
+  <a class="fd" href={href} style={`--fd-dot: ${color}; transform: rotate(${tilt}deg)`}>
+    <span class="fd-tab">
+      <i aria-hidden="true"></i>
+      {label}
+    </span>
+    <span class="fd-paper">
+      <span class="fd-title">{title}</span>
+      <span class="fd-pic">{children as never}</span>
+      <span class="fd-go" aria-hidden="true">
+        <svg viewBox="0 0 32 32">
+          <path d="M7 16h17M17 9l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter" />
+        </svg>
+      </span>
+    </span>
+  </a>
+);
+
+const THUMB_TILTS = [-2, 1.5, -1, 2, 1, -1.5, 2, -0.5, -2, 1, -1, 1.5];
+
+// Field Notes' picture: four small report pages, each with two pages behind
+// it, a label line, two headline bars (one with a yellow highlighter stroke)
+// and a few lines of text, each a little different.
+const PAGES = [
+  { tilt: -5, lift: 0, w1: 88, w2: 60, w3: 55, hl: 1 },
+  { tilt: 3, lift: 8, w1: 72, w2: 84, w3: 70, hl: 2 },
+  { tilt: -2, lift: 2, w1: 94, w2: 48, w3: 40, hl: 1 },
+  { tilt: 5, lift: 10, w1: 66, w2: 78, w3: 62, hl: 2 },
+];
+const ReportPages: FC = () => (
+  <span class="fp-pages" aria-hidden="true">
+    {PAGES.map((p) => (
+      <span class="fp-page" style={`transform: rotate(${p.tilt}deg); margin-bottom: ${p.lift}px`}>
+        <span class="fp-sheet fp-back2"></span>
+        <span class="fp-sheet fp-back1"></span>
+        <span class="fp-sheet fp-front">
+          <i class="fp-kicker"></i>
+          <i class={`fp-head${p.hl === 1 ? " fp-hl" : ""}`} style={`width: ${p.w1}%`}></i>
+          <i class={`fp-head${p.hl === 2 ? " fp-hl" : ""}`} style={`width: ${p.w2}%`}></i>
+          <i class="fp-line" style="width: 100%; margin-top: 4px"></i>
+          <i class="fp-line" style="width: 90%"></i>
+          <i class="fp-line" style="width: 95%"></i>
+          <i class="fp-line" style={`width: ${p.w3}%`}></i>
+        </span>
+      </span>
+    ))}
+  </span>
+);
+
+// Trends' picture: an illustrative line chart, not real figures. Two grey
+// lines wander in their own bands; a black one zigzags low, then climbs past
+// both to a purple point at the top right.
+const TrendLines: FC = () => (
+  <svg class="fp-chart" viewBox="-2 -10 434 178" aria-hidden="true">
+    <line x1="0" y1="20" x2="430" y2="20" stroke="#e2ddd2" stroke-width="1" />
+    <line x1="0" y1="60" x2="430" y2="60" stroke="#e2ddd2" stroke-width="1" />
+    <line x1="0" y1="100" x2="430" y2="100" stroke="#e2ddd2" stroke-width="1" />
+    <line x1="0" y1="140" x2="430" y2="140" stroke="#e2ddd2" stroke-width="1" />
+    <line x1="0" y1="164" x2="430" y2="164" stroke="#c9c3b7" stroke-width="1" />
+    <polyline points="0,90 22,70 45,104 67,60 90,96 112,52 135,88 157,64 180,110 202,58 225,94 247,48 270,86 292,56 315,100 337,62 360,92 382,50 405,84 420,66" fill="none" stroke="#c9c3b7" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+    <polyline points="0,128 22,112 45,140 67,104 90,132 112,118 135,146 157,100 180,130 202,114 225,142 247,96 270,126 292,108 315,138 337,98 360,124 382,90 405,118 420,104" fill="none" stroke="#a39d92" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+    <polyline points="0,150 22,128 45,156 67,120 90,146 112,112 135,140 157,106 180,134 202,98 225,126 247,86 270,112 292,72 315,96 337,48 360,70 382,26 405,40 420,0" fill="none" stroke="#1c1c1c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+    <circle cx="420" cy="0" r="6" fill="#b9a5f0" stroke="#1c1c1c" stroke-width="2" />
+  </svg>
 );
