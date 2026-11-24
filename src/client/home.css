@@ -9,7 +9,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  --home-gap: 28px;
+  --home-gap: 34px;
   gap: var(--home-gap);
   /* The window, less the navbar above. */
   min-height: calc(100vh - var(--nav-h) - 1px);
@@ -110,6 +110,7 @@
   .fd-title { font-size: 26px; }
 }
 @media (max-width: 520px) {
+  .home { padding: 32px 16px 48px; }
   .fd-paper { padding: 22px 20px 16px; min-height: 0; }
   .fd-go { top: 18px; right: 18px; }
   .fd-title { font-size: 24px; }
