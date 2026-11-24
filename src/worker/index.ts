@@ -3,6 +3,7 @@ import { runAnalysis, PermanentFailure } from "../analysis/pipeline.js";
 import { runEnrichment } from "../analysis/enrichment/run.js";
 import { config, isProduction } from "../config.js";
 import { ingestNewest } from "../ingest/run.js";
+import { recordCheck } from "../ingest/checks.js";
 
 // The worker process. Each pipeline stage runs here, never in a web request.
 async function main() {
@@ -37,11 +38,15 @@ async function main() {
     const look = async () => {
       if (looking) return;
       looking = true;
+      const startedAt = new Date();
       try {
         const r = await ingestNewest({ most: config.INGEST_MOST, quiet: true });
         console.log(`[ingest] looked at ${r.channels} channels: ${r.queued} new videos queued, ${r.retried} tried again, ${r.held} held, ${r.failed} channels failed`);
+        await recordCheck("scheduled", startedAt, r);
       } catch (err) {
-        console.warn(`[ingest] the look failed: ${err instanceof Error ? err.message : String(err)}`);
+        const message = err instanceof Error ? err.message : String(err);
+        console.warn(`[ingest] the look failed: ${message}`);
+        await recordCheck("scheduled", startedAt, null, message);
       } finally {
         looking = false;
       }

@@ -847,6 +847,12 @@ if (settingsBox) {
   });
 }
 
+// A time the server wrote in UTC (time[data-local]): said again in the reader's own time.
+document.querySelectorAll<HTMLTimeElement>("time[data-local]").forEach((t) => {
+  const at = new Date(t.dateTime);
+  if (!Number.isNaN(at.getTime())) t.textContent = at.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+});
+
 // The report's "Huh?" (in the line above the headline) opens a panel on what the page is.
 const huhBox = document.querySelector<HTMLDialogElement>(".rp-huh-box");
 if (huhBox) {

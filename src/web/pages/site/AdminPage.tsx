@@ -6,6 +6,7 @@ import type { Defaults, FoundThing } from "../../admin.js";
 import type { LibraryRow } from "../../routes/analyses.js";
 import type { Thing } from "../../names.js";
 import { GROUPS, type Followed } from "../../../ingest/followed.js";
+import type { Check, VideoNow } from "../../../ingest/checks.js";
 
 // The site's settings (/admin), for administrators. It is laid out like any
 // settings page: the sections listed down the left, in groups, and the one
@@ -19,6 +20,7 @@ import { GROUPS, type Followed } from "../../../ingest/followed.js";
 
 export const ADMIN_SECTIONS = [
   { id: "channels", group: "Field Notes", title: "YouTube channels" },
+  { id: "checks", group: "Field Notes", title: "Channel checks" },
   { id: "hidden", group: "Accounts", title: "Hidden for everyone" },
   { id: "rerun", group: "Analyses", title: "Rerun an analysis" },
   { id: "names", group: "Analyses", title: "Names and nicknames" },
@@ -35,8 +37,9 @@ const KIND: Record<EntityKind, { word: string; color: string }> = {
 type HiddenData = { defaults: Defaults; q: string; found: FoundThing[] };
 type NamesData = { q: string; things: Thing[] };
 type ChannelsData = { channels: Followed[]; videos: Map<string, number> };
+type ChecksData = { checks: Check[]; videos: Map<string, VideoNow> };
 
-export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: string | null; hidden: HiddenData; videos: LibraryRow[]; names: NamesData | null; channels?: ChannelsData | null }> = ({ viewer, section, note, hidden, videos, names, channels }) => {
+export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: string | null; hidden: HiddenData; videos: LibraryRow[]; names: NamesData | null; channels?: ChannelsData | null; checks?: ChecksData | null }> = ({ viewer, section, note, hidden, videos, names, channels, checks }) => {
   const open = ADMIN_SECTIONS.find((s) => s.id === section)!;
   const groups = [...new Set(ADMIN_SECTIONS.map((s) => s.group))];
   return (
@@ -69,6 +72,7 @@ export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: stri
               </p>
             )}
             {section === "channels" && channels && <ChannelsSection {...channels} />}
+            {section === "checks" && checks && <ChecksSection {...checks} />}
             {section === "hidden" && <HiddenSection {...hidden} />}
             {section === "rerun" && <RerunSection videos={videos} />}
             {section === "names" && names && <NamesSection {...names} />}
@@ -258,6 +262,111 @@ const ChannelsSection: FC<ChannelsData> = ({ channels, videos }) => {
           </div>
         </Setting>
       )}
+    </>
+  );
+};
+
+// Every look at the followed channels for new videos, the latest first, for the last 14 days: when,
+// what it found, and what it did. A look that did something opens to show each video, with where
+// that video's analysis stands now.
+const when = (d: Date): string => d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC" }) + " UTC";
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const CHECK_PARTS: { what: string; title: string }[] = [
+  { what: "queued", title: "Queued for analysis" },
+  { what: "retried", title: "Tried again (an earlier analysis had failed)" },
+  { what: "held", title: "Held for the next check (the limit for one check was reached)" },
+  { what: "unsure", title: "Left for the next check (YouTube would not say whether it is a Short)" },
+];
+const ChecksSection: FC<ChecksData> = ({ checks, videos }) => {
+  const queued = checks.reduce((n, c) => n + (c.counts?.queued ?? 0), 0);
+  return (
+    <>
+      <p class="adm-what adm-what-top">
+        Every 3 hours, and each time the site restarts, it looks at every channel on the <a href="/admin/channels">YouTube channels</a> list and analyses any new video it has not seen. Each check is kept here for 14
+        days.
+      </p>
+      <Setting title={`The last 14 days: ${plural(checks.length, "check", "checks")}, ${plural(queued, "video", "videos")} queued`}>
+        {checks.length === 0 ? (
+          <p class="adm-empty">No checks yet. The next one is at most 3 hours away.</p>
+        ) : (
+          <ol class="adm-checks">
+            {checks.map((c) => {
+              const k = c.counts;
+              const did = [
+                k?.queued ? plural(k.queued, "queued", "queued") : "",
+                k?.retried ? `${k.retried} tried again` : "",
+                k?.held ? `${k.held} held` : "",
+                k?.failed ? plural(k.failed, "channel failed", "channels failed") : "",
+              ].filter(Boolean);
+              const head = (
+                <>
+                  <time class="adm-check-when" datetime={c.startedAt.toISOString()} data-local>
+                    {when(c.startedAt)}
+                  </time>
+                  {c.trigger === "manual" && <span class="adm-check-tag">by hand</span>}
+                  <span class={`adm-check-sum${c.error || k?.failed ? " is-bad" : did.length ? " is-did" : ""}`}>
+                    {c.error ? "The check failed" : did.length ? did.join(" · ") : "Nothing new"}
+                  </span>
+                  <span class="adm-check-dim">
+                    {k ? `${plural(k.channels, "channel", "channels")} · ${k.here} already here${k.shorts ? ` · ${plural(k.shorts, "Short", "Shorts")} skipped` : ""}` : ""}
+                  </span>
+                </>
+              );
+              if (!c.events.length && !c.error) return <li class="adm-check">{head}</li>;
+              return (
+                <li class="adm-check">
+                  <details>
+                    <summary>{head}</summary>
+                    <div class="adm-check-body">
+                      {c.error && <p class="adm-check-err">{c.error}</p>}
+                      {CHECK_PARTS.map((part) => {
+                        const these = c.events.filter((e) => e.what === part.what);
+                        if (!these.length) return null;
+                        return (
+                          <>
+                            <h4>{part.title}</h4>
+                            <ul>
+                              {these.map((e) => {
+                                const now = e.videoId ? videos.get(e.videoId) : undefined;
+                                return (
+                                  <li>
+                                    <span class="adm-check-ch">{e.channel}</span>
+                                    {now ? <a href={`/a/${now.publicId}`}>{e.title}</a> : <a href={`https://www.youtube.com/watch?v=${e.videoId}`} target="_blank" rel="noopener noreferrer">{e.title}</a>}
+                                    {now && part.what !== "held" && part.what !== "unsure" && (
+                                      <span class={`adm-check-now is-${now.status === "complete" ? "done" : now.status === "failed" ? "bad" : "busy"}`} title={now.error ?? undefined}>
+                                        {now.status === "complete" ? "Analysed" : now.status === "failed" ? "Failed" : "In progress"}
+                                      </span>
+                                    )}
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </>
+                        );
+                      })}
+                      {c.events.some((e) => e.what === "failed") && (
+                        <>
+                          <h4>Channels that could not be read</h4>
+                          <ul>
+                            {c.events
+                              .filter((e) => e.what === "failed")
+                              .map((e) => (
+                                <li>
+                                  <span class="adm-check-ch">{e.channel}</span>
+                                  <span class="adm-check-err">{e.error}</span>
+                                </li>
+                              ))}
+                          </ul>
+                        </>
+                      )}
+                    </div>
+                  </details>
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </Setting>
     </>
   );
 };

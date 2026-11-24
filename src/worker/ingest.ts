@@ -12,6 +12,7 @@ import { pool } from "../db/client.js";
 import { getQueue } from "../db/queue.js";
 import { loadFollowed } from "../ingest/followed.js";
 import { ingestNewest } from "../ingest/run.js";
+import { recordCheck } from "../ingest/checks.js";
 
 const args = process.argv.slice(2);
 const dry = args.includes("--dry");
@@ -21,7 +22,10 @@ const names = args.filter((a, i) => !a.startsWith("--") && !(mostAt >= 0 && i ==
 const followed = await loadFollowed();
 const channels = names.length ? followed.filter((c) => names.some((n) => c.name.toLowerCase().includes(n))) : followed;
 
+const startedAt = new Date();
 const r = await ingestNewest({ dry, channels, most });
+// A look run by hand is recorded too (/admin/checks), unless it was only a dry run.
+if (!dry) await recordCheck("manual", startedAt, r);
 console.log(`[ingest] done: ${r.channels} channels, ${r.queued} queued, ${r.retried} tried again, ${r.here} already here, ${r.shorts} Shorts passed over, ${r.held} held for the next look, ${r.failed} channels failed${dry ? " (dry run: nothing queued)" : ""}`);
 if (!dry) await (await getQueue()).stop();
 await pool.end();

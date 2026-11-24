@@ -1,7 +1,7 @@
 import { and, count, desc, eq, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { config } from "../config.js";
-import { analyses, channels, sources } from "../db/schema.js";
+import { analyses, channels, sources, type CheckCounts, type CheckEvent } from "../db/schema.js";
 import { loadFollowed, type Followed } from "./followed.js";
 import { feedVideos, isShort } from "./youtube.js";
 import { findOrCreateAnalysis } from "../web/routes/analyses.js";
@@ -11,7 +11,8 @@ import { findOrCreateAnalysis } from "../web/routes/analyses.js";
 // have, is queued for analysis. A video already here is left alone, so this
 // can run as often as wanted. A followed video whose analysis failed (most
 // often: its captions were not ready yet) is tried again, for two days.
-export type IngestResult = { channels: number; queued: number; retried: number; here: number; shorts: number; held: number; failed: number };
+// `events`: what it did, a line each (kept with the check: src/ingest/checks.ts).
+export type IngestResult = CheckCounts & { events: CheckEvent[] };
 
 const RETRY_FOR_MS = 48 * 3600 * 1000; // after publishing
 const RETRY_GAP_MS = 2 * 3600 * 1000; // between tries
@@ -22,7 +23,7 @@ const MOST_TRIES = 6;
 // The channels looked at are the ones on the list at /admin (src/ingest/followed.ts), unless some are named.
 export async function ingestNewest(opts: { dry?: boolean; channels?: Followed[]; quiet?: boolean; most?: number } = {}): Promise<IngestResult> {
   const list = opts.channels ?? (await loadFollowed());
-  const result: IngestResult = { channels: list.length, queued: 0, retried: 0, here: 0, shorts: 0, held: 0, failed: 0 };
+  const result: IngestResult = { channels: list.length, queued: 0, retried: 0, here: 0, shorts: 0, held: 0, failed: 0, events: [] };
   let room = opts.most ?? 30;
   for (const channel of list) {
     try {
@@ -30,6 +31,7 @@ export async function ingestNewest(opts: { dry?: boolean; channels?: Followed[];
       // The oldest first, so that when there is not room for all, it is the newest that wait.
       for (const video of [...videos].reverse()) {
         const when = video.published.toISOString().slice(0, 10);
+        const said = (what: CheckEvent["what"]) => result.events.push({ what, channel: channel.name, videoId: video.videoId, title: video.title, published: video.published.toISOString() });
         const known = await db.query.sources.findFirst({ where: and(eq(sources.kind, "youtube"), eq(sources.externalId, video.videoId)), columns: { id: true, publicId: true, channelId: true, publishedAt: true, durationSeconds: true } });
         if (known) {
           // The feed is the best word on whose it is and when it came out: fill in what is missing.
@@ -55,6 +57,7 @@ export async function ingestNewest(opts: { dry?: boolean; channels?: Followed[];
           const started = await findOrCreateAnalysis(video.videoId, { ours: true });
           if ("refused" in started) throw new Error(started.refused);
           result.retried++;
+          said("retried");
           console.log(`[ingest] ${channel.name}: trying again (${latest?.error?.slice(0, 60) ?? "failed"}) ${video.videoId} | ${when} | ${video.title}`);
           continue;
         }
@@ -62,11 +65,13 @@ export async function ingestNewest(opts: { dry?: boolean; channels?: Followed[];
         if (short !== false) {
           // A Short, or YouTube would not say: not taken (the next look asks again).
           result.shorts++;
+          if (short === null) said("unsure");
           if (short === null) console.warn(`[ingest] ${channel.name}: could not tell whether ${video.videoId} is a Short; left for the next look`);
           continue;
         }
         if (room <= 0) {
           result.held++;
+          said("held");
           if (!opts.quiet) console.log(`[ingest] ${channel.name}: held for the next look ${video.videoId} | ${when} | ${video.title}`);
           continue;
         }
@@ -78,12 +83,14 @@ export async function ingestNewest(opts: { dry?: boolean; channels?: Followed[];
         const started = await findOrCreateAnalysis(video.videoId, { ours: true, channelId: channel.id, publishedAt: video.published });
         if ("refused" in started) throw new Error(started.refused);
         result.queued++;
+        said("queued");
         console.log(`[ingest] ${channel.name}: queued ${video.videoId} | ${when} | ${video.title}`);
       }
       if (!opts.dry) await db.update(channels).set({ checkedAt: new Date(), lastError: null }).where(eq(channels.youtubeId, channel.id));
     } catch (err) {
       result.failed++;
       const message = err instanceof Error ? err.message : String(err);
+      result.events.push({ what: "failed", channel: channel.name, error: message.slice(0, 300) });
       console.warn(`[ingest] ${channel.name}: failed: ${message}`);
       if (!opts.dry) await db.update(channels).set({ checkedAt: new Date(), lastError: message.slice(0, 300) }).where(eq(channels.youtubeId, channel.id)).catch(() => undefined);
     }

@@ -436,3 +436,19 @@ export const editionReviews = pgTable("edition_reviews", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// Each look at the followed channels for new videos (src/ingest/run.ts), every few hours or run
+// by hand, and what it found and did, shown at /admin/checks. Kept for 14 days. `counts`: the
+// totals of the look; `events`: each video it queued, tried again or held, and each channel it
+// could not read. `error`: why the look as a whole failed, when it did.
+export type CheckEvent = { what: "queued" | "retried" | "held" | "unsure" | "failed"; channel: string; videoId?: string; title?: string; published?: string; error?: string };
+export type CheckCounts = { channels: number; queued: number; retried: number; here: number; shorts: number; held: number; failed: number };
+export const ingestChecks = pgTable("ingest_checks", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  trigger: text("trigger").notNull(), // scheduled | manual
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }).notNull().defaultNow(),
+  counts: jsonb("counts").$type<CheckCounts | null>(),
+  events: jsonb("events").$type<CheckEvent[]>().notNull().default([]),
+  error: text("error"),
+});

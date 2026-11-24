@@ -1574,6 +1574,37 @@ th[aria-sort="ascending"] .nb-sort::after { transform: rotate(180deg); }
   .adm-btn-quiet:hover { color: var(--ink); }
 }
 .adm-do { display: inline-block; margin: 0; }
+/* The checks of the followed channels (/admin/checks): a line each, the ones that did something open. */
+.adm-what-top { margin: 16px 0 0; }
+.adm-what a { color: inherit; }
+.adm-checks { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.adm-check { border-bottom: 1px solid var(--rule); font-size: 14.5px; line-height: 21px; }
+.adm-check > details > summary, .adm-check:not(:has(details)) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 9px 4px; }
+.adm-check > details > summary { cursor: pointer; list-style: none; }
+.adm-check > details > summary::-webkit-details-marker { display: none; }
+.adm-check > details > summary::before { content: "▸"; width: 10px; color: #8a857a; }
+.adm-check > details[open] > summary::before { content: "▾"; }
+.adm-check:not(:has(details))::before { content: ""; width: 10px; }
+@media (hover: hover) { .adm-check > details > summary:hover { background: rgba(60, 45, 25, 0.04); } }
+.adm-check-when { width: 132px; font-variant-numeric: tabular-nums; color: #5d584f; }
+.adm-check-tag { padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; background: rgba(60, 45, 25, 0.08); }
+.adm-check-sum { font-weight: 700; color: #8a857a; }
+.adm-check-sum.is-did { color: var(--ink); }
+.adm-check-sum.is-bad { color: #b4441c; }
+.adm-check-dim { margin-left: auto; font-size: 13px; color: #8a857a; }
+.adm-check-body { padding: 0 4px 12px 26px; }
+.adm-check-body h4 { margin: 8px 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #5d584f; }
+.adm-check-body ul { margin: 0; padding: 0; list-style: none; }
+.adm-check-body li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 3px 0; }
+.adm-check-body a { color: var(--ink); }
+.adm-check-ch { min-width: 150px; font-weight: 700; }
+.adm-check-now { padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.adm-check-now.is-done { background: var(--green); }
+.adm-check-now.is-busy { background: var(--yellow); }
+.adm-check-now.is-bad { color: #fff; background: #b4441c; }
+.adm-check-err { color: #b4441c; }
+@media (max-width: 640px) { .adm-check-dim { margin-left: 0; width: 100%; padding-left: 22px; } .adm-check-ch { min-width: 0; } }
+
 /* The channels followed (/admin/channels). */
 .adm-what { margin: -4px 0 12px; font-size: 14.5px; line-height: 21px; color: #5d584f; }
 .adm-follow { max-width: 680px; }

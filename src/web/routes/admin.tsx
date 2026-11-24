@@ -7,6 +7,7 @@ import { viewerFrom } from "./auth.js";
 import { loadLibrary, rerunAnalysis } from "./analyses.js";
 import { addNickname, listThings, removeNickname, renameThing } from "../names.js";
 import { findChannel, followChannel, isGroup, loadChannels, unfollowChannel, videoCounts } from "../../ingest/followed.js";
+import { loadChecks } from "../../ingest/checks.js";
 
 // The site's settings, for administrators only. To anyone else, signed in or
 // not, these addresses do not exist.
@@ -44,7 +45,7 @@ adminRoutes.get("/admin/:section", async (c) => {
   if (!viewer || !section) return missing(c);
   c.header("Cache-Control", "private, no-store");
   const q = (c.req.query("q") ?? "").trim();
-  return c.html(<AdminPage viewer={viewer} section={section.id} note={c.req.query("note") ?? null} hidden={{ defaults: await loadDefaults(), q, found: q ? await findThings(q) : [] }} videos={section.id === "rerun" ? await loadLibrary() : []} names={section.id === "names" ? { q, things: await listThings(q) } : null} channels={section.id === "channels" ? { channels: await loadChannels(), videos: await videoCounts() } : null} />);
+  return c.html(<AdminPage viewer={viewer} section={section.id} note={c.req.query("note") ?? null} hidden={{ defaults: await loadDefaults(), q, found: q ? await findThings(q) : [] }} videos={section.id === "rerun" ? await loadLibrary() : []} names={section.id === "names" ? { q, things: await listThings(q) } : null} channels={section.id === "channels" ? { channels: await loadChannels(), videos: await videoCounts() } : null} checks={section.id === "checks" ? await loadChecks() : null} />);
 });
 
 adminRoutes.post("/admin/hidden/:action", async (c) => {
