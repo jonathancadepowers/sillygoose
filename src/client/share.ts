@@ -36,7 +36,7 @@ function askName(opts: { suggest: string; rename?: boolean }): Promise<string | 
   const echo = box.querySelector<HTMLElement>(".name-echo")!;
   const msg = box.querySelector<HTMLElement>(".name-msg")!;
   const go = box.querySelector<HTMLButtonElement>(".name-go")!;
-  box.querySelector(".prompt-title")!.textContent = opts.rename ? "Change your name" : "Your shares need a name";
+  box.querySelector(".prompt-title")!.textContent = opts.rename ? "Change Your Name" : "Your Shares Need a Name";
   box.querySelector(".name-lede")!.textContent = opts.rename ? "It shows on every page you have shared, and the ones you share next." : "It goes on every page you share. We made one up for you. Keep it, or type your own.";
   go.firstChild!.textContent = opts.rename ? "Save as " : "Share as ";
   input.value = opts.suggest;

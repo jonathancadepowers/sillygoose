@@ -253,7 +253,7 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
         <div class="prompt-head">
           <div>
             <h2 class="prompt-title" id="name-title">
-              Your shares need a name
+              Your Shares Need a Name
             </h2>
           </div>
           <button type="button" class="pip-min prompt-close" aria-label="Close" title="Close">

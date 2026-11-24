@@ -427,7 +427,7 @@ export const ReportPage: FC<{ edition: Edition; review?: Review | null; channels
           <div class="rp-huh-hero">
             <Goose class="rp-huh-logo" />
             <h2 class="rp-huh-title" id="rp-huh-title">
-              Yeah, it's a bit weird. Can I explain?
+              Yeah, It's a Bit Weird. Can I Explain?
             </h2>
             <button type="button" class="pip-min prompt-close rp-huh-close" aria-label="Close" title="Close">
               <svg viewBox="0 0 10 10" aria-hidden="true">

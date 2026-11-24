@@ -558,7 +558,7 @@ export const AnalysisPage: FC<Props> = (data) => {
             <div class="prompt-head">
               <div>
                 <h2 class="prompt-title" id="prompt-title">
-                  Discuss this video with AI
+                  Discuss This Video with AI
                 </h2>
                 <p class="prompt-what">A ready-made prompt with the video's details and its full transcript. Edit it if you like, then paste it into ChatGPT, Claude, Gemini or any other assistant.</p>
               </div>

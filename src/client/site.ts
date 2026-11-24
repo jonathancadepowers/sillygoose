@@ -10,6 +10,12 @@ import "./share.css";
 import "./home.css";
 import { startHome } from "./home.js";
 import { shareInsight, startSharing } from "./share.js";
+
+// Modal titles are in title case: every word capitalised but the short
+// joining ones (a, the, and, with...), unless it starts the title.
+const SMALL = new Set(["a", "an", "the", "and", "but", "or", "nor", "for", "so", "yet", "as", "at", "by", "in", "of", "on", "to", "up", "via", "with"]);
+const titleCase = (text: string): string =>
+  text.replace(/[A-Za-z][\w'’]*/g, (w, i: number) => (i > 0 && SMALL.has(w.toLowerCase()) ? w.toLowerCase() : w[0]!.toUpperCase() + w.slice(1)));
 import { startNotebook } from "./notebook.js";
 import { enhanceTimeline } from "./timeline.js";
 import { startLive } from "./live.js";
@@ -673,7 +679,7 @@ if (promptBox && promptText && promptCopy) {
     if (!(e.target instanceof Element)) return;
     const src = promptBox.dataset.src ?? "";
     const ask = e.target.closest<HTMLElement>(".chip-ask[data-ask]");
-    if (ask) void show(`${src}?item=${encodeURIComponent(ask.dataset.ask!)}`, `Discuss this ${ask.dataset.kind ?? "insight"} with AI`);
+    if (ask) void show(`${src}?item=${encodeURIComponent(ask.dataset.ask!)}`, `Discuss This ${titleCase(ask.dataset.kind ?? "insight")} with AI`);
     else if (e.target.closest(".chip-prompt")) void show(src, wholeTitle);
   });
   promptBox.querySelector(".prompt-close")?.addEventListener("click", () => promptBox.close());
@@ -1504,7 +1510,7 @@ if (noteBox) {
     said.textContent = quote;
     aside.append(kicker, said);
     body.replaceChildren(aside);
-    set(".rp-note-num", "New discussion");
+    set(".rp-note-num", "New Discussion");
     set(".rp-note-pos", "");
     foot.hidden = true;
     if (form) form.hidden = false;
