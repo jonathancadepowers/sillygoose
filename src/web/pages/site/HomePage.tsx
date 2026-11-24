@@ -34,21 +34,21 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: 
           {channels > 0 && (
             <p class="hero-meta">
               <i class="hero-dot" aria-hidden="true"></i>
-              <span>
-                Following YouTube’s best{" "}
-                <button type="button" class="hero-channels" aria-haspopup="dialog">
-                  {channels} AI channels
-                </button>
-                , checked every three hours.
+              <span class="hero-meta-lines">
+                <span class="hero-meta-line">
+                  Following YouTube’s best{" "}
+                  <button type="button" class="hero-channels" aria-haspopup="dialog">
+                    {channels} AI channels
+                  </button>
+                  , <span class="hero-keep">checked every <span class="hero-chip">3 hours</span></span>
+                </span>
                 {lastAnalyzed && (
-                  <>
-                    {" "}
+                  <span class="hero-meta-line">
                     Last video analyzed{" "}
-                    <time class="hero-ago" datetime={lastAnalyzed.toISOString()}>
+                    <time class="hero-chip hero-ago" datetime={lastAnalyzed.toISOString()}>
                       {ago(lastAnalyzed)}
                     </time>
-                    .
-                  </>
+                  </span>
                 )}
               </span>
             </p>
