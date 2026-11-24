@@ -499,7 +499,7 @@ if (pip && frame) {
     startAt = seconds;
     if (barAt) barAt.hidden = false;
     const row = from.closest(".item");
-    // The name alone: the row's heading also holds its "Key" or "Sponsor" flag.
+    // The name alone: the row's heading may also hold its "Sponsor" flag.
     if (barName) barName.textContent = row?.querySelector(".item-title, .models-name")?.textContent ?? "";
     if (barText) barText.textContent = row?.querySelector(".item-novice")?.textContent ?? "";
     // The link out to the entry's site is the row's own, when the row has one.

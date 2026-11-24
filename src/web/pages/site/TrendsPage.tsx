@@ -97,7 +97,7 @@ export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Sai
                   <span class={`chip chip-${COLOR[spotlight.thing.kind]}`}>{ONE[spotlight.thing.kind]}</span>
                   {spotlight.thing.what && <p class="tr-spot-what">{spotlight.thing.what}</p>}
                   <p class="tr-spot-n">
-                    <b>{spotlight.thing.channels}</b> of {board.channels} channels · {plural(spotlight.thing.videos, "video", "videos")} · {spotlight.thing.key} about it
+                    <b>{spotlight.thing.channels}</b> of {board.channels} channels · {plural(spotlight.thing.videos, "video", "videos")}
                   </p>
                   <p class="tr-dots" aria-hidden="true">
                     {Array.from({ length: board.channels }, (_, i) => (
@@ -344,7 +344,6 @@ export const TrendPage: FC<{ thing: Thing; board: Board; said: Said[]; withs: { 
                     <p class="tr-from">
                       <b>{s.channel}</b> · <a href={`/a/${s.publicId}`}>{s.title}</a> · {day(s.at)}
                     </p>
-                    {s.key && <span class="chip chip-yellow tr-about">The video is about it</span>}
                   </div>
                 </li>
               ))}

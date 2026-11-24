@@ -616,7 +616,6 @@ td.tr-c-ch { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-it
 /* What the video is about says so in a word, in the section's colour, and
    comes first in the list. A sponsor says so too. (A coloured number was
    tried for "key" and read as decoration: nobody could tell what it meant.) */
-.item-flag-key { border-color: transparent; color: var(--ink); background: var(--block-color); }
 .item-flag {
   flex: none;
   align-self: center;
