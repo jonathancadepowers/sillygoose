@@ -24,9 +24,9 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; report: { 
       <header class="hero">
         <div class="hero-words">
           <h1 class="hero-head">
-            <span class="hero-line">Get more out of</span> <span class="hero-line hero-hl">every AI video.</span>
+            Every YouTube video about AI, <span class="hero-hl">turned into organized, actionable notes.</span>
           </h1>
-          <p class="hero-sub">Silly Goose pulls the tools, terms and tips out of AI videos on YouTube and links each one to the moment it’s said, so you can jump straight to the parts you care about, and share them.</p>
+          <p class="hero-sub">We follow AI’s most thoughtful creators and pull out the tools, terms and tips they mention. No news, no hype: just what people are actually using and talking about. Jump right to the moment they said it. Share the best ones. Take your AI learning curve vertical.</p>
           {channels > 0 && (
             <p class="hero-meta">
               <i class="hero-dot" aria-hidden="true"></i>
