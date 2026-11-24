@@ -5,15 +5,13 @@ import { MarkButtons } from "./MarkButtons.js";
 import { formatTime } from "../../../shared/timeline.js";
 import type { EntityKind, ItemSection } from "../../../db/schema.js";
 import type { Viewer } from "../../auth/session.js";
-import type { Notebook, NoteHidden, NoteItem, NoteVideo } from "../../notebook.js";
+import type { Notebook, NoteHidden, NoteItem } from "../../notebook.js";
 
 // The Notebook: one signed-in person's own page, reached from the navbar's
-// menu. It is one working table of every insight they have pinned or
-// played, a row an insight, each listed once however much was done with it.
-// Above the table, one quiet line: tabs set as plain words that narrow it
-// (All, Pinned, Played; a fourth, Videos, swaps in the table of the
-// videos they have opened; a fifth, Hidden, the table of the things they
-// have hidden from every analysis), and a search box. There is no filter by kind:
+// menu. Two tables, a tab each, set as plain words above them: Pinned, every
+// insight they have pinned, a row an insight; and Hidden, the things they have
+// hidden from every analysis. A line under the tabs says what the table on
+// show holds, and there is a search box. There is no filter by kind:
 // the Kind column sorts, and the search finds "tool" or "take".
 // The column heads sort. A press on a row opens a panel with the rest (its
 // pin, the explanation, why it came up, its moment in the
@@ -30,38 +28,28 @@ const KIND: Record<ItemSection, { word: string; color: string }> = {
 
 // A day, as shortly as it can be said: 11/23/26.
 const formatDay = (d: Date): string => d.toLocaleDateString("en-US", { month: "numeric", day: "numeric", year: "2-digit", timeZone: "UTC" });
-function formatLength(totalSeconds: number): string {
-  const s = Math.max(0, Math.floor(totalSeconds));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = String(s % 60).padStart(2, "0");
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
-}
 const ms = (d: Date | null): string => (d ? String(d.getTime()) : "");
 
 export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null }> = ({ viewer, notebook }) => (
   <SiteLayout title="Notebook" current="notebook" viewer={viewer}>
-    <article class="analysis notebook" data-tab="all">
+    <article class="analysis notebook" data-tab="pin">
       <div class="analysis-head">
         <NotebookIcon />
         <h1 class="analysis-title">Notebook</h1>
       </div>
       {!viewer || !notebook ? (
-        <p class="analysis-summary">Sign in, from the person icon at the top right, to keep a notebook of the insights you pin, the videos you open and the moments you play.</p>
+        <p class="analysis-summary">Sign in, from the person icon at the top right, to keep a notebook of the insights you pin and the things you hide.</p>
       ) : (
         <>
           <div class="nb-bar">
             <div class="nb-tabs" role="group" aria-label="Show">
               {(
                 [
-                  ["all", "All", notebook.items.length],
                   ["pin", "Pinned", notebook.items.filter((t) => t.times.pin).length],
-                  ["played", "Played", notebook.items.filter((t) => t.times.played).length],
-                  ["videos", "Videos", notebook.videos.length],
                   ["hidden", "Hidden", notebook.hidden.length],
                 ] as [string, string, number][]
               ).map(([tab, label, n]) => (
-                <button type="button" class="nb-tab" data-tab={tab} aria-pressed={tab === "all" ? "true" : "false"}>
+                <button type="button" class="nb-tab" data-tab={tab} aria-pressed={tab === "pin" ? "true" : "false"}>
                   {label} <b>{n}</b>
                 </button>
               ))}
@@ -69,37 +57,31 @@ export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null
             <input class="nb-search" type="search" placeholder="Search" aria-label="Search your notebook" autocomplete="off" spellcheck={false} />
           </div>
 
+          {/* One line on what the table below holds; the one for the tab on show is the one seen. */}
+          <p class="nb-what" data-for="pin">
+            Insights you pinned on an analysis page, to come back to.
+          </p>
+          <p class="nb-what" data-for="hidden">
+            Things you have hidden. They stay off every page until you show them again.
+          </p>
           <div class="nb-panel">
             <table class="note-table nb-insights">
               <thead>
                 <tr>
                   <SortHead by="name" label="Insight" />
                   <SortHead by="kind" label="Kind" cls="note-col-kind" />
-                  <SortHead by="at" label="Saved" cls="note-col-d" sorted="descending" />
+                  <SortHead by="at" label="Pinned" cls="note-col-d" sorted="descending" />
                   <th scope="col" class="note-col-unmark">
                     <span class="sr-only">Unpin</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {notebook.items.map((t) => (
-                  <InsightRow item={t} />
-                ))}
-              </tbody>
-            </table>
-            <table class="note-table note-videos">
-              <thead>
-                <tr>
-                  <SortHead by="name" label="Video" />
-                  <SortHead by="channel" label="Channel" cls="note-col-b" />
-                  <SortHead by="length" label="Length" cls="note-col-c" />
-                  <SortHead by="at" label="Opened" cls="note-col-d" sorted="descending" />
-                </tr>
-              </thead>
-              <tbody>
-                {notebook.videos.map((v) => (
-                  <VideoRow video={v} />
-                ))}
+                {notebook.items
+                  .filter((t) => t.times.pin)
+                  .map((t) => (
+                    <InsightRow item={t} />
+                  ))}
               </tbody>
             </table>
             {/* What they have hidden: things, not rows, so each stays off
@@ -121,8 +103,8 @@ export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null
                 ))}
               </tbody>
             </table>
-            <p class="note-empty" hidden={notebook.items.length > 0}>
-              Nothing here yet. Pin an insight on any analysis page, or play its moment in the video, and it lands here.
+            <p class="note-empty" hidden={notebook.items.some((t) => t.times.pin)}>
+              Nothing pinned yet. Press the pin on any insight to keep it here.
             </p>
           </div>
           <NoteBox />
@@ -172,7 +154,7 @@ const InsightRow: FC<{ item: NoteItem }> = ({ item: t }) => {
       <td class="note-col-kind">
         <span class={`chip chip-${kind.color}`}>{kind.word}</span>
       </td>
-      <td class="note-col-d">{formatDay(t.at)}</td>
+      <td class="note-col-d">{formatDay(t.times.pin ?? t.at)}</td>
       {/* The way to take a pin off, shown while it has one. */}
       <td class="note-col-unmark">
         <button type="button" class="nb-unhide nb-unmark" data-mark="pin" aria-label={`Unpin: ${t.name}`}>
@@ -208,17 +190,6 @@ const HiddenRow: FC<{ thing: NoteHidden }> = ({ thing: h }) => {
 };
 
 // A video's row leads straight to its analysis page.
-const VideoRow: FC<{ video: NoteVideo }> = ({ video }) => (
-  <tr class="note-video" data-name={video.title ?? "Untitled"} data-channel={video.channel ?? ""} data-length={String(video.durationSeconds ?? 0)} data-at={ms(video.at)}>
-    <td class="note-name">
-      <a href={`/a/${video.publicId}`}>{video.title ?? "Untitled"}</a>
-    </td>
-    <td class="note-col-b">{video.channel ?? ""}</td>
-    <td class="note-col-c">{video.durationSeconds != null ? formatLength(video.durationSeconds) : ""}</td>
-    <td class="note-col-d">{formatDay(video.at)}</td>
-  </tr>
-);
-
 // The panel an insight's row opens: the same kind of panel as "About Silly
 // Goose". It is empty here; notebook.ts fills it from the row that was
 // pressed. The two arrows beside its X step through the rows on show.

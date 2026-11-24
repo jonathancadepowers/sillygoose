@@ -3,46 +3,41 @@
 // by a column, keeps the tabs' counts right as pins are switched,
 // and runs the panel a row opens.
 
-type Tab = "all" | "pin" | "played" | "videos" | "hidden";
-type TableName = "insights" | "videos" | "hidden";
-const tableOf = (t: Tab): TableName => (t === "videos" || t === "hidden" ? t : "insights");
+type Tab = "pin" | "hidden";
+type TableName = "insights" | "hidden";
+const tableOf = (t: Tab): TableName => (t === "hidden" ? "hidden" : "insights");
 type Mark = "pin" | "played";
 
-const TAB_OF_HASH: Record<string, Tab> = { all: "all", pinned: "pin", played: "played", videos: "videos", hidden: "hidden" };
-const HASH_OF_TAB: Record<Tab, string> = { all: "", pin: "pinned", played: "played", videos: "videos", hidden: "hidden" };
-const TIME_OF_TAB: Record<Tab, string> = { all: "at", pin: "atPin", played: "atPlayed", videos: "at", hidden: "at" };
+const TAB_OF_HASH: Record<string, Tab> = { pinned: "pin", hidden: "hidden" };
+const HASH_OF_TAB: Record<Tab, string> = { pin: "", hidden: "hidden" };
+const TIME_OF_TAB: Record<Tab, string> = { pin: "atPin", hidden: "at" };
 const EMPTY: Record<Tab, string> = {
-  all: "Nothing here yet. Pin an insight on any analysis page, or play its moment in the video, and it lands here.",
   pin: "Nothing pinned yet. Press the pin on any insight to keep it here.",
-  played: "Nothing played yet. Press an insight's Mention chip to watch that moment.",
-  videos: "No videos yet. Open any analysis while signed in and it is listed here.",
   hidden: "Nothing hidden. Press the eye on any insight to hide it.",
 };
 const TEXT_SORTS = new Set(["name", "kind", "video", "channel"]);
 
 export function startNotebook(root: HTMLElement): void {
   const insights = root.querySelector<HTMLTableElement>(".nb-insights");
-  const videos = root.querySelector<HTMLTableElement>(".note-videos");
   const box = root.querySelector<HTMLDialogElement>(".note-box");
   const search = root.querySelector<HTMLInputElement>(".nb-search");
   const none = root.querySelector<HTMLElement>(".note-empty");
   const hidden = root.querySelector<HTMLTableElement>(".note-hidden");
-  if (!insights || !videos || !hidden || !box || !search || !none) return; // signed out
+  if (!insights || !hidden || !box || !search || !none) return; // signed out
 
   const insightRows = Array.from(insights.tBodies[0]!.rows);
-  const videoRows = Array.from(videos.tBodies[0]!.rows);
   let hiddenRows = Array.from(hidden.tBodies[0]!.rows);
-  const tables = { insights, videos, hidden };
-  const count = (t: Tab): number => (t === "videos" ? videoRows.length : t === "hidden" ? hiddenRows.length : insightRows.filter((row) => has(row, t)).length);
+  const tables = { insights, hidden };
+  const count = (t: Tab): number => (t === "hidden" ? hiddenRows.length : insightRows.filter((row) => has(row, t)).length);
   const tabs = Array.from(root.querySelectorAll<HTMLElement>(".nb-tab"));
 
-  let tab: Tab = TAB_OF_HASH[location.hash.slice(1)] ?? "all";
+  let tab: Tab = TAB_OF_HASH[location.hash.slice(1)] ?? "pin";
   // What each table is sorted by. "at" is "when": on a tab, when that was done.
-  const sorts: Record<TableName, { by: string; down: boolean }> = { insights: { by: "at", down: true }, videos: { by: "at", down: true }, hidden: { by: "at", down: true } };
+  const sorts: Record<TableName, { by: string; down: boolean }> = { insights: { by: "at", down: true }, hidden: { by: "at", down: true } };
   // The insight rows on show, in order: what the panel steps through.
   let shown: HTMLTableRowElement[] = [];
 
-  const has = (row: HTMLElement, t: Tab): boolean => t === "all" || !!row.dataset[TIME_OF_TAB[t]];
+  const has = (row: HTMLElement, t: Tab): boolean => !!row.dataset[TIME_OF_TAB[t]];
   const sortRows = (rows: HTMLTableRowElement[], sort: { by: string; down: boolean }, timeKey: string): HTMLTableRowElement[] => {
     const text = TEXT_SORTS.has(sort.by);
     const key = sort.by === "at" ? timeKey : sort.by;
@@ -66,7 +61,7 @@ export function startNotebook(root: HTMLElement): void {
     const which = tableOf(tab);
     const table = tables[which];
     const sort = sorts[which];
-    const all = which === "videos" ? videoRows : which === "hidden" ? hiddenRows : insightRows.filter((row) => has(row, tab));
+    const all = which === "hidden" ? hiddenRows : insightRows.filter((row) => has(row, tab));
     const matching = all.filter((row) => {
       if (!q) return true;
       return `${row.dataset.name} ${row.dataset.video ?? ""} ${row.dataset.channel ?? ""} ${row.dataset.kind ?? ""}`.toLowerCase().includes(q);
@@ -96,7 +91,7 @@ export function startNotebook(root: HTMLElement): void {
     }
     const head = target?.closest<HTMLElement>(".nb-sort");
     if (head) {
-      const sort = sorts[head.closest(".note-videos") ? "videos" : head.closest(".note-hidden") ? "hidden" : "insights"];
+      const sort = sorts[head.closest(".note-hidden") ? "hidden" : "insights"];
       const by = head.dataset.sort!;
       // The same column again turns it round. A new one starts A to Z, or latest (longest) first.
       sort.down = sort.by === by ? !sort.down : !TEXT_SORTS.has(by);
@@ -116,7 +111,7 @@ export function startNotebook(root: HTMLElement): void {
           unmark.disabled = false;
           if (!res.ok) return;
           marked.dataset.atPin = "";
-          if (!marked.dataset.atPin && !marked.dataset.atPlayed) insightRows.splice(insightRows.indexOf(marked), 1);
+          insightRows.splice(insightRows.indexOf(marked), 1);
           draw();
         },
         () => void (unmark.disabled = false),
@@ -132,7 +127,7 @@ export function startNotebook(root: HTMLElement): void {
   search.addEventListener("input", draw);
   // A link to a tab (#pinned, say) followed while the page is already open.
   window.addEventListener("hashchange", () => {
-    tab = TAB_OF_HASH[location.hash.slice(1)] ?? "all";
+    tab = TAB_OF_HASH[location.hash.slice(1)] ?? "pin";
     draw();
   });
 

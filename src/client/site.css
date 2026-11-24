@@ -1393,7 +1393,10 @@ button.acct-with { width: 100%; border: 0; font: inherit; font-size: 14px; font-
 .nb-search::placeholder { color: #a8a297; }
 .nb-search:focus { outline: 0; border-bottom-color: var(--ink); }
 /* The Videos tab swaps in the other table. */
-.notebook[data-tab="videos"] .nb-insights, .notebook[data-tab="hidden"] .nb-insights, .notebook:not([data-tab="videos"]) .note-videos, .notebook:not([data-tab="hidden"]) .note-hidden { display: none; }
+.notebook[data-tab="hidden"] .nb-insights, .notebook:not([data-tab="hidden"]) .note-hidden { display: none; }
+/* One line, above the table, on what the tab on show holds. */
+.nb-what { margin: 14px 0 10px; font-size: 15px; line-height: 22px; color: #5d584f; }
+.notebook[data-tab="pin"] .nb-what:not([data-for="pin"]), .notebook[data-tab="hidden"] .nb-what:not([data-for="hidden"]) { display: none; }
 .nb-panel {
   margin-top: 16px;
   border: 1px solid var(--rule);
