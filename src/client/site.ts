@@ -890,7 +890,7 @@ const live = analysisPage ? startLive(analysisPage, { rowsChanged: markShortRows
 // copy of the button is kept in step. Playing an insight's moment in the
 // video is noted too, for the Notebook's "Played" list.
 const signedIn = !!document.querySelector(".nav-initial");
-type HideScope = "me" | "all" | "all-push";
+type HideScope = "me" | "all";
 const tellNotebook = (item: string, kind: "pin" | "played" | "hide", on: boolean, scope?: HideScope): Promise<boolean> =>
   fetch(`/me/items/${encodeURIComponent(item)}/${kind}`, {
     method: "POST",
@@ -919,8 +919,7 @@ if (isAdmin) {
 }
 const HIDE_SCOPES: [HideScope, string][] = [
   ["me", "Hide just for me"],
-  ["all-push", "Hide for everyone, with push"],
-  ["all", "Hide for everyone, without push"],
+  ["all", "Hide for everyone"],
 ];
 // A small menu of choices by a button. `host`: where it is put (a menu
 // opened from inside a dialog must sit inside that dialog to show above it).

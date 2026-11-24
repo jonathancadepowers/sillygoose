@@ -1,6 +1,6 @@
 import { Hono, type Context } from "hono";
 import { config, isProduction } from "../../config.js";
-import { addDefault, findThings, loadDefaults, pushDefault, removeDefault } from "../admin.js";
+import { addDefault, findThings, loadDefaults, removeDefault } from "../admin.js";
 import { ADMIN_SECTIONS, AdminPage } from "../pages/site/AdminPage.js";
 import { NotFoundPage } from "../pages/site/AnalysisPage.js";
 import { viewerFrom } from "./auth.js";
@@ -53,13 +53,9 @@ adminRoutes.post("/admin/hidden/:action", async (c) => {
   const id = String(form.id ?? "");
   switch (c.req.param("action")) {
     case "add":
-      return back(c, (await addDefault(id)) ? "Added to the list." : "That could not be added.");
+      return back(c, (await addDefault(id)) ? "Hidden for everyone." : "That could not be added.");
     case "remove":
-      return back(c, (await removeDefault(id)) ? "Removed from the list. Accounts that already had it hidden keep it hidden." : "No such entry.");
-    case "push": {
-      const n = await pushDefault(id);
-      return back(c, n == null ? "No such entry." : n === 0 ? "Every existing account already had it hidden." : `Hidden for ${n} existing ${n === 1 ? "account" : "accounts"}.`);
-    }
+      return back(c, (await removeDefault(id)) ? "No longer hidden for everyone. Accounts that already had it hidden keep it hidden until they show it again." : "No such entry.");
     default:
       return missing(c);
   }

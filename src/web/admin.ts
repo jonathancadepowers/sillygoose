@@ -2,10 +2,12 @@ import { and, desc, eq, ilike, inArray, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { defaultHidden, entities, hiddenEntities, users, type EntityKind } from "../db/schema.js";
 
-// What /admin changes. For now one setting: the default hide list, the
-// things every new account starts with hidden. A person's own hides live in
-// hidden_entities (see notebook.ts); this list only ever adds rows there,
-// when an account is made or when an entry is pushed to the existing ones.
+// What /admin changes. For now one setting: the list of things hidden for
+// everyone. Putting a thing on it hides it at once for every account there
+// is, for whoever is not signed in, and for every account made afterwards.
+// A person's own hides live in hidden_entities (see notebook.ts), and this
+// list works by adding rows there, so a person can still show a thing again
+// for themselves from their Notebook.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HIDEABLE: EntityKind[] = ["tool", "term", "argument"];
@@ -51,12 +53,16 @@ export async function findThings(q: string): Promise<FoundThing[]> {
   return things.map((t) => ({ ...t, listed: listed.has(t.id) }));
 }
 
-// Adds a known thing to the list.
+// Hides a known thing for everyone: onto the list, and hidden there and then for every
+// account that exists. Done again for a thing already on the list, it hides it again for
+// anyone who had shown it.
 export async function addDefault(entityId: string): Promise<boolean> {
   if (!UUID.test(entityId)) return false;
   const entity = await db.query.entities.findFirst({ where: eq(entities.id, entityId), columns: { id: true, sameAs: true } });
   if (!entity) return false;
-  await db.insert(defaultHidden).values({ entityId: entity.sameAs ?? entity.id }).onConflictDoNothing();
+  const thing = entity.sameAs ?? entity.id;
+  await db.insert(defaultHidden).values({ entityId: thing, pushedAt: new Date() }).onConflictDoUpdate({ target: defaultHidden.entityId, set: { pushedAt: new Date() } });
+  await db.execute(sql`insert into hidden_entities (user_id, entity_id) select id, ${thing}::uuid from users on conflict do nothing`);
   defaultThingsKept = null; // visitors see the change at once
   return true;
 }
@@ -66,17 +72,6 @@ export async function removeDefault(entityId: string): Promise<boolean> {
   if (!UUID.test(entityId)) return false;
   defaultThingsKept = null;
   return (await db.delete(defaultHidden).where(eq(defaultHidden.entityId, entityId)).returning({ id: defaultHidden.entityId })).length > 0;
-}
-
-// Hides one entry for every account that exists now. Returns how many
-// accounts it was newly hidden for; null when there is no such entry.
-export async function pushDefault(entityId: string): Promise<number | null> {
-  if (!UUID.test(entityId)) return null;
-  const entry = await db.query.defaultHidden.findFirst({ where: eq(defaultHidden.entityId, entityId) });
-  if (!entry) return null;
-  const made = await db.execute(sql`insert into hidden_entities (user_id, entity_id) select id, ${entityId}::uuid from users on conflict do nothing returning user_id`);
-  await db.update(defaultHidden).set({ pushedAt: new Date() }).where(eq(defaultHidden.entityId, entityId));
-  return made.rowCount ?? 0;
 }
 
 // A new account's start: every active entry, hidden.

@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { config, isProduction } from "../../config.js";
 import { ITEM_MARK_KINDS, type ItemMarkKind } from "../../db/schema.js";
 import { loadNotebook, setHidden, setMark, unhide } from "../notebook.js";
-import { addDefault, pushDefault } from "../admin.js";
+import { addDefault } from "../admin.js";
 import { NotebookPage } from "../pages/site/NotebookPage.js";
 import { viewerFrom } from "./auth.js";
 
@@ -47,14 +47,10 @@ notebookRoutes.post("/me/items/:item/:kind", async (c) => {
     const hide = body?.on === true;
     const thing = await setHidden(viewer.id, c.req.param("item"), hide);
     if (!thing) return c.json({ error: "Not found." }, 404);
-    // An administrator may hide it for everyone as well: it goes onto the
-    // default hide list (new accounts), and with "all-push" is also hidden
-    // for every account that exists now. From anyone else this is ignored.
+    // An administrator may hide it for everyone: it is then hidden at once for every
+    // account, and for every visitor and new account after. From anyone else this is ignored.
     const scope = (body as { scope?: unknown } | null)?.scope;
-    if (hide && viewer.admin && (scope === "all" || scope === "all-push")) {
-      await addDefault(thing);
-      if (scope === "all-push") await pushDefault(thing);
-    }
+    if (hide && viewer.admin && scope === "all") await addDefault(thing);
     return c.json({ on: hide });
   }
   const kind = c.req.param("kind") as ItemMarkKind;

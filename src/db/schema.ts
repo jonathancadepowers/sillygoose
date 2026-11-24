@@ -288,11 +288,12 @@ export const users = pgTable(
   (t) => [uniqueIndex("users_email").on(t.email), uniqueIndex("users_username").on(t.username)],
 );
 
-// The site's default hide list (set at /admin): things every new account
-// starts with hidden, which its owner can unhide in their Notebook like any
-// other. An entry that is not `active` is kept on the list but given to
-// nobody. `pushed_at`: when it was last given to the accounts that already
-// existed.
+// The list of things hidden for everyone (set at /admin, or from the eye on an
+// insight by an administrator): hidden for every account when it goes on the
+// list and for every account made after, though a person can show a thing
+// again for themselves in their Notebook. An entry that is not `active` is kept
+// on the list but given to nobody. `pushed_at`: when it was last hidden for
+// the accounts that existed.
 export const defaultHidden = pgTable("default_hidden", {
   entityId: uuid("entity_id").primaryKey().references(() => entities.id, { onDelete: "cascade" }),
   active: boolean("active").notNull().default(true),

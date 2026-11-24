@@ -17,7 +17,7 @@ import type { Thing } from "../../names.js";
 // back with a line saying what was done (src/web/routes/admin.tsx).
 
 export const ADMIN_SECTIONS = [
-  { id: "hidden", group: "Accounts", title: "Default hide list" },
+  { id: "hidden", group: "Accounts", title: "Hidden for everyone" },
   { id: "rerun", group: "Analyses", title: "Rerun an analysis" },
   { id: "names", group: "Analyses", title: "Names and nicknames" },
 ] as const;
@@ -99,7 +99,7 @@ const Do: FC<{ action: string; id?: string; label: string; fields?: Record<strin
 const HiddenSection: FC<HiddenData> = ({ defaults, q, found }) => {
   return (
     <>
-      <Setting title="Add to the list">
+      <Setting title="Hide a thing for everyone">
         <form method="get" action="/admin/hidden" class="adm-find">
           <input type="search" name="q" value={q} placeholder="Search" aria-label="Find a thing to add" autocomplete="off" spellcheck={false} />
           <button type="submit" class="adm-btn">
@@ -116,7 +116,7 @@ const HiddenSection: FC<HiddenData> = ({ defaults, q, found }) => {
                     <td class="note-col-kind">
                       <span class={`chip chip-${KIND[t.kind].color}`}>{KIND[t.kind].word}</span>
                     </td>
-                    <td class="adm-col-acts">{t.listed ? <span class="adm-dim">On the list</span> : <Do action="add" id={t.id} label="Add" />}</td>
+                    <td class="adm-col-acts">{t.listed ? <span class="adm-dim">Hidden for everyone</span> : <Do action="add" id={t.id} label="Hide for everyone" />}</td>
                   </tr>
                 ))}
               </tbody>
@@ -125,9 +125,9 @@ const HiddenSection: FC<HiddenData> = ({ defaults, q, found }) => {
         )}
       </Setting>
 
-      <Setting title={`On the list (${defaults.rows.length})`}>
+      <Setting title={`Hidden for everyone (${defaults.rows.length})`}>
         {defaults.rows.length === 0 ? (
-          <p class="adm-empty">Nothing on the list.</p>
+          <p class="adm-empty">Nothing is hidden for everyone.</p>
         ) : (
           <div class="nb-panel adm-panel">
             <table class="note-table adm-table">
@@ -151,7 +151,6 @@ const HiddenSection: FC<HiddenData> = ({ defaults, q, found }) => {
                       <span class={`chip chip-${KIND[r.kind].color}`}>{KIND[r.kind].word}</span>
                     </td>
                     <td class="adm-col-acts">
-                      <Do action="push" id={r.entityId} label="Push" confirm={`Hide "${r.name}" for every existing account?`} />
                       <Do action="remove" id={r.entityId} label="Remove" quiet confirm={`Remove "${r.name}" from the list?`} />
                     </td>
                   </tr>
