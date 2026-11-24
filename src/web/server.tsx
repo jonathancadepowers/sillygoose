@@ -58,8 +58,8 @@ app.get("/privacy", async (c) => c.html(<PrivacyPage viewer={await viewerFrom(c)
 // There was once a page of the followed channels here. Each issue of the report lists its own sources now.
 app.get("/channels", (c) => c.redirect("/report#sources", 301));
 app.get("/library", async (c) => c.html(<LibraryPage rows={await loadLibrary(400)} viewer={await viewerFrom(c)} />));
-// A video's thumbnail, passed on from YouTube (thumbs.ts).
-app.get("/thumb/:id", async (c) => (await thumbnail(c.req.param("id"))) ?? c.body(null, 404));
+// A video's thumbnail, passed on from YouTube (thumbs.ts). Ending in .jpg, so Cloudflare keeps a copy too.
+app.get("/thumb/:file", async (c) => (await thumbnail(c.req.param("file").replace(/\.jpg$/, ""))) ?? c.body(null, 404));
 // Trends: what all the analysed videos, taken together, talk about (trends.ts).
 app.get("/trends", async (c) => {
   const viewer = await viewerFrom(c);

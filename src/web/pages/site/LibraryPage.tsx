@@ -70,7 +70,7 @@ const Card: FC<{ row: LibraryRow; admin: boolean }> = ({ row: r, admin }) => (
   <li class="lib-card" data-at={r.analysedAt.toISOString()}>
     <a class="lib-link" href={`/a/${r.publicId}`}>
       <span class="lib-thumb">
-        <img src={`/thumb/${r.youtubeId}`} alt="" width="320" height="180" loading="lazy" decoding="async" />
+        <img src={`/thumb/${r.youtubeId}.jpg`} alt="" width="320" height="180" loading="lazy" decoding="async" />
         {r.durationSeconds != null && (
           <span class="lib-len">
             <span class="sr-only">Length </span>
