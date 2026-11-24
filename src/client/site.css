@@ -2021,6 +2021,43 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
    .rp-list of its own that would otherwise zero the margin on Tools and Tips. */
 .report .rp-radar, .report .rp-sources, .report .rp-list, .report .rp-opinion { margin-top: var(--rp-section-gap); scroll-margin-top: 24px; }
 
+/* The editor's review, the last thing in the report: the questions and the editor's answers,
+   then the model's reply in the dark box the hot take uses. For the editor, the form too. */
+.report .rp-review { margin-top: var(--rp-section-gap); scroll-margin-top: 24px; }
+.rp-review-said, .rp-review-form { max-width: 760px; margin-top: 22px; }
+.rp-review-answers { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--rule); }
+.rp-review-answers li { padding: 14px 0 16px; border-top: 1px solid var(--rule); }
+.rp-review-answers h3, .rp-review-q legend { margin: 0; padding: 0; font-size: 18px; font-weight: 800; font-stretch: 88%; line-height: 23px; }
+.rp-review-mark { display: flex; align-items: center; gap: 5px; margin: 8px 0 0; }
+.rp-review-mark i { width: 12px; height: 12px; border: 1.5px solid var(--ink); border-radius: 50%; }
+.rp-review-mark i.is-on { background: var(--yellow); }
+.rp-review-mark b { margin-left: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; }
+.rp-review-text { margin: 6px 0 0; font-size: 16px; line-height: 24px; color: #3b3935; white-space: pre-line; }
+.rp-review-blank { color: #8a8478; }
+.rp-review-said .rp-noted-fixes { display: block; margin-top: 10px; }
+.rp-review-reply { margin-top: 22px; padding: 26px 30px 24px; border-radius: 6px; color: var(--block-head-ink); background: var(--block-head-bg); }
+.rp-review-reply[hidden], .rp-review-form[hidden], .rp-review-again[hidden] { display: none; }
+.rp-review-who { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--yellow); }
+.rp-review-who::before { content: ""; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--robot-icon) center / contain no-repeat; mask: var(--robot-icon) center / contain no-repeat; }
+.rp-review-words p { margin: 12px 0 0; font-size: 16px; line-height: 25px; }
+.rp-review-wait { padding: 14px 0 0; }
+.rp-review-again { margin-top: 16px; padding: 7px 12px 6px; border: 1.5px solid var(--ink); border-radius: 5px; background: none; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink); cursor: pointer; }
+.rp-review-q { margin: 0; padding: 16px 0 18px; border: 0; border-top: 1px solid var(--rule); }
+.rp-review-q legend { float: left; width: 100%; margin-bottom: 10px; }
+.rp-review-q legend span { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-right: 8px; border-radius: 10px; font-size: 11px; font-weight: 800; background: var(--yellow); vertical-align: 2px; }
+.rp-review-pick { clear: both; display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.rp-review-pick label { position: relative; cursor: pointer; }
+.rp-review-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.rp-review-pick span { display: grid; place-items: center; width: 36px; height: 34px; border: 1.5px solid var(--ink); border-radius: 5px; font-size: 14px; font-weight: 800; }
+.rp-review-pick input:checked + span { background: var(--yellow); }
+.rp-review-pick input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+.rp-review-pick small { margin-left: 8px; font-size: 12px; color: #6d685e; }
+.rp-review-q textarea { clear: both; display: block; width: 100%; padding: 10px 12px; border: 1.5px solid var(--ink); border-radius: 6px; background: #fbf9f4; font: inherit; font-size: 16px; line-height: 23px; color: var(--ink); resize: vertical; }
+.rp-review-q textarea:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.rp-review-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 4px; border-top: 1px solid var(--rule); padding: 14px 0 0; }
+.rp-review-foot .rp-note-error { margin: 0; }
+@media (max-width: 640px) { .rp-review-reply { padding: 22px 20px 20px; } }
+
 /* Ten tools, ten tips: numbered rows the width of the page. The thing, a line on it, and where it came from. */
 .rp-picks { margin: 22px 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--rule); }
 .rp-picks li { display: flex; align-items: baseline; gap: 20px; padding: 15px 0 14px; border-top: 1px solid var(--rule); }

@@ -5,6 +5,7 @@ import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
 import type { Viewer } from "../../auth/session.js";
 import { blockText, type Edition, type EditionNote } from "../../editions.js";
+import { REVIEW_MOST, REVIEW_QUESTIONS, type Review } from "../../editionReview.js";
 import { markNotes, plainOf, type Seg } from "../../editionText.js";
 
 // The report: one edition of "where AI was focused", as a page to read. It
@@ -142,7 +143,7 @@ const AI_NAME = "AI";
 
 const issueNo = (n: number): string => String(n).padStart(2, "0");
 
-export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ edition: e, viewer }) => {
+export const ReportPage: FC<{ edition: Edition; review?: Review | null; viewer?: Viewer | null }> = ({ edition: e, review, viewer }) => {
   const titleOf = new Map(e.corpus.map((v) => [v.publicId, v]));
   const most = Math.max(1, ...e.threads.map((t) => t.channels));
   const followed = e.channels.length;
@@ -596,6 +597,95 @@ export const ReportPage: FC<{ edition: Edition; viewer?: Viewer | null }> = ({ e
             </details>
           )}
         </section>
+
+        {/* The very end: the editor's review of the issue, and the reply of the model that wrote it.
+            The editor answers the same few questions after each issue (the form is theirs alone);
+            once answered, the answers and the reply are for every reader. site.ts sends the form and
+            brings the reply in when it lands. */}
+        {(review || ctx.editor) && (
+          <section class="rp-review" id="review" data-waiting={review && !review.reply ? "true" : undefined}>
+            <h2 class="rp-section-title">The Editor’s Review</h2>
+            <p class="rp-section-what">
+              After each issue {EDITOR_NAME} answers five questions about it. The AI that wrote the issue replies with what it will do differently next time, going by these answers and by every discussion on the page.
+            </p>
+            {review && (
+              <div class="rp-review-said">
+                <ol class="rp-review-answers">
+                  {review.answers.map((a) => (
+                    <li>
+                      <h3>{a.q}</h3>
+                      {a.rating != null && (
+                        <p class="rp-review-mark" aria-label={`${a.rating} out of 5`}>
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <i class={n <= (a.rating ?? 0) ? "is-on" : undefined} aria-hidden="true"></i>
+                          ))}
+                          <b aria-hidden="true">{a.rating} / 5</b>
+                        </p>
+                      )}
+                      {a.text && <p class="rp-review-text">{a.text}</p>}
+                      {!a.text && a.rating == null && <p class="rp-review-text rp-review-blank">No answer.</p>}
+                    </li>
+                  ))}
+                </ol>
+                {ctx.editor && review.fixes.length > 0 && <small class="rp-noted-fixes">Typos fixed: {review.fixes.join(", ")}</small>}
+                <div class="rp-review-reply" hidden={!review.reply}>
+                  <p class="rp-review-who">{AI_NAME} replies</p>
+                  <div class="rp-review-words">
+                    {(review.reply ?? "")
+                      .split(/\n\s*\n/)
+                      .filter((para) => para.trim())
+                      .map((para) => (
+                        <p>{para.trim()}</p>
+                      ))}
+                  </div>
+                </div>
+                <p class="rp-note-wait rp-review-wait" hidden={!!review.reply}>
+                  <i aria-hidden="true"></i>
+                  Waiting for the AI’s reply
+                </p>
+              </div>
+            )}
+            {ctx.editor && (
+              <>
+                {review && (
+                  <button type="button" class="rp-review-again">
+                    Answer again
+                  </button>
+                )}
+                <form class="rp-review-form" hidden={!!review}>
+                  {REVIEW_QUESTIONS.map((ask, i) => (
+                    <fieldset class="rp-review-q">
+                      <legend>
+                        <span>{i + 1}</span>
+                        {ask.q}
+                      </legend>
+                      {ask.rated && (
+                        <div class="rp-review-pick" role="radiogroup" aria-label="A mark out of five">
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <label>
+                              <input type="radio" name={`mark-${i}`} value={n} checked={review?.answers[i]?.rating === n} required />
+                              <span>{n}</span>
+                            </label>
+                          ))}
+                          <small>1 poor, 5 excellent</small>
+                        </div>
+                      )}
+                      <textarea name={`text-${i}`} rows={ask.rated ? 2 : 3} maxlength={REVIEW_MOST} placeholder={ask.hint} aria-label={ask.q}>
+                        {review?.answers[i]?.text ?? ""}
+                      </textarea>
+                    </fieldset>
+                  ))}
+                  <div class="rp-review-foot">
+                    <p class="rp-note-error" role="alert"></p>
+                    <button type="submit" class="rp-note-send">
+                      Send the review
+                    </button>
+                  </div>
+                </form>
+              </>
+            )}
+          </section>
+        )}
       </article>
     </SiteLayout>
   );

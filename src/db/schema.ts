@@ -421,3 +421,18 @@ export const editionNotes = pgTable(
   },
   (t) => [uniqueIndex("edition_notes_edition_key").on(t.edition, t.key)],
 );
+
+// The editor's review of an edition of the report: a few set questions answered once the
+// edition has been read, on the report page, by an administrator; and the reply of the model
+// that wrote the edition, added from a Claude Code session (src/worker/review-reply.ts). Both
+// are shown to every reader at the foot of the report. `fixes`: what was put right in the
+// editor's typing (shown to the editor only). One review an edition; answering again replaces it.
+export type ReviewAnswer = { q: string; rating?: number; text: string };
+export const editionReviews = pgTable("edition_reviews", {
+  edition: text("edition").primaryKey(),
+  answers: jsonb("answers").$type<ReviewAnswer[]>().notNull(),
+  fixes: jsonb("fixes").$type<string[]>().notNull().default([]),
+  reply: text("reply"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

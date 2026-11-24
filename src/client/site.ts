@@ -1066,6 +1066,78 @@ document.addEventListener("click", (e) => {
   block.querySelectorAll<HTMLElement>(".trend-tag").forEach((t) => t.setAttribute("aria-pressed", String(on && t.dataset.tag === tag)));
 });
 
+// The editor's review at the foot of the report: a few set questions the editor answers after
+// an issue, and the reply of the model that wrote it. Sending the answers reads the page again,
+// which then waits for the reply and brings it in when it lands (it is written from a Claude Code
+// session, so it takes a few minutes). Only the editor is given the form.
+const reviewBox = document.querySelector<HTMLElement>(".rp-review");
+if (reviewBox) {
+  const here = `/report/${encodeURIComponent(document.querySelector<HTMLElement>(".report")?.dataset.edition ?? "")}`;
+  const form = reviewBox.querySelector<HTMLFormElement>(".rp-review-form");
+  const again = reviewBox.querySelector<HTMLButtonElement>(".rp-review-again");
+  const error = form?.querySelector<HTMLElement>(".rp-note-error") ?? null;
+  again?.addEventListener("click", () => {
+    if (!form) return;
+    form.hidden = false;
+    again.hidden = true;
+    form.querySelector<HTMLTextAreaElement>("textarea")?.focus();
+  });
+  form?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const send = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (!send || send.disabled) return;
+    const answers = Array.from(form.querySelectorAll(".rp-review-q")).map((_, i) => {
+      const mark = form.querySelector<HTMLInputElement>(`input[name="mark-${i}"]:checked`)?.value;
+      return { ...(mark ? { rating: Number(mark) } : {}), text: form.querySelector<HTMLTextAreaElement>(`textarea[name="text-${i}"]`)?.value ?? "" };
+    });
+    send.disabled = true;
+    if (error) error.textContent = "";
+    void fetch(`${here}/review`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ answers }) })
+      .then(async (r) => ({ ok: r.ok, data: (await r.json().catch(() => ({}))) as { error?: string } }))
+      .catch(() => ({ ok: false, data: { error: "That did not send. Check the connection and try again." } }))
+      .then(({ ok, data }) => {
+        if (!ok) {
+          send.disabled = false;
+          if (error) error.textContent = data.error ?? "That did not send. Try again.";
+          return;
+        }
+        history.replaceState(null, "", "#review");
+        location.reload();
+      });
+  });
+  // While the review waits for its reply, ask now and then; when it is there, show it in place.
+  const began = Date.now();
+  const bring = async (): Promise<void> => {
+    if (!reviewBox.dataset.waiting) return;
+    const told = await fetch(`${here}/notes.json`, { headers: { Accept: "application/json" } })
+      .then((r) => (r.ok ? (r.json() as Promise<{ review?: { reply?: string | null } | null }>) : null))
+      .catch(() => null);
+    const reply = told?.review?.reply;
+    if (reply) {
+      const words = reviewBox.querySelector<HTMLElement>(".rp-review-words");
+      words?.replaceChildren(
+        ...reply
+          .split(/\n\s*\n/)
+          .filter((para) => para.trim())
+          .map((para) => {
+            const p = document.createElement("p");
+            p.textContent = para.trim();
+            return p;
+          }),
+      );
+      const shown = reviewBox.querySelector<HTMLElement>(".rp-review-reply");
+      if (shown) shown.hidden = false;
+      const wait = reviewBox.querySelector<HTMLElement>(".rp-review-wait");
+      if (wait) wait.hidden = true;
+      delete reviewBox.dataset.waiting;
+      return;
+    }
+    // For an hour; after that the reply is there on the next visit.
+    if (Date.now() - began < 60 * 60 * 1000) window.setTimeout(() => void bring(), 3000);
+  };
+  if (reviewBox.dataset.waiting) window.setTimeout(() => void bring(), 3000);
+}
+
 // The report's editor's notes. A noted phrase, or the number after it, opens
 // the exchange about it in a dialog; Previous and Next (or the arrow keys)
 // step through the edition's notes in the order they come. The chip at the

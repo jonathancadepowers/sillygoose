@@ -211,6 +211,13 @@
       "when": 1795410132508,
       "tag": "0029_edition_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795479021789,
+      "tag": "0030_edition_reviews",
+      "breakpoints": true
     }
   ]
 }

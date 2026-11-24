@@ -2,6 +2,7 @@ import { Hono, type Context } from "hono";
 import { config, isProduction } from "../../config.js";
 import { editionBySlug, editions } from "../editions.js";
 import { addNote, addTurn, notesOf, removeNote, waiting } from "../editionNotes.js";
+import { readAnswers, reviewOf, saveReview } from "../editionReview.js";
 import { ReportPage } from "../pages/site/ReportPage.js";
 import { viewerFrom } from "./auth.js";
 
@@ -14,6 +15,7 @@ import { viewerFrom } from "./auth.js";
 //   POST /report/<slug>/notes             a new note: {"where", "quote", "text"}
 //   POST /report/<slug>/notes/<id>/turns  the editor says more: {"text"}
 //   POST /report/<slug>/notes/<id>/remove takes a note off
+//   POST /report/<slug>/review            the editor's answers to the questions at the foot of the report
 //
 // Only an administrator (the editor) may write. The model's answers do not
 // come through here: they are written from a Claude Code session
@@ -31,7 +33,7 @@ reportRoutes.get("/report/:slug", async (c) => {
   if (!edition) return c.notFound();
   // The notes can change from one minute to the next, so the page is not kept by anything in between.
   c.header("Cache-Control", "private, no-store");
-  return c.html(<ReportPage edition={{ ...edition, notes: await notesOf(edition) }} viewer={await viewerFrom(c)} />);
+  return c.html(<ReportPage edition={{ ...edition, notes: await notesOf(edition) }} review={await reviewOf(edition.slug)} viewer={await viewerFrom(c)} />);
 });
 
 reportRoutes.get("/report/:slug/notes.json", async (c) => {
@@ -40,7 +42,10 @@ reportRoutes.get("/report/:slug/notes.json", async (c) => {
   const editor = (await viewerFrom(c))?.admin === true;
   c.header("Cache-Control", "private, no-store");
   const notes = await notesOf(edition);
+  const review = await reviewOf(edition.slug);
   return c.json({
+    // The editor's review of the edition, and whether it still waits for the model's reply.
+    review: review ? { waiting: !review.reply, answers: review.answers, reply: review.reply, ...(editor && review.fixes.length ? { fixes: review.fixes } : {}) } : null,
     notes: notes.map((n) => ({
       id: n.id,
       where: n.where,
@@ -75,6 +80,17 @@ reportRoutes.post("/report/:slug/notes", async (c) => {
   if (typeof body?.where !== "string" || typeof body.quote !== "string" || body.quote.length < 2 || body.quote.length > 600 || !text) return c.json({ error: "Say what you think of it first." }, 400);
   const made = await addNote(edition, body.where, body.quote, text);
   return "error" in made ? c.json(made, 400) : c.json(made);
+});
+
+// The editor's review of the edition: {"answers": [{"rating"?, "text"}, ...]}, one for each question in order.
+reportRoutes.post("/report/:slug/review", async (c) => {
+  const { edition, refusal } = await editor(c);
+  if (!edition) return refusal;
+  const body = (await c.req.json().catch(() => null)) as { answers?: unknown } | null;
+  const answers = readAnswers(body?.answers);
+  if ("error" in answers) return c.json(answers, 400);
+  await saveReview(edition.slug, answers);
+  return c.json({ ok: true });
 });
 
 reportRoutes.post("/report/:slug/notes/:id/turns", async (c) => {
