@@ -198,3 +198,9 @@ body:has(.vs-bar:not([hidden])) .toast-stack { bottom: 110px; }
   body:has(.vs-bar:not([hidden])) .toast-stack { bottom: 160px; }
 }
 body:has(.vs-bar:not([hidden])) :is(.tv, .pip) { bottom: 112px; }
+/* On a phone a row stacks, so the tick box sits at its top right, level
+   with the title, instead of on a line of its own. */
+@media (max-width: 640px) {
+  .vs-tick { position: absolute; top: 9px; right: 4px; margin: 0; }
+  .picking .item .item-name { padding-right: 40px; }
+}
