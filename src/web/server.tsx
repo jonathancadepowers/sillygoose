@@ -10,6 +10,7 @@ import { health } from "./routes/health.js";
 import { analysesApi, loadLibrary, loadPublicAnalysis } from "./routes/analyses.js";
 import { LibraryPage } from "./pages/site/LibraryPage.js";
 import { thumbnail } from "./thumbs.js";
+import { loadFollowed } from "../ingest/followed.js";
 import { TrendsPage } from "./pages/site/TrendsPage.js";
 import { trendsFor } from "./trends.js";
 import { defaultThings } from "./admin.js";
@@ -57,7 +58,7 @@ app.get("/", async (c) => c.html(<HomePage viewer={await viewerFrom(c)} />));
 app.get("/privacy", async (c) => c.html(<PrivacyPage viewer={await viewerFrom(c)} />));
 // There was once a page of the followed channels here. Each issue of the report lists its own sources now.
 app.get("/channels", (c) => c.redirect("/report#sources", 301));
-app.get("/library", async (c) => c.html(<LibraryPage rows={await loadLibrary(400)} viewer={await viewerFrom(c)} />));
+app.get("/library", async (c) => c.html(<LibraryPage rows={await loadLibrary(400)} channels={await loadFollowed()} viewer={await viewerFrom(c)} />));
 // A video's thumbnail, passed on from YouTube (thumbs.ts). Ending in .jpg, so Cloudflare keeps a copy too.
 app.get("/thumb/:file", async (c) => (await thumbnail(c.req.param("file").replace(/\.jpg$/, ""))) ?? c.body(null, 404));
 // Trends: what all the analysed videos, taken together, talk about (trends.ts).

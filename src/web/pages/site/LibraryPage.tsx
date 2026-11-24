@@ -3,6 +3,7 @@ import { SiteLayout } from "./SiteLayout.js";
 import type { LibraryRow } from "../../routes/analyses.js";
 import type { ItemSection } from "../../../db/schema.js";
 import type { Viewer } from "../../auth/session.js";
+import type { Followed } from "../../../ingest/followed.js";
 
 // The library: every video that has been analysed, the newest first, as cards in rows: the
 // video's thumbnail, its title and who made it, and under that what Silly Goose drew out of it,
@@ -29,7 +30,7 @@ function formatLength(totalSeconds: number): string {
 const dayName = (d: Date): string => d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
 const dayKey = (d: Date): string => d.toISOString().slice(0, 10);
 
-export const LibraryPage: FC<{ rows: LibraryRow[]; viewer?: Viewer | null }> = ({ rows, viewer }) => {
+export const LibraryPage: FC<{ rows: LibraryRow[]; channels: Followed[]; viewer?: Viewer | null }> = ({ rows, channels, viewer }) => {
   const days: { key: string; name: string; rows: LibraryRow[] }[] = [];
   for (const r of rows) {
     const key = dayKey(r.analysedAt);
@@ -43,6 +44,9 @@ export const LibraryPage: FC<{ rows: LibraryRow[]; viewer?: Viewer | null }> = (
           <LibraryIcon />
           <h1 class="analysis-title">Analysis Library</h1>
         </div>
+        <p class="lib-intro">
+          Every video we’ve analyzed recently, and what we pulled out of each. Every three hours we check a <a href="#channels">hand-picked list of AI creators</a> for anything new.
+        </p>
         {rows.length === 0 && <p class="analysis-summary">No videos have been analysed yet.</p>}
         <div class="lib-days">
           {days.map((d) => (
@@ -59,6 +63,26 @@ export const LibraryPage: FC<{ rows: LibraryRow[]; viewer?: Viewer | null }> = (
             </section>
           ))}
         </div>
+        {/* The channels the site follows (kept at /admin), by name, each a link to it on YouTube. */}
+        {channels.length > 0 && (
+          <section class="lib-channels" id="channels">
+            <h2 class="lib-day-head">
+              <span class="lib-day-name">The Channels We Follow</span>
+              <span class="lib-day-n">{channels.length} channels</span>
+            </h2>
+            <ul>
+              {[...channels]
+                .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }))
+                .map((c) => (
+                  <li>
+                    <a href={`https://www.youtube.com/channel/${c.id}`} target="_blank" rel="noopener noreferrer">
+                      {c.name}
+                    </a>
+                  </li>
+                ))}
+            </ul>
+          </section>
+        )}
       </article>
     </SiteLayout>
   );
