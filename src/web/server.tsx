@@ -13,7 +13,7 @@ import { health } from "./routes/health.js";
 import { analysesApi, loadLibrary, loadPublicAnalysis } from "./routes/analyses.js";
 import { LibraryPage } from "./pages/site/LibraryPage.js";
 import { thumbnail } from "./thumbs.js";
-import { loadFollowed } from "../ingest/followed.js";
+import { loadFollowed, videoCounts } from "../ingest/followed.js";
 import { TrendPage, TrendsPage } from "./pages/site/TrendsPage.js";
 import { boardFor, comesUpWith, ofKind, rangeOf, saidAbout } from "./trends.js";
 import { defaultThings } from "./admin.js";
@@ -71,11 +71,13 @@ app.route("/", shareRoutes);
 // and channels, and how many videos the Library has.
 app.get("/", async (c) => {
   const report = editions()[0] ?? null; // the one "Read the latest report" opens (/report)
+  const [followed, counts] = await Promise.all([loadFollowed(), videoCounts()]);
   const [{ n } = { n: 0 }] = ((await db.execute(sql`select count(distinct source_id)::int as n from analyses where status = 'complete'`)).rows ?? []) as { n: number }[];
   return c.html(
     <HomePage
       viewer={await viewerFrom(c)}
-      channels={(await loadFollowed()).length}
+      channels={followed.length}
+      followed={followed.map((f) => ({ id: f.id, name: f.name, handle: f.handle, videos: counts.get(f.id) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }))}
       report={report ? { videos: report.corpus.length, channels: report.channels.length } : null}
       library={Number(n)}
     />,

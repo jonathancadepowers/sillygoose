@@ -960,7 +960,17 @@ if (huhBox) {
   });
 }
 
-const aboutBox = document.querySelector<HTMLDialogElement>(".about:not(.settings)");
+// The channels we follow, from "26 AI channels" under the homepage's headline.
+const channelsBox = document.querySelector<HTMLDialogElement>("dialog.channels-box");
+if (channelsBox) {
+  document.querySelector(".hero-channels")?.addEventListener("click", () => channelsBox.showModal());
+  channelsBox.querySelector(".prompt-close")?.addEventListener("click", () => channelsBox.close());
+  channelsBox.addEventListener("click", (e) => {
+    if (e.target === channelsBox) channelsBox.close();
+  });
+}
+
+const aboutBox = document.querySelector<HTMLDialogElement>(".about:not(.settings):not(.channels-box):not(.join):not(.name-box)");
 if (aboutBox) {
   document.querySelector(".nav-help")?.addEventListener("click", () => aboutBox.showModal());
   aboutBox.querySelector(".prompt-close")?.addEventListener("click", () => aboutBox.close());

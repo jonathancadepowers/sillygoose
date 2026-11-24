@@ -234,3 +234,21 @@
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
   .ask-spin, .home[data-state="working"] .ask::after { animation: none; }
 }
+
+/* "26 AI channels" under the headline opens the list of channels we follow. */
+.hero-channels { padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: pointer; }
+.hero-channels:hover { color: #a9431c; }
+.hero-channels:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 2px; }
+.channels-box { width: min(560px, calc(100vw - 32px)); }
+.channels-box .about-body { max-height: min(70vh, 640px); overflow-y: auto; }
+.ch-list { margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.ch-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.about-body .ch-name { font-weight: 700; text-decoration: none; }
+.about-body .ch-name:hover { text-decoration: underline; }
+.ch-n { font-size: 12px; color: #8a857a; white-space: nowrap; }
+.about-body .ch-disclaimer { margin-top: 18px; padding: 14px 16px; border-left: 4px solid var(--orange); border-radius: 4px; font-size: 15px; line-height: 1.5; color: var(--ink); background: #efe9de; }
+@media (max-width: 520px) {
+  .ch-list li { grid-template-columns: minmax(0, 1fr) auto; }
+  .ch-n { grid-column: 1; grid-row: 2; margin-top: -8px; }
+  .ch-list .yt-sub { grid-column: 2; grid-row: 1 / span 2; }
+}
