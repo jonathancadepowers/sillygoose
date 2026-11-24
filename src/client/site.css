@@ -423,7 +423,9 @@ td.tr-c-ch { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-it
 .join-with { display: grid; gap: 6px; margin-top: 16px; }
 .join .acct-with, .join .acct-with + .acct-with { width: 100%; height: 44px; margin: 0; border: 1px solid #cfc9bc; font-family: inherit; text-decoration: none; cursor: pointer; }
 .join .acct-with:hover { background: #f7f4ee; }
-.join .acct-note { margin-top: 12px; color: #6d685e; }
+.join .acct-note { margin-top: 10px; color: #6d685e; }
+.join .acct-email { margin: 0; }
+.join .acct-msg { margin-top: 12px; }
 .join .acct-input { height: 44px; border: 1px solid #cfc9bc; }
 .join .acct-send { height: 44px; }
 .join .acct-msg[data-kind="ok"] { color: var(--ink); }

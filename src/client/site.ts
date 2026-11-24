@@ -846,7 +846,9 @@ if (emailOpen && emailForm) {
       // Sent: the form has done its work.
       input.hidden = true;
       send.hidden = true;
-      say(data.message ?? "Check your inbox.", "ok");
+      // In the sign-up box, the person can be told it has done its work.
+      const done = emailForm.closest("dialog.join") ? " You can close this box now." : "";
+      say((data.message ?? "Check your inbox.") + done, "ok");
     } catch (err) {
       send.disabled = false;
       say(err instanceof TypeError ? "Could not reach Silly Goose. Check your connection and try again." : (err as Error).message, "error");
