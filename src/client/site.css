@@ -145,8 +145,9 @@ html, body {
 .chip-sub { display: flex; align-items: center; gap: 5px; }
 .chip-sub svg { display: block; width: 9px; height: 9px; margin-top: -1px; }
 /* "AI prompt" is a button, not a link: the same chip, and it opens the prompt. */
-.chip-prompt { border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
-.chip-prompt svg { width: 11px; height: 11px; }
+/* A chip that is a button (AI prompt, Share). Each has its own class for what it does. */
+.chip-prompt, .chip-btn { border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.chip-prompt svg, .chip-btn svg { width: 11px; height: 11px; }
 /* Every chip in the row says what it is when pointed at or tabbed to: a
    small charcoal note under the chip (its text is the chip's data-tip). */
 .chips [data-tip] { position: relative; }

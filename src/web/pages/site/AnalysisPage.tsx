@@ -253,7 +253,7 @@ export const Chips: FC<PageData & { v: string }> = ({ source, analysis, counts, 
       {complete && source.kind === "youtube" && (
         // Shares the whole video with the three moments you'd point to (share.ts starts the picking).
         <li class="chip chip-ink" data-tip="Share the whole video, with the three moments you'd point to.">
-          <button type="button" class="chip-link chip-sub chip-prompt vs-go">
+          <button type="button" class="chip-link chip-sub chip-btn vs-go">
             <svg viewBox="0 0 12 12" aria-hidden="true">
               <path d="M6 7.5V1.5M3.5 4L6 1.5 8.5 4M2 7v2.5a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
