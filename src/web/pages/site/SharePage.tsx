@@ -286,7 +286,7 @@ export const SharePage: FC<{ share: Share; viewer: Viewer | null; origin: string
           </a>
           <a class="sh-card sh-card-ink" href="/">
             <span class="sh-label">New here?</span>
-            <span class="sh-card-big">Silly Goose watches AI videos so you don’t have to.</span>
+            <span class="sh-card-big">Silly Goose extracts AI-related insights from videos: tools, terms, and tips.</span>
             <span class="sh-card-foot">
               <span class="chip chip-yellow">100% free, no ads</span>
               <span class="sh-card-go">Learn more →</span>
