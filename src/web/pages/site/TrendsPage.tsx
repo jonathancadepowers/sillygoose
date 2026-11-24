@@ -2,6 +2,7 @@ import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
 import { HideMark } from "./MarkButtons.js";
 import type { Viewer } from "../../auth/session.js";
+import type { HiddenName } from "../../admin.js";
 import { KINDS, RANGES, ofKind, type Board, type Kind, type Range, type Said, type Thing } from "../../trends.js";
 
 // Trends: what every analysed video, taken together, is talking about (the numbers: src/web/trends.ts).
@@ -76,7 +77,7 @@ const Moment: FC<{ s: Said | { publicId: string; seconds: number } }> = ({ s }) 
   </a>
 );
 
-export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Said[] } | null; viewer?: Viewer | null }> = ({ board, spotlight, viewer }) => {
+export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Said[] } | null; viewer?: Viewer | null; hiddenLists?: { everyone: HiddenName[]; mine: HiddenName[] | null } }> = ({ board, spotlight, viewer, hiddenLists }) => {
   rangeKey = board.range.key;
   const r = board.range;
   const tools = ofKind(board, "tools");
@@ -111,6 +112,16 @@ export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Sai
           <>
             <p class="tr-intro">
               What {r.days == null ? "all " : ""}{plural(board.videos, "video", "videos")} from {plural(board.channels, "channel", "channels")}{r.days == null ? "" : ` published ${inRange(r)}`} are talking about, ranked by how many different channels bring each thing up. Only what at least one video is about counts, not what they all mention in passing.
+              {hiddenLists && hiddenLists.everyone.length > 0 && (
+                <>
+                  {" "}
+                  (
+                  <button type="button" class="tr-hidden-open" aria-haspopup="dialog">
+                    {hiddenLists.everyone.length} obvious and ubiquitous tools, terms, and tips were intentionally hidden.
+                  </button>
+                  )
+                </>
+              )}
             </p>
 
             {spotlight && (
@@ -315,6 +326,7 @@ export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Sai
           </>
         )}
       </article>
+      {hiddenLists && <HiddenBox lists={hiddenLists} signedIn={!!viewer} />}
     </SiteLayout>
   );
 };
@@ -421,4 +433,62 @@ const TrendsIcon: FC = () => (
   <svg class="analysis-icon" viewBox="0 0 32 24" role="img" aria-label="Trends">
     <path fill="currentColor" d="M2 14h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Zm11-7h6a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm11-7h6a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2Z" />
   </svg>
+);
+
+// What is left off the board, read-only, from the line under the intro: what is
+// hidden for everyone (the obvious and the everywhere: YouTube, ChatGPT...),
+// and, for someone signed in, what they hid themselves.
+const HIDDEN_WORD: Record<string, { word: string; color: string }> = {
+  tool: { word: "Tool", color: "blue" },
+  term: { word: "Term", color: "orange" },
+  argument: { word: "Tip", color: "green" },
+  person: { word: "Person", color: "grey" },
+};
+const HiddenList: FC<{ items: HiddenName[] }> = ({ items }) => (
+  <ul class="tr-hidden-list">
+    {items.map((h) => (
+      <li>
+        <span class="tr-hidden-name">{h.name}</span>
+        <span class={`chip chip-${HIDDEN_WORD[h.kind]?.color ?? "grey"}`}>{HIDDEN_WORD[h.kind]?.word ?? h.kind}</span>
+      </li>
+    ))}
+  </ul>
+);
+const HiddenBox: FC<{ lists: { everyone: HiddenName[]; mine: HiddenName[] | null }; signedIn: boolean }> = ({ lists, signedIn }) => (
+  <dialog class="prompt about tr-hidden-box" aria-labelledby="tr-hidden-title">
+    <div class="prompt-head">
+      <div>
+        <h2 class="prompt-title" id="tr-hidden-title">
+          What’s Hidden from Trends
+        </h2>
+      </div>
+      <button type="button" class="pip-min prompt-close" aria-label="Close" title="Close">
+        <svg viewBox="0 0 10 10" aria-hidden="true">
+          <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+    <div class="about-body">
+      <h3 class="tr-hidden-h">
+        Hidden for everyone <b>{lists.everyone.length}</b>
+      </h3>
+      <p class="tr-hidden-p">Things so obvious or so everywhere that they would crowd out what’s interesting.</p>
+      <HiddenList items={lists.everyone} />
+      <h3 class="tr-hidden-h">
+        Hidden by you {lists.mine && <b>{lists.mine.length}</b>}
+      </h3>
+      {!signedIn || !lists.mine ? (
+        <p class="tr-hidden-p">Sign in to hide tools, terms and tips just for yourself.</p>
+      ) : lists.mine.length === 0 ? (
+        <p class="tr-hidden-p">Nothing yet. Press the eye on any insight to hide it for yourself.</p>
+      ) : (
+        <>
+          <p class="tr-hidden-p">
+            Hidden only for you. Show any of them again in your <a href="/notebook#hidden">Notebook</a>.
+          </p>
+          <HiddenList items={lists.mine} />
+        </>
+      )}
+    </div>
+  </dialog>
 );

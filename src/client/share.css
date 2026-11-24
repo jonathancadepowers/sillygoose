@@ -204,3 +204,17 @@ body:has(.vs-bar:not([hidden])) :is(.tv, .pip) { bottom: 112px; }
   .vs-tick { position: absolute; top: 9px; right: 4px; margin: 0; }
   .picking .item .item-name { padding-right: 40px; }
 }
+
+/* Trends: the line saying what's hidden, and its read-only box. */
+.tr-hidden-open { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; text-decoration: underline; text-decoration-color: #b3ad9f; text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: pointer; }
+.tr-hidden-open:hover { text-decoration-color: currentColor; }
+.tr-hidden-open:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 2px; }
+.tr-hidden-box { width: min(560px, calc(100vw - 32px)); }
+.tr-hidden-box .about-body { max-height: min(72vh, 680px); overflow-y: auto; }
+.tr-hidden-h { margin: 18px 0 0; font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); }
+.tr-hidden-h:first-child { margin-top: 4px; }
+.tr-hidden-h b { margin-left: 6px; color: #8a857a; }
+.about-body .tr-hidden-p { margin: 4px 0 0; font-size: 14px; color: #6d685e; }
+.tr-hidden-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.tr-hidden-list li { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 9px; border: 1px solid var(--rule); border-radius: 6px; font-size: 14px; background: #f7f4ef; }
+.tr-hidden-list .chip { margin: 0; transform: scale(0.85); transform-origin: right center; }

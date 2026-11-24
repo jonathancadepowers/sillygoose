@@ -16,7 +16,7 @@ import { thumbnail } from "./thumbs.js";
 import { loadFollowed, videoCounts } from "../ingest/followed.js";
 import { TrendPage, TrendsPage } from "./pages/site/TrendsPage.js";
 import { boardFor, comesUpWith, ofKind, rangeOf, saidAbout } from "./trends.js";
-import { defaultThings } from "./admin.js";
+import { defaultThings, hiddenLists } from "./admin.js";
 import { hiddenThings } from "./notebook.js";
 import { PrivacyPage } from "./pages/site/PrivacyPage.js";
 import { refreshSourceStats } from "../analysis/sourceStats.js";
@@ -119,7 +119,7 @@ app.get("/trends", async (c) => {
   // The most talked-about tool in the range, with how it came up.
   const top = ofKind(board, "tools")[0];
   const spotlight = top ? { thing: top, said: (await saidAbout(top.things, range, 60)).sort((a, b) => Number(b.key) - Number(a.key) || b.at.getTime() - a.at.getTime()) } : null;
-  return c.html(<TrendsPage board={board} spotlight={spotlight} viewer={viewer} />);
+  return c.html(<TrendsPage board={board} spotlight={spotlight} viewer={viewer} hiddenLists={await hiddenLists(viewer?.id ?? null)} />);
 });
 // One thing on the Trends board, over the same range: what every video said about it, and what comes
 // up with it. A thing not talked about in the range is shown over all time instead; one that is

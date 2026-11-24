@@ -972,6 +972,16 @@ if (lastAnalyzed) {
   }
 }
 
+// Trends: what's hidden from the board, read-only.
+const hiddenBox = document.querySelector<HTMLDialogElement>("dialog.tr-hidden-box");
+if (hiddenBox) {
+  document.querySelector(".tr-hidden-open")?.addEventListener("click", () => hiddenBox.showModal());
+  hiddenBox.querySelector(".prompt-close")?.addEventListener("click", () => hiddenBox.close());
+  hiddenBox.addEventListener("click", (e) => {
+    if (e.target === hiddenBox) hiddenBox.close();
+  });
+}
+
 // The channels we follow, from "26 AI channels" under the homepage's headline.
 const channelsBox = document.querySelector<HTMLDialogElement>("dialog.channels-box");
 if (channelsBox) {
@@ -982,7 +992,7 @@ if (channelsBox) {
   });
 }
 
-const aboutBox = document.querySelector<HTMLDialogElement>(".about:not(.settings):not(.channels-box):not(.join):not(.name-box)");
+const aboutBox = document.querySelector<HTMLDialogElement>(".about:not(.settings):not(.channels-box):not(.join):not(.name-box):not(.tr-hidden-box)");
 if (aboutBox) {
   document.querySelector(".nav-help")?.addEventListener("click", () => aboutBox.showModal());
   aboutBox.querySelector(".prompt-close")?.addEventListener("click", () => aboutBox.close());

@@ -94,3 +94,25 @@ export async function giveDefaults(userId: string): Promise<void> {
   const list = await db.select({ entityId: defaultHidden.entityId }).from(defaultHidden).where(eq(defaultHidden.active, true));
   if (list.length) await db.insert(hiddenEntities).values(list.map((l) => ({ userId, entityId: l.entityId }))).onConflictDoNothing();
 }
+
+// What is hidden, as names, for the Trends page's read-only list: everything
+// hidden for everyone, and what this person has hidden on top of that (the
+// things hidden for everyone are in every account too, so they are left out).
+export type HiddenName = { id: string; name: string; kind: EntityKind };
+export async function hiddenLists(userId: string | null): Promise<{ everyone: HiddenName[]; mine: HiddenName[] | null }> {
+  const everyone = (await db
+    .select({ id: entities.id, name: entities.name, kind: entities.kind })
+    .from(defaultHidden)
+    .innerJoin(entities, eq(entities.id, defaultHidden.entityId))
+    .where(eq(defaultHidden.active, true))
+    .orderBy(sql`lower(${entities.name})`)) as HiddenName[];
+  if (!userId) return { everyone, mine: null };
+  const global = new Set(everyone.map((e) => e.id));
+  const mine = ((await db
+    .select({ id: entities.id, name: entities.name, kind: entities.kind })
+    .from(hiddenEntities)
+    .innerJoin(entities, eq(entities.id, hiddenEntities.entityId))
+    .where(eq(hiddenEntities.userId, userId))
+    .orderBy(sql`lower(${entities.name})`)) as HiddenName[]).filter((e) => !global.has(e.id));
+  return { everyone, mine };
+}
