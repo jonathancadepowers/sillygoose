@@ -171,7 +171,6 @@ const HiddenSection: FC<HiddenData> = ({ defaults, q, found }) => {
 // The YouTube channels the site follows: every new video on them is analysed by itself (every few
 // hours), and the next issue of Field Notes is written from them. A channel added here counts from
 // today; one taken off stays in the database, so the videos it gave keep their channel.
-const groupName = (g: string): string => GROUPS.find((x) => x.key === g)?.label ?? g;
 const shortDay = (d: Date): string => d.toLocaleDateString("en-US", { month: "numeric", day: "numeric", year: "2-digit", timeZone: "UTC" });
 const ChannelsSection: FC<ChannelsData> = ({ channels, videos }) => {
   const on = channels.filter((c) => c.active);
@@ -202,9 +201,8 @@ const ChannelsSection: FC<ChannelsData> = ({ channels, videos }) => {
               <thead>
                 <tr>
                   <th scope="col">Channel</th>
-                  <th scope="col" class="adm-col-group">Group</th>
                   <th scope="col" class="adm-col-since">Since</th>
-                  <th scope="col" class="adm-col-n">Videos</th>
+                  <th scope="col" class="adm-col-n">Analyzed videos</th>
                   <th scope="col" class="adm-col-acts">
                     <span class="sr-only">Actions</span>
                   </th>
@@ -224,7 +222,6 @@ const ChannelsSection: FC<ChannelsData> = ({ channels, videos }) => {
                         </span>
                       )}
                     </td>
-                    <td class="adm-col-group">{groupName(c.group)}</td>
                     <td class="adm-col-since">{shortDay(c.from)}</td>
                     <td class="adm-col-n">{videos.get(c.id) ?? 0}</td>
                     <td class="adm-col-acts">
@@ -251,7 +248,6 @@ const ChannelsSection: FC<ChannelsData> = ({ channels, videos }) => {
                       </a>
                       {c.handle && <span class="note-aka">@{c.handle}</span>}
                     </td>
-                    <td class="adm-col-group">{groupName(c.group)}</td>
                     <td class="adm-col-acts">
                       <Do section="channels" action="back" id={c.id} label="Follow again" />
                     </td>

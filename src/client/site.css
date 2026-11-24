@@ -1581,12 +1581,11 @@ th[aria-sort="ascending"] .nb-sort::after { transform: rotate(180deg); }
 .adm-follow select:focus { outline: 0; border-color: var(--ink); }
 .adm-channels .note-name a { color: inherit; text-decoration: none; }
 .adm-channels .note-name a:hover { text-decoration: underline; }
-.adm-channels .adm-col-group { width: 210px; }
 .adm-channels .adm-col-since { width: 88px; }
-.adm-channels .adm-col-n { width: 70px; text-align: right; font-variant-numeric: tabular-nums; }
+.adm-channels .adm-col-n { width: 160px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .adm-channels .adm-col-acts { width: 130px; }
 .adm-warn { margin-left: 10px; font-size: 12px; font-weight: 600; font-stretch: 100%; letter-spacing: 0; color: #b4441c; }
-@media (max-width: 760px) { .adm-channels .adm-col-group, .adm-channels .adm-col-since { display: none; } .adm-follow { flex-wrap: wrap; } }
+@media (max-width: 760px) { .adm-channels .adm-col-since { display: none; } .adm-follow { flex-wrap: wrap; } }
 .adm-empty { margin: 0; font-size: 14.5px; color: #8a857a; }
 .adm-panel { margin-top: 14px; border-top: 1px solid var(--rule); border-radius: 6px; }
 .adm-panel:has(thead) { border-top: 0; border-radius: 0 0 6px 6px; }
