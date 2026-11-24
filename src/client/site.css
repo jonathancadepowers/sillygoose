@@ -2282,6 +2282,8 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
   .rp-note-say { padding: 12px 16px 0; }
   .rp-noted-turns li { grid-template-columns: minmax(0, 1fr); }
   .rp-noted-turns li::after { display: none; }
+  /* One column here: the typo line goes under the words, not into a second column of its own. */
+  .rp-noted-fixes { grid-column: 1; }
 }
 
 /* Subscribe: a small YouTube-red button beside a followed channel (Subscribe.tsx). */
