@@ -1,7 +1,6 @@
 import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
 import { Goose } from "./Goose.js";
-import { Subscribe } from "./Subscribe.js";
 import { ago } from "../../../shared/ago.js";
 import type { Viewer } from "../../auth/session.js";
 
@@ -152,17 +151,39 @@ const ChannelsBox: FC<{ followed: FollowedChannel[] }> = ({ followed }) => (
     </div>
     <div class="about-body">
       <p>Every insight on Silly Goose comes from the YouTube creators below. We check their channels every three hours and analyze each new video.</p>
-      <ul class="ch-list">
-        {followed.map((c) => (
-          <li>
-            <a class="ch-name" href={`https://www.youtube.com/channel/${c.id}`} target="_blank" rel="noopener noreferrer">
-              {c.name}
-            </a>
-            <span class="ch-n">{c.videos > 0 ? `${c.videos} video${c.videos === 1 ? "" : "s"} analyzed` : ""}</span>
-            <Subscribe id={c.id} name={c.name} />
-          </li>
-        ))}
-      </ul>
+      <table class="ch-table">
+        <thead>
+          <tr>
+            <th scope="col">Channel</th>
+            <th scope="col" class="ch-n">
+              Videos Analyzed
+            </th>
+            <th scope="col" class="ch-sub">
+              Subscribe
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {followed.map((c) => (
+            <tr>
+              <td>
+                <a class="ch-name" href={`https://www.youtube.com/channel/${c.id}`} target="_blank" rel="noopener noreferrer">
+                  {c.name}
+                </a>
+              </td>
+              <td class="ch-n">{c.videos}</td>
+              <td class="ch-sub">
+                {/* YouTube's own "Subscribe to this channel?" prompt, in a new tab (as Subscribe.tsx). */}
+                <a class="ch-bell" href={`https://www.youtube.com/channel/${c.id}?sub_confirmation=1`} target="_blank" rel="noopener noreferrer" aria-label={`Subscribe to ${c.name} on YouTube`} title={`Subscribe to ${c.name} on YouTube`}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </a>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       <p class="ch-disclaimer">
         <strong>These creators aren’t involved with Silly Goose, and they don’t endorse it.</strong> We follow their public videos, credit them on everything we pull out, and link back to their channels. If you find their work useful, subscribe to them.
       </p>

@@ -242,14 +242,18 @@
 .hero-channels:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 2px; }
 .channels-box { width: min(560px, calc(100vw - 32px)); }
 .channels-box .about-body { max-height: min(70vh, 640px); overflow-y: auto; }
-.ch-list { margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
-.ch-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.ch-table { width: 100%; margin: 14px 0 0; border-collapse: collapse; }
+.ch-table th { padding: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-align: left; text-transform: uppercase; color: #6d685e; border-bottom: 1px solid var(--rule); }
+.ch-table td { padding: 9px 0; border-bottom: 1px solid var(--rule); }
+.ch-table .ch-n { width: 1%; padding-right: 22px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ch-table td.ch-n { font-size: 14px; color: #6d685e; }
+.ch-table .ch-sub { width: 1%; text-align: center; white-space: nowrap; }
 .about-body .ch-name { font-weight: 700; text-decoration: none; }
 .about-body .ch-name:hover { text-decoration: underline; }
-.ch-n { font-size: 12px; color: #8a857a; white-space: nowrap; }
+.about-body .ch-bell { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #8a857a; text-decoration: none; transition: color 0.15s ease, background-color 0.15s ease; }
+.ch-bell svg { width: 18px; height: 18px; }
+.about-body .ch-bell:hover, .about-body .ch-bell:focus-visible { color: #cc0000; background: rgba(204, 0, 0, 0.08); }
+.ch-bell:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
 .about-body .ch-disclaimer { margin-top: 18px; padding: 14px 16px; border-left: 4px solid var(--orange); border-radius: 4px; font-size: 15px; line-height: 1.5; color: var(--ink); background: #efe9de; }
-@media (max-width: 520px) {
-  .ch-list li { grid-template-columns: minmax(0, 1fr) auto; }
-  .ch-n { grid-column: 1; grid-row: 2; margin-top: -8px; }
-  .ch-list .yt-sub { grid-column: 2; grid-row: 1 / span 2; }
-}
+@media (max-width: 520px) { .ch-table .ch-n { padding-right: 12px; } }
+
