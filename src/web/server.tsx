@@ -54,7 +54,7 @@ app.route("/", reportRoutes);
 
 // The site has three pages: the homepage, an analysis page, and the library
 // of every video analysed so far (reached from the navbar's menu bars).
-app.get("/", async (c) => c.html(<HomePage viewer={await viewerFrom(c)} />));
+app.get("/", async (c) => c.html(<HomePage viewer={await viewerFrom(c)} channels={(await loadFollowed()).length} />));
 app.get("/privacy", async (c) => c.html(<PrivacyPage viewer={await viewerFrom(c)} />));
 // There was once a page of the followed channels here. Each issue of the report lists its own sources now.
 app.get("/channels", (c) => c.redirect("/report#sources", 301));

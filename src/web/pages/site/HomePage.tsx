@@ -15,13 +15,36 @@ import type { Viewer } from "../../auth/session.js";
 // and becomes a status line, and the video's title and first chips appear in
 // it, as the analysis page shows them. Then the analysis page opens, filling
 // itself in. Without JavaScript the form simply posts and the server redirects.
-export const HomePage: FC<{ viewer?: Viewer | null }> = ({ viewer }) => (
+export const HomePage: FC<{ viewer?: Viewer | null; channels: number }> = ({ viewer, channels }) => (
   <SiteLayout current="home" viewer={viewer}>
     <article class="home" data-state="idle">
-      <a class="home-mark" href="/" aria-label="Silly Goose, home">
-        <Goose class="home-goose" />
-        <span class="home-name" aria-hidden="true">Silly Goose</span>
-      </a>
+      {/* The hero: what the site is for, in as few words as will carry it, and
+          the goose in flight. While a pasted video is being found, only the
+          goose stays, above the paste box. */}
+      <header class="hero">
+        <div class="hero-words">
+          <h1 class="hero-head">
+            <span class="hero-line">Less watching.</span> <span class="hero-line hero-hl">More knowing.</span>
+          </h1>
+          <p class="hero-sub">AI on YouTube is hours of talk for minutes of substance. Silly Goose watches it for you and keeps the minutes: the tools, the tips and the jargon in plain words, each tied to the moment it was said.</p>
+          {channels > 0 && (
+            <p class="hero-meta">
+              <i class="hero-dot" aria-hidden="true"></i>
+              Following {channels} AI channels, checked every three hours
+            </p>
+          )}
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <span class="hero-streaks">
+            <i></i>
+            <i></i>
+            <i></i>
+          </span>
+          <span class="hero-fly">
+            <Goose class="home-goose" />
+          </span>
+        </div>
+      </header>
 
       <div class="home-boxes">
         <section class="hb hb-notes" aria-labelledby="hb-notes">

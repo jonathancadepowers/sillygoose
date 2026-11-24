@@ -9,15 +9,48 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 48px;
+  gap: 56px;
   /* The window, less the navbar above. */
   min-height: calc(100vh - var(--nav-h) - 1px);
   min-height: calc(100svh - var(--nav-h) - 1px);
   padding: 56px 24px 64px;
 }
-.home-mark { display: inline-flex; flex-direction: column; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
-.home-goose { display: block; width: 72px; height: auto; }
-.home-name { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+/* The hero: a very large headline on the left, the goose in flight on the
+   right, as wide as the boxes below. */
+.hero { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: center; gap: 32px; width: 100%; max-width: 1080px; }
+.hero-words { display: flex; flex-direction: column; gap: 22px; }
+.hero-head { margin: 0; font-size: clamp(42px, 7.4vw, 100px); font-weight: 900; font-stretch: 78%; line-height: 0.92; letter-spacing: -0.02em; color: var(--ink); }
+.hero-line { display: block; white-space: nowrap; }
+.hero-hl { display: inline-block; padding: 0 0.06em; background: linear-gradient(transparent 52%, var(--orange) 52%, var(--orange) 92%, transparent 92%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.hero-sub { max-width: 36em; margin: 0; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.5; color: #3a3833; }
+.hero-meta { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6d685e; }
+.hero-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #3f9a4a; box-shadow: 0 0 0 0 rgba(63, 154, 74, 0.5); animation: hero-live 2.2s ease-out infinite; }
+@keyframes hero-live { 70% { box-shadow: 0 0 0 7px rgba(63, 154, 74, 0); } 100% { box-shadow: 0 0 0 0 rgba(63, 154, 74, 0); } }
+
+.hero-art { position: relative; display: grid; place-items: center; }
+.hero-fly { display: block; width: 100%; max-width: 400px; animation: hero-in 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) both, hero-bob 4.2s ease-in-out 1.1s infinite; }
+.home-goose { display: block; width: 100%; height: auto; }
+@keyframes hero-in { from { opacity: 0; transform: translate(-70px, 46px) rotate(-8deg) scale(0.9); } }
+@keyframes hero-bob { 50% { transform: translateY(-10px) rotate(-1.5deg); } }
+/* Three streaks of the goose's orange trailing behind it. */
+.hero-streaks { position: absolute; left: -4%; top: 50%; display: grid; gap: 14px; width: 30%; transform: translateY(-30%); }
+.hero-streaks i { display: block; height: 6px; border-radius: 3px; background: var(--orange); opacity: 0; animation: hero-streak 2.6s ease-in-out 0.9s infinite; }
+.hero-streaks i:nth-child(1) { width: 70%; margin-left: 30%; }
+.hero-streaks i:nth-child(2) { width: 100%; animation-delay: 1.2s; }
+.hero-streaks i:nth-child(3) { width: 55%; margin-left: 20%; animation-delay: 1.5s; }
+@keyframes hero-streak { 0% { opacity: 0; transform: translateX(40%) scaleX(0.4); } 30% { opacity: 0.85; } 100% { opacity: 0; transform: translateX(-60%) scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-fly, .hero-streaks i, .hero-dot { animation: none; }
+  .hero-streaks i { opacity: 0.6; }
+}
+@media (max-width: 760px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .hero-art { order: -1; justify-items: start; }
+  .hero-fly { max-width: 190px; }
+  .hero-streaks { display: none; }
+  .hero-words { gap: 18px; }
+  .hero-head { font-size: min(13.6vw, 72px); }
+}
 
 .home-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; width: 100%; max-width: 1080px; }
 .hb { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e0dacf; border-top: 0; border-radius: 8px; background: #f7f4ef; }
@@ -51,6 +84,11 @@
 .home:not([data-state="idle"]) .hb-own .hb-head,
 .home:not([data-state="idle"]) .hb-own .hb-text { display: none; }
 .home:not([data-state="idle"]) .home-boxes { grid-template-columns: minmax(0, 1fr); max-width: 600px; }
+.home:not([data-state="idle"]) .hero { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.home:not([data-state="idle"]) .hero-words,
+.home:not([data-state="idle"]) .hero-streaks { display: none; }
+.home:not([data-state="idle"]) .hero-art { order: 0; justify-items: center; }
+.home:not([data-state="idle"]) .hero-fly { width: 132px; animation: none; }
 .home[data-state="idle"] .found { display: none; }
 
 /* The link box: a paper-coloured field closed at its right end by a square of
