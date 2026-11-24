@@ -5,6 +5,9 @@ import { logger } from "hono/logger";
 import { config, isProduction } from "../config.js";
 import { DEV_GATED_PATHS, makeDevGate } from "./devGate.js";
 import { HomePage } from "./pages/site/HomePage.js";
+import { sql } from "drizzle-orm";
+import { db } from "../db/client.js";
+import { editions } from "./editions.js";
 import { AnalysisPage, NotFoundPage } from "./pages/site/AnalysisPage.js";
 import { health } from "./routes/health.js";
 import { analysesApi, loadLibrary, loadPublicAnalysis } from "./routes/analyses.js";
@@ -64,7 +67,20 @@ app.route("/", shareRoutes);
 
 // The site has three pages: the homepage, an analysis page, and the library
 // of every video analysed so far (reached from the navbar's menu bars).
-app.get("/", async (c) => c.html(<HomePage viewer={await viewerFrom(c)} channels={(await loadFollowed()).length} />));
+// The homepage's figures: the channels followed, the latest report's videos
+// and channels, and how many videos the Library has.
+app.get("/", async (c) => {
+  const report = editions().find((e) => e.status === "published") ?? null;
+  const [{ n } = { n: 0 }] = ((await db.execute(sql`select count(distinct source_id)::int as n from analyses where status = 'complete'`)).rows ?? []) as { n: number }[];
+  return c.html(
+    <HomePage
+      viewer={await viewerFrom(c)}
+      channels={(await loadFollowed()).length}
+      report={report ? { videos: report.corpus.length, channels: report.channels.length } : null}
+      library={Number(n)}
+    />,
+  );
+});
 app.get("/privacy", async (c) => c.html(<PrivacyPage viewer={await viewerFrom(c)} />));
 // There was once a page of the followed channels here. Each issue of the report lists its own sources now.
 app.get("/channels", (c) => c.redirect("/report#sources", 301));

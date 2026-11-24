@@ -15,7 +15,7 @@ import type { Viewer } from "../../auth/session.js";
 // and becomes a status line, and the video's title and first chips appear in
 // it, as the analysis page shows them. Then the analysis page opens, filling
 // itself in. Without JavaScript the form simply posts and the server redirects.
-export const HomePage: FC<{ viewer?: Viewer | null; channels: number }> = ({ viewer, channels }) => (
+export const HomePage: FC<{ viewer?: Viewer | null; channels: number; report: { videos: number; channels: number } | null; library: number }> = ({ viewer, channels, report, library }) => (
   <SiteLayout current="home" viewer={viewer}>
     <article class="home" data-state="idle">
       {/* The hero: what the site is for, in as few words as will carry it, and
@@ -50,17 +50,22 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number }> = ({ vie
         <section class="hb hb-notes" aria-labelledby="hb-notes">
           <div class="hb-body">
             <p class="hb-label">Field Notes</p>
-            <h2 class="hb-head" id="hb-notes">The fortnight in AI, in one read.</h2>
-            <p class="hb-text">Every other Friday, we gather what the AI channels covered into one read: the tools, techniques and tips worth knowing. Every point links to the moment it was said.</p>
-            <a class="hb-go" href="/report">Read Field Notes →</a>
+            <h2 class="hb-head" id="hb-notes">A report on AI, every two weeks.</h2>
+            <p class="hb-text">
+              Every other Friday we publish a report on what the AI world was focused on over the past two weeks. We build it from every video our {channels > 0 ? `${channels} ` : ""}AI channels posted in that time
+              {report ? ` (${report.videos} videos in the latest report)` : ""}, analyzing each one and pulling out the tools, techniques and ideas that came up most. Every point links to the moment in the video where it was said.
+            </p>
+            <a class="hb-go" href="/report">Read the latest report →</a>
           </div>
         </section>
 
         <section class="hb hb-library" aria-labelledby="hb-library">
           <div class="hb-body">
             <p class="hb-label">The Library</p>
-            <h2 class="hb-head" id="hb-library">Every video, mapped.</h2>
-            <p class="hb-text">Each video becomes a page of its tools, jargon and claims, each linked to its moment. Jump straight to the parts you care about.</p>
+            <h2 class="hb-head" id="hb-library">Every video we’ve analyzed.</h2>
+            <p class="hb-text">
+              A list of the AI videos we’ve analyzed{library > 0 ? `, ${library.toLocaleString("en-US")} so far` : ""}, newest first. Each one has its own page listing the tools, terms and tips from the video, every one linked to the exact moment it comes up, so you can jump straight to it.
+            </p>
             <a class="hb-go" href="/library">Browse the Library →</a>
           </div>
         </section>
