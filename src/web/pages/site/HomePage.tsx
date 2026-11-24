@@ -90,7 +90,7 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: 
         <section class="hb hb-notes" aria-labelledby="hb-notes">
           <div class="hb-body">
             <p class="hb-label">Field Notes</p>
-            <h2 class="hb-head" id="hb-notes">A report on AI, every two weeks.</h2>
+            <h2 class="hb-head" id="hb-notes">A report every two weeks on what AI creators are saying.</h2>
             <p class="hb-text">
               Every other Friday we publish a report on what the AI world was focused on over the past two weeks. It’s built from every video posted in that time by the {channels > 0 ? `${channels} ` : ""}YouTube channels we follow, run by people who make videos about AI
               {report ? ` (${report.videos} videos in the latest report)` : ""}. We analyze what those creators said and pull out the tools, techniques and ideas that came up most. Every point credits the creator and links to the moment in their video where they said it.
