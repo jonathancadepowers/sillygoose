@@ -36,7 +36,7 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: 
               <i class="hero-dot" aria-hidden="true"></i>
               <span class="hero-meta-lines">
                 <span class="hero-meta-line">
-                  Following YouTube’s best{" "}
+                  Following{" "}
                   <button type="button" class="hero-channels" aria-haspopup="dialog">
                     {channels} AI channels
                   </button>
