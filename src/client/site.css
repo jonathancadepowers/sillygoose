@@ -1575,7 +1575,6 @@ th[aria-sort="ascending"] .nb-sort::after { transform: rotate(180deg); }
 }
 .adm-do { display: inline-block; margin: 0; }
 /* The checks of the followed channels (/admin/checks): a line each, the ones that did something open. */
-.adm-what-top { margin: 16px 0 0; }
 .adm-what a { color: inherit; }
 .adm-checks { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
 .adm-check { border-bottom: 1px solid var(--rule); font-size: 14.5px; line-height: 21px; }

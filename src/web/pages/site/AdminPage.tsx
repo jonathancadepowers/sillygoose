@@ -19,11 +19,11 @@ import type { Check, VideoNow } from "../../../ingest/checks.js";
 // back with a line saying what was done (src/web/routes/admin.tsx).
 
 export const ADMIN_SECTIONS = [
-  { id: "channels", group: "Field Notes", title: "YouTube channels" },
-  { id: "checks", group: "Field Notes", title: "Channel checks" },
-  { id: "hidden", group: "Accounts", title: "Hidden for everyone" },
-  { id: "rerun", group: "Analyses", title: "Rerun an analysis" },
-  { id: "names", group: "Analyses", title: "Names and nicknames" },
+  { id: "channels", group: "Field Notes", title: "YouTube Channels" },
+  { id: "checks", group: "Field Notes", title: "Channel Checks" },
+  { id: "hidden", group: "Accounts", title: "Hidden for Everyone" },
+  { id: "rerun", group: "Analyses", title: "Rerun an Analysis" },
+  { id: "names", group: "Analyses", title: "Names and Nicknames" },
 ] as const;
 export type AdminSectionId = (typeof ADMIN_SECTIONS)[number]["id"];
 
@@ -281,10 +281,6 @@ const ChecksSection: FC<ChecksData> = ({ checks, videos }) => {
   const queued = checks.reduce((n, c) => n + (c.counts?.queued ?? 0), 0);
   return (
     <>
-      <p class="adm-what adm-what-top">
-        Every 3 hours, and each time the site restarts, it looks at every channel on the <a href="/admin/channels">YouTube channels</a> list and analyses any new video it has not seen. Each check is kept here for 14
-        days.
-      </p>
       <Setting title={`The last 14 days: ${plural(checks.length, "check", "checks")}, ${plural(queued, "video", "videos")} queued`}>
         {checks.length === 0 ? (
           <p class="adm-empty">No checks yet. The next one is at most 3 hours away.</p>
