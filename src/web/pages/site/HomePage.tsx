@@ -73,8 +73,8 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; report: { 
         <section class="hb hb-own" aria-labelledby="hb-own">
           <div class="hb-body">
             <p class="hb-label">Your own video</p>
-            <h2 class="hb-head" id="hb-own">Analyze any YouTube video yourself.</h2>
-            <p class="hb-text">Paste a link to any YouTube video and Silly Goose builds the same kind of page for it: the tools, terms and tips the creator talked about, each linked to the moment they said it.</p>
+            <h2 class="hb-head" id="hb-own">Analyze any AI video yourself.</h2>
+            <p class="hb-text">Paste a link to any YouTube video that talks about AI, and Silly Goose builds the same kind of page for it: the tools, terms and tips the creator talked about, each linked to the moment they said it.</p>
 
             <form class="ask" method="post" action="/analyze">
               <label class="sr-only" for="ask-url">

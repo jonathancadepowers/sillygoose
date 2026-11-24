@@ -1,6 +1,8 @@
 // A link is stored only if it exists right now. This is the mechanical
 // guarantee behind "links are never invented": the model proposes, we check.
 
+import { isFetchable } from "./publicUrl.js";
+
 const TIMEOUT_MS = 8_000;
 const MAX_HOPS = 5;
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
@@ -13,6 +15,8 @@ type Probe = { finalUrl: string; status: number | null };
 async function probe(url: string, method: "HEAD" | "GET"): Promise<Probe> {
   let current = url;
   for (let hop = 0; hop < MAX_HOPS; hop++) {
+    // Only ever an ordinary public address, at every hop (publicUrl.ts).
+    if (!(await isFetchable(current))) return { finalUrl: current, status: null };
     const res = await fetch(current, {
       method,
       redirect: "manual",
@@ -92,7 +96,22 @@ export function host(url: string): string | null {
 // automated readers away; that is not evidence either way).
 export async function readPage(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(TIMEOUT_MS), headers: { "user-agent": UA, accept: "text/html,*/*" } });
+    // Redirects followed by hand, so every hop is checked as a public address (publicUrl.ts).
+    let current = url;
+    let res: Response | null = null;
+    for (let hop = 0; hop < MAX_HOPS; hop++) {
+      if (!(await isFetchable(current))) return null;
+      res = await fetch(current, { redirect: "manual", signal: AbortSignal.timeout(TIMEOUT_MS), headers: { "user-agent": UA, accept: "text/html,*/*" } });
+      const loc = res.headers.get("location");
+      if (res.status >= 300 && res.status < 400 && loc) {
+        await res.body?.cancel().catch(() => undefined);
+        current = new URL(loc, current).toString();
+        res = null;
+        continue;
+      }
+      break;
+    }
+    if (!res) return null;
     if (!res.ok || !/html/i.test(res.headers.get("content-type") ?? "")) {
       await res.body?.cancel().catch(() => undefined);
       return null;
