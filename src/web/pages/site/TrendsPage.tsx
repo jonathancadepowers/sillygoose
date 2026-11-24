@@ -1,116 +1,392 @@
 import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
-import { itemAnchor } from "./Timeline.js";
 import { HideMark } from "./MarkButtons.js";
 import type { Viewer } from "../../auth/session.js";
-import type { TrendGroup, TrendRow, Trends } from "../../trends.js";
+import { KINDS, ofKind, type Board, type Kind, type Said, type Thing } from "../../trends.js";
 
-// Trends: what every analysed video, taken together, is talking about. Four
-// ranked lists in the analysis page's own frame: tools, the frontier labs'
-// models, companies, and terms. A row is a thing: its name, how many videos
-// and channels bring it up, a bar for its share of the videos, and, opened,
-// the videos themselves, each a link to the row about it on that video's
-// page. See src/web/trends.ts for what is counted and what is left out.
+// Trends: what every analysed video, taken together, is talking about (the numbers: src/web/trends.ts).
+// From the top: the most talked-about tool, with how it came up; the tools picking up and the new
+// ones; the frontier labs' models side by side; the words to know; the full ranked board, a tab per
+// kind; and the takes more than one channel makes. Each thing has a page of its own (TrendPage, below):
+// what every video said about it, a link to each moment, and what comes up with it.
+// The kinds never share a list. What is hidden, for everyone or by the person looking, is already
+// gone from the board this is given.
 
-const GROUPS: { key: TrendGroup; title: string; what: string; color: string }[] = [
-  { key: "tools", title: "Tools", what: "The products, apps and libraries most videos bring up.", color: "blue" },
-  { key: "models", title: "Models", what: "The AI models that come up most, from every maker.", color: "blue" },
-  { key: "companies", title: "Companies", what: "The companies and labs talked about most.", color: "blue" },
-  { key: "terms", title: "Terms", what: "The jargon that keeps coming up.", color: "orange" },
+const COLOR: Record<Kind, string> = { tools: "blue", models: "purple", companies: "pink", platforms: "grey", terms: "orange" };
+const ONE: Record<Kind, string> = Object.fromEntries(KINDS.map((k) => [k.key, k.one])) as Record<Kind, string>;
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+const clock = (s: number): string => {
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
+};
+const day = (d: Date): string => d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const pageOf = (t: Thing): string => `/trends/${encodeURIComponent(t.id)}`;
+const moment = (publicId: string, seconds: number): string => `/a/${publicId}#t=${seconds}`;
+const LABS: { key: string; name: string }[] = [
+  { key: "anthropic", name: "Anthropic" },
+  { key: "openai", name: "OpenAI" },
+  { key: "google", name: "Google" },
 ];
 
-const tagSlug = (tag: string): string => tag.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "tag";
-// The tags a list's rows carry, the most used first, with how many rows each.
-const tagsOf = (rows: TrendRow[]): [string, number][] => {
-  const n = new Map<string, number>();
-  for (const r of rows) if (r.tag) n.set(r.tag, (n.get(r.tag) ?? 0) + 1);
-  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-};
-const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+// A section's heading: a dark strip with the kind's colour at its end.
+const Head: FC<{ title: string; what?: string; color?: string; id?: string }> = ({ title, what, color = "yellow", id }) => (
+  <div class="tr-head" style={`--tr-tab: var(--${color})`}>
+    <div>
+      <h2 class="tr-title" id={id}>
+        {title}
+      </h2>
+      {what && <p class="tr-what">{what}</p>}
+    </div>
+  </div>
+);
+// A bar for a share: `n` out of `of`.
+const Bar: FC<{ n: number; of: number }> = ({ n, of }) => (
+  <span class="tr-bar" aria-hidden="true">
+    <span style={`width: ${Math.max(3, Math.round((n / Math.max(1, of)) * 100))}%`}></span>
+  </span>
+);
+// The moment in a video, as a dark button: it opens the video's page there, playing.
+const Moment: FC<{ s: Said | { publicId: string; seconds: number } }> = ({ s }) => (
+  <a class="tr-moment" href={moment(s.publicId, s.seconds)} aria-label={`Watch from ${clock(s.seconds)}`}>
+    <svg viewBox="0 0 10 10" aria-hidden="true">
+      <path d="M2 1l7 4-7 4z" fill="currentColor" />
+    </svg>
+    {clock(s.seconds)}
+  </a>
+);
 
-export const TrendsPage: FC<{ trends: Trends; viewer?: Viewer | null }> = ({ trends, viewer }) => (
-  <SiteLayout title="Trends" current="trends" viewer={viewer}>
-    <article class="analysis trends">
-      <div class="analysis-head">
-        <TrendsIcon />
-        <h1 class="analysis-title">Trends</h1>
-      </div>
-      {trends.videos === 0 ? (
-        <p class="analysis-summary">No videos have been analysed yet.</p>
-      ) : (
-        <>
-          <p class="analysis-summary">
-            What {plural(trends.videos, "analysed video", "analysed videos")} from {plural(trends.channels, "channel", "channels")} talk about, ranked by how many different channels bring each thing up. Only what at least one video is really about is listed.
-          </p>
-          {GROUPS.filter((g) => trends.groups[g.key].length > 0).map((g) => (
-            <section class="block trend-block" id={g.key} style={`--block-color: var(--${g.color})`}>
-              <div class="trend-head">
-                <h2 class="trend-title">{g.title}</h2>
-                <p class="trend-what">{g.what}</p>
+export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Said[] } | null; viewer?: Viewer | null }> = ({ board, spotlight, viewer }) => {
+  const tools = ofKind(board, "tools");
+  const now = Date.now();
+  const rising = tools
+    .filter((t) => t.recent > t.before)
+    .sort((a, b) => b.recent - b.before - (a.recent - a.before) || b.recent - a.recent || b.channels - a.channels)
+    .slice(0, 6);
+  const most = Math.max(1, ...rising.map((t) => Math.max(t.recent, t.before)));
+  const fresh = tools.filter((t) => now - t.first.getTime() < 14 * 864e5).slice(0, 6);
+  const labs = LABS.map((l) => ({ ...l, models: board.labModels.filter((t) => t.lab === l.key).slice(0, 4) })).filter((l) => l.models.length);
+  // Only the kinds there is something of get a tab.
+  const kinds = KINDS.filter((k) => ofKind(board, k.key).length > 0);
+  const terms = ofKind(board, "terms")
+    .filter((t) => t.what)
+    .slice(0, 8);
+  return (
+    <SiteLayout title="Trends" current="trends" viewer={viewer}>
+      <article class="analysis trends">
+        <div class="analysis-head">
+          <TrendsIcon />
+          <h1 class="analysis-title">Trends</h1>
+        </div>
+        {board.videos === 0 ? (
+          <p class="analysis-summary">No videos have been analysed yet.</p>
+        ) : (
+          <>
+            <p class="tr-intro">
+              What {plural(board.videos, "video", "videos")} from {plural(board.channels, "channel", "channels")} are talking about, ranked by how many different channels bring each thing up. Only what at least one video is about counts, not what they all mention in passing.
+            </p>
+
+            {spotlight && (
+              <section class="tr-spot">
+                <div class="tr-spot-main">
+                  <p class="tr-kicker">Most talked about</p>
+                  <h2 class="tr-spot-name">
+                    <a href={pageOf(spotlight.thing)}>{spotlight.thing.name}</a>
+                  </h2>
+                  <span class={`chip chip-${COLOR[spotlight.thing.kind]}`}>{ONE[spotlight.thing.kind]}</span>
+                  {spotlight.thing.what && <p class="tr-spot-what">{spotlight.thing.what}</p>}
+                  <p class="tr-spot-n">
+                    <b>{spotlight.thing.channels}</b> of {board.channels} channels · {plural(spotlight.thing.videos, "video", "videos")} · {spotlight.thing.key} about it
+                  </p>
+                  <p class="tr-dots" aria-hidden="true">
+                    {Array.from({ length: board.channels }, (_, i) => (
+                      <i class={i < spotlight.thing.channels ? "is-on" : undefined}></i>
+                    ))}
+                  </p>
+                </div>
+                <div class="tr-spot-said">
+                  <h3 class="tr-label">How it came up</h3>
+                  <ol class="tr-said">
+                    {spotlight.said.slice(0, 3).map((s) => (
+                      <li>
+                        <Moment s={s} />
+                        <div>
+                          <p>{s.context}</p>
+                          <p class="tr-from">
+                            <b>{s.channel}</b> · {s.title}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                  <a class="tr-more" href={pageOf(spotlight.thing)}>
+                    All {plural(spotlight.thing.videos, "video", "videos")}, and what comes up with it →
+                  </a>
+                </div>
+              </section>
+            )}
+
+            {(rising.length > 0 || fresh.length > 0) && (
+              <div class="tr-pair">
+                {rising.length > 0 && (
+                  <section class="tr-box">
+                    <Head title="Tools picking up" what="Videos in the last 14 days, against the 14 before" color="blue" />
+                    <ol class="tr-rows">
+                      {rising.map((t) => (
+                        <li class="tr-rise">
+                          <a href={pageOf(t)}>{t.name}</a>
+                          <span class="tr-spark" aria-hidden="true">
+                            <i style={`height: ${Math.max(2, Math.round((t.before / most) * 24))}px`}></i>
+                            <i class="is-now" style={`height: ${Math.max(2, Math.round((t.recent / most) * 24))}px`}></i>
+                          </span>
+                          <span class="tr-delta" aria-label={`${t.before} videos before, ${t.recent} in the last 14 days`}>
+                            +{t.recent - t.before}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                )}
+                {fresh.length > 0 && (
+                  <section class="tr-box">
+                    <Head title="New tools on the radar" what="First turned up in the last 14 days" color="blue" />
+                    <ol class="tr-rows">
+                      {fresh.map((t) => (
+                        <li class="tr-new">
+                          <p>
+                            <a href={pageOf(t)}>{t.name}</a>
+                            <span class="tr-dim">
+                              {day(t.first)} · {plural(t.channels, "channel", "channels")}
+                            </span>
+                          </p>
+                          {t.what && <p class="tr-def">{t.what}</p>}
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                )}
               </div>
-              {/* A press on a tag narrows the list to it; a second press shows all again (src/client/site.ts). */}
-              {tagsOf(trends.groups[g.key]).length > 1 && (
-                <div class="trend-tags" role="group" aria-label="Filter by tag">
-                  {tagsOf(trends.groups[g.key]).map(([tag, n]) => (
-                    <button type="button" class="trend-tag" data-tag={tagSlug(tag)} aria-pressed="false">
-                      {tag}
-                      <span class="views-tag-n">{n}</span>
-                    </button>
+            )}
+
+            {labs.length > 0 && (
+              <section class="tr-box tr-wide">
+                <Head title="The model race" what="Which of each frontier lab's models the channels bring up" color="purple" />
+                <div class="tr-labs">
+                  {labs.map((l) => (
+                    <div class="tr-lab">
+                      <h3>
+                        <a href={`/models#${l.key}`}>{l.name}</a>
+                      </h3>
+                      <ol>
+                        {l.models.map((m) => (
+                          <li>
+                            <a href={m.key > 0 ? pageOf(m) : `/models#${l.key}`}>{m.name}</a>
+                            <Bar n={m.channels} of={board.channels} />
+                            <span class="tr-n">{m.channels}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
                   ))}
                 </div>
-              )}
-              <ol class="trend-list">
-                {trends.groups[g.key].map((r) => (
-                  <Row row={r} of={trends.videos} canHide={!!viewer} />
-                ))}
-              </ol>
-            </section>
-          ))}
-        </>
-      )}
-    </article>
-  </SiteLayout>
-);
+                <p class="tr-foot">Bars are channels out of {board.channels}.</p>
+              </section>
+            )}
 
-// `canHide`: someone is signed in, so the row carries the hide switch (the same one, with the same
-// choices for an administrator, as on an analysis page; src/client/site.ts takes the row away).
-const Row: FC<{ row: TrendRow; of: number; canHide: boolean }> = ({ row, of, canHide }) => (
-  <li class="trend-row" data-tag={row.tag ? tagSlug(row.tag) : undefined}>
-    <details>
-      <summary class="trend-sum">
-        <span class="trend-name">{row.name}</span>
-        <span class="trend-tagged">{row.tag && <span class="tag">{row.tag}</span>}</span>
-        <span class="trend-bar" aria-hidden="true">
-          <span style={`width: ${Math.max(2, Math.round((row.videos / Math.max(1, of)) * 100))}%`}></span>
-        </span>
-        <span class="trend-count">
-          {plural(row.videos, "video", "videos")} <span class="trend-dim">· {plural(row.channels, "channel", "channels")}</span>
-        </span>
-        {canHide && row.in[0] && <HideMark id={row.in[0].itemId} name={row.name} hidden={false} tips />}
-      </summary>
-      <div class="trend-more">
-        {row.link &&
-          (row.link.startsWith("/") ? (
-            <a class="trend-site" href={row.link}>
-              Frontier Models
-            </a>
-          ) : (
-            <a class="trend-site" href={row.link} target="_blank" rel="noopener noreferrer">
-              {row.link.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "")}
-            </a>
-          ))}
-        <ul class="trend-videos">
-          {row.in.map((v) => (
-            <li>
-              <a href={`/a/${v.publicId}#${itemAnchor(v.itemId)}`}>{v.title}</a>
-              {v.channel && <span class="trend-dim"> · {v.channel}</span>}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </details>
-  </li>
-);
+            {terms.length > 0 && (
+              <section class="tr-box tr-wide">
+                <Head title="Words to know" what="The jargon the most channels use, in plain words" color="orange" />
+                <dl class="tr-terms">
+                  {terms.map((t) => (
+                    <div>
+                      <dt>
+                        <a href={pageOf(t)}>{t.name}</a>
+                        <span class="tr-dim">{plural(t.channels, "channel", "channels")}</span>
+                      </dt>
+                      <dd>{t.what}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
+
+            <section class="tr-box tr-wide tr-board" id="board" data-kind="tools">
+              <Head title="The full board" what="Everything, ranked by how many channels bring it up. One kind at a time." color="yellow" />
+              <div class="tr-tabs" role="group" aria-label="Kind">
+                {kinds.map((k) => (
+                  <button type="button" class="tr-tab" data-kind={k.key} aria-pressed={k.key === "tools" ? "true" : "false"}>
+                    {k.title} <b>{ofKind(board, k.key).length}</b>
+                  </button>
+                ))}
+              </div>
+              {kinds.map((k) => (
+                <table class="tr-table" data-kind={k.key}>
+                  <thead>
+                    <tr>
+                      <th scope="col" class="tr-c-n">
+                        #
+                      </th>
+                      <th scope="col">Name</th>
+                      <th scope="col" class="tr-c-what">
+                        What it is
+                      </th>
+                      <th scope="col" class="tr-c-ch">
+                        Channels of {board.channels}
+                      </th>
+                      <th scope="col" class="tr-c-v">
+                        Videos
+                      </th>
+                      {viewer && (
+                        <th scope="col" class="tr-c-hide">
+                          <span class="sr-only">Hide</span>
+                        </th>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ofKind(board, k.key)
+                      .slice(0, 40)
+                      .map((t, i) => (
+                        <tr class="trend-row">
+                          <td class="tr-c-n">{i + 1}</td>
+                          <td class="tr-c-name">
+                            <a href={pageOf(t)}>{t.name}</a>
+                          </td>
+                          <td class="tr-c-what">{t.what}</td>
+                          <td class="tr-c-ch">
+                            <Bar n={t.channels} of={board.channels} />
+                            <span class="tr-n">{t.channels}</span>
+                          </td>
+                          <td class="tr-c-v">{t.videos}</td>
+                          {viewer && (
+                            <td class="tr-c-hide">
+                              <HideMark id={t.item} name={t.name} hidden={false} tips />
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              ))}
+            </section>
+
+            {board.takes.length > 0 && (
+              <section class="tr-box tr-wide">
+                <Head title="Ideas going around" what="Tips and takes more than one channel made" color="green" />
+                <ol class="tr-takes">
+                  {board.takes.slice(0, 10).map((t) => (
+                    <li>
+                      <p>{t.text}</p>
+                      <p class="tr-from">
+                        <Moment s={t} />
+                        <span>
+                          {plural(t.channels.length, "channel", "channels")}: {t.channels.join(", ")}
+                        </span>
+                      </p>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+          </>
+        )}
+      </article>
+    </SiteLayout>
+  );
+};
+
+// One thing: what it is, how widely it comes up, what every video said about it (each opening the
+// video at that moment), the things of its own kind the same videos name, and the video to start with.
+export const TrendPage: FC<{ thing: Thing; board: Board; said: Said[]; withs: { thing: Thing; n: number }[]; viewer?: Viewer | null }> = ({ thing, board, said, withs, viewer }) => {
+  const rank = ofKind(board, thing.kind).findIndex((t) => t.id === thing.id) + 1;
+  const start = said.find((s) => s.key) ?? said[0];
+  return (
+    <SiteLayout title={`${thing.name} · Trends`} current="trends" viewer={viewer}>
+      <article class="analysis trends tr-thing">
+        <a class="tr-back" href="/trends">
+          ← Trends
+        </a>
+        <div class="tr-thing-head">
+          <span class={`chip chip-${COLOR[thing.kind]}`}>{ONE[thing.kind]}</span>
+          <h1 class="tr-thing-name">{thing.name}</h1>
+          {thing.what && <p class="tr-spot-what">{thing.what}</p>}
+        </div>
+        <div class="tr-stats">
+          <p>
+            <b>
+              {thing.channels}
+              <small> / {board.channels}</small>
+            </b>
+            Channels
+          </p>
+          <p>
+            <b>{thing.videos}</b>Videos
+          </p>
+          {rank > 0 && (
+            <p>
+              <b>#{rank}</b>Of all {KINDS.find((k) => k.key === thing.kind)!.title.toLowerCase()}
+            </p>
+          )}
+          <p>
+            <b>{thing.recent}</b>Videos, last 14 days
+          </p>
+        </div>
+        <div class="tr-thing-cols">
+          <section class="tr-box tr-thing-said">
+            <Head title="What the videos said" what="Newest first. Each opens the video at the moment it comes up." color={COLOR[thing.kind]} />
+            <ol class="tr-said">
+              {said.map((s) => (
+                <li>
+                  <Moment s={s} />
+                  <div>
+                    <p>{s.context}</p>
+                    <p class="tr-from">
+                      <b>{s.channel}</b> · <a href={`/a/${s.publicId}`}>{s.title}</a> · {day(s.at)}
+                    </p>
+                    {s.key && <span class="chip chip-yellow tr-about">The video is about it</span>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+          <aside class="tr-thing-side">
+            {withs.length > 0 && (
+              <section class="tr-box">
+                <Head title="Comes up with" what={`Of the videos that name ${thing.name}, how many also name these ${KINDS.find((k) => k.key === thing.kind)!.title.toLowerCase()}`} color={COLOR[thing.kind]} />
+                <ol class="tr-rows">
+                  {withs.map((w) => (
+                    <li class="tr-with">
+                      <a href={pageOf(w.thing)}>{w.thing.name}</a>
+                      <Bar n={w.n} of={thing.videos} />
+                      <span class="tr-n">{w.n}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+            {start && (
+              <section class="tr-box">
+                <Head title="Start here" what={start.key ? "A video about it" : "The latest video to name it"} color="green" />
+                <div class="tr-start">
+                  <a href={moment(start.publicId, start.seconds)}>{start.title}</a>
+                  <p class="tr-dim">
+                    {start.channel} · from {clock(start.seconds)}
+                  </p>
+                </div>
+              </section>
+            )}
+            {thing.link && (
+              <a class="tr-site" href={thing.link} target={thing.link.startsWith("/") ? undefined : "_blank"} rel={thing.link.startsWith("/") ? undefined : "noopener noreferrer"}>
+                {thing.link.startsWith("/") ? "Frontier Models" : thing.link.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")} ↗
+              </a>
+            )}
+          </aside>
+        </div>
+      </article>
+    </SiteLayout>
+  );
+};
 
 // A rising line of three bars.
 const TrendsIcon: FC = () => (

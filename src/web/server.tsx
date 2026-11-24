@@ -11,8 +11,8 @@ import { analysesApi, loadLibrary, loadPublicAnalysis } from "./routes/analyses.
 import { LibraryPage } from "./pages/site/LibraryPage.js";
 import { thumbnail } from "./thumbs.js";
 import { loadFollowed } from "../ingest/followed.js";
-import { TrendsPage } from "./pages/site/TrendsPage.js";
-import { trendsFor } from "./trends.js";
+import { TrendPage, TrendsPage } from "./pages/site/TrendsPage.js";
+import { boardFor, comesUpWith, ofKind, saidAbout } from "./trends.js";
 import { defaultThings } from "./admin.js";
 import { hiddenThings } from "./notebook.js";
 import { ModelsPage } from "./pages/site/ModelsPage.js";
@@ -67,7 +67,22 @@ app.get("/trends", async (c) => {
   // What is hidden for everyone, and, signed in, what this person has hidden too.
   const hidden = new Set([...(await defaultThings()), ...(viewer ? await hiddenThings(viewer.id) : [])]);
   if (viewer) c.header("Cache-Control", "private, no-store");
-  return c.html(<TrendsPage trends={await trendsFor(hidden)} viewer={viewer} />);
+  const board = await boardFor(hidden);
+  // The most talked-about tool, with how it came up.
+  const top = ofKind(board, "tools")[0];
+  const spotlight = top ? { thing: top, said: (await saidAbout(top.things, 60)).sort((a, b) => Number(b.key) - Number(a.key) || b.at.getTime() - a.at.getTime()) } : null;
+  return c.html(<TrendsPage board={board} spotlight={spotlight} viewer={viewer} />);
+});
+// One thing on the Trends board: what every video said about it, and what comes up with it. A thing
+// that is not on the board (hidden, by everyone or by this person, or never what a video is about) has no page.
+app.get("/trends/:id", async (c) => {
+  const viewer = await viewerFrom(c);
+  const hidden = new Set([...(await defaultThings()), ...(viewer ? await hiddenThings(viewer.id) : [])]);
+  if (viewer) c.header("Cache-Control", "private, no-store");
+  const board = await boardFor(hidden);
+  const thing = board.things.find((t) => t.id === c.req.param("id"));
+  if (!thing) return c.html(<NotFoundPage viewer={viewer} />, 404);
+  return c.html(<TrendPage thing={thing} board={board} said={await saidAbout(thing.things)} withs={await comesUpWith(thing, board)} viewer={viewer} />);
 });
 // Frontier Models: the big labs' current models, kept by hand (frontierModels.ts).
 app.get("/models", async (c) => c.html(<ModelsPage viewer={await viewerFrom(c)} />));

@@ -922,6 +922,15 @@ if (libDays) {
   }
 }
 
+// The Trends board's tabs: one kind on show at a time (the CSS shows the table of the kind named).
+document.addEventListener("click", (e) => {
+  const tab = e.target instanceof Element ? e.target.closest<HTMLButtonElement>(".tr-tab") : null;
+  const board = tab?.closest<HTMLElement>(".tr-board");
+  if (!tab || !board || !tab.dataset.kind) return;
+  board.dataset.kind = tab.dataset.kind;
+  board.querySelectorAll<HTMLButtonElement>(".tr-tab").forEach((t) => t.setAttribute("aria-pressed", String(t === tab)));
+});
+
 // A time the server wrote in UTC (time[data-local]): said again in the reader's own time.
 document.querySelectorAll<HTMLTimeElement>("time[data-local]").forEach((t) => {
   const at = new Date(t.dateTime);

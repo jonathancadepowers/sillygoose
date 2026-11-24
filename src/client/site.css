@@ -176,51 +176,117 @@ html, body {
 .chips > li:hover, .chips > li:focus-within { z-index: 5; }
 @media (max-width: 640px) { .chips [data-tip]::after { max-width: 200px; } }
 
-/* Trends: ranked lists of what the videos talk about. Each list is a panel
-   under a charcoal band, like a section of an analysis page; a row is a
-   thing: its name, a bar for its share of the videos, and the count. A
-   press opens the row to the videos it is in. */
-.trend-block { margin-top: 20px; background: var(--block-bg); border-radius: 6px; overflow: hidden; }
-.trend-head { padding: 12px 20px 11px; color: var(--block-head-ink); background: var(--block-head-bg); border-right: 44px solid var(--block-color); }
-.trend-title { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: 0.12em; line-height: 20px; text-transform: uppercase; }
-.trend-what { margin: 1px 0 0; font-size: 12px; line-height: 16px; opacity: 0.72; }
-/* Over a list, its tags: a press narrows the list to one. On a row, the tag it is filed under. */
-.trend-tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 11px 20px; background: var(--band); border-bottom: 1px solid var(--rule); }
-@media (hover: hover) { .trend-tag:hover { border-color: var(--ink); color: var(--ink); } .trend-tag[aria-pressed="true"]:hover { color: var(--block-head-ink); } }
-.trend-tagged { flex: none; width: 118px; display: flex; --box-line: #d6d1c6; }
-.trend-block[data-tag] .trend-row { display: none; }
-.trend-list { margin: 0; padding: 0; list-style: none; counter-reset: trend; }
-.trend-row { counter-increment: trend; }
-.trend-row + .trend-row { border-top: 1px solid var(--rule); }
-.trend-row:nth-child(even) { background-color: var(--band); }
-.trend-sum { display: flex; align-items: center; gap: 16px; padding: 11px 20px 10px; cursor: pointer; list-style: none; }
-.trend-sum::-webkit-details-marker { display: none; }
-.trend-sum::before {
-  content: counter(trend);
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 5px;
-  font-size: 11px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--block-head-ink);
-  background: var(--block-head-bg);
+/* Trends (TrendsPage.tsx): a spotlight, then boxes each under a dark strip with its kind's colour
+   at the end, the full board a table a kind at a time, and a page for each thing. */
+.tr-intro { margin: 10px 0 0; font-size: 17px; line-height: 1.5; color: #3b3935; }
+.tr-head { display: flex; align-items: stretch; color: var(--block-head-ink); background: var(--block-head-bg); }
+.tr-head > div { flex: 1; padding: 11px 18px 10px; }
+.tr-head::after { content: ""; flex: none; width: 40px; background: var(--tr-tab); }
+.tr-title { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: 0.12em; line-height: 18px; text-transform: uppercase; }
+.tr-what { margin: 1px 0 0; font-size: 12px; line-height: 16px; opacity: 0.75; }
+.tr-box { min-width: 0; margin-top: 28px; overflow: hidden; border-radius: 6px; background: var(--block-bg); }
+.tr-label { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #6d685e; }
+.tr-dim { font-size: 12px; color: #8a857a; }
+.tr-n { font-size: 13px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.tr-bar { display: block; height: 8px; overflow: hidden; border-radius: 4px; background: #e7e2d8; }
+.tr-bar > span { display: block; height: 100%; border-radius: 4px; background: var(--block-head-bg); }
+.trends a { color: var(--ink); }
+.tr-rows { margin: 0; padding: 6px 0; list-style: none; }
+.tr-rows > li { padding: 8px 18px; }
+.tr-rows a, .tr-c-name a, .tr-lab a, .tr-terms a, .tr-spot-name a { font-weight: 800; text-decoration: none; }
+@media (hover: hover) { .tr-rows a:hover, .tr-c-name a:hover, .tr-lab a:hover, .tr-terms a:hover, .tr-spot-name a:hover { text-decoration: underline; text-underline-offset: 3px; } }
+.tr-moment { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 64px; height: 28px; padding: 0 8px; border-radius: 5px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; text-decoration: none; color: var(--block-head-ink) !important; background: var(--block-head-bg); }
+.tr-moment svg { width: 8px; height: 8px; }
+.tr-said { margin: 0; padding: 0; list-style: none; }
+.tr-said > li { display: flex; gap: 14px; padding: 12px 0; border-top: 1px solid var(--rule); }
+.tr-said > li:first-child { border-top: 0; }
+.tr-said p { margin: 0; font-size: 15px; line-height: 1.45; }
+.tr-said .tr-from, .tr-takes .tr-from { margin-top: 4px; font-size: 12px; color: #6d685e; }
+.tr-from b { color: #3a3833; }
+.tr-from a { color: inherit; }
+.tr-more { display: inline-block; margin-top: 10px; font-size: 14px; font-weight: 700; }
+/* The spotlight: the most talked-about tool, and how it came up. */
+.tr-spot { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; margin-top: 26px; padding: 26px 28px; border-radius: 8px; background: var(--block-bg); box-shadow: inset 0 0 0 1px var(--rule); }
+.tr-kicker { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #a9431c; }
+.tr-spot-name, .tr-thing-name { margin: 0 0 10px; font-size: clamp(34px, 5vw, 52px); font-weight: 900; font-stretch: 88%; line-height: 1; letter-spacing: -0.02em; }
+.tr-spot-what { margin: 12px 0 0; font-size: 17px; line-height: 1.45; color: #3a3833; }
+.tr-spot-n { margin: 14px 0 0; font-size: 14px; color: #55514a; }
+.tr-spot-n b { font-size: 22px; color: var(--ink); }
+.tr-dots { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 0; }
+.tr-dots i { width: 10px; height: 10px; border-radius: 2px; background: #e1dbcf; }
+.tr-dots i.is-on { background: var(--block-head-bg); }
+.tr-spot-said .tr-said > li { padding: 10px 0; }
+/* Two boxes side by side. */
+.tr-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 24px; }
+.tr-rise { display: grid; grid-template-columns: minmax(0, 1fr) 28px 44px; align-items: center; gap: 12px; }
+.tr-spark { display: flex; align-items: flex-end; gap: 3px; height: 24px; }
+.tr-spark i { width: 10px; border-radius: 2px 2px 0 0; background: #cfc8ba; }
+.tr-spark i.is-now { background: var(--blue); }
+.tr-delta { font-size: 13px; font-weight: 800; text-align: right; color: #2f6b2a; }
+.tr-new p { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.tr-new .tr-def, .tr-terms dd { margin: 3px 0 0; font-size: 14px; line-height: 1.4; color: #4f4b44; }
+/* The model race: a column a lab. */
+.tr-labs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px 28px; padding: 14px 18px 4px; }
+.tr-lab h3 { margin: 0 0 6px; font-size: 16px; font-weight: 800; }
+.tr-lab ol { margin: 0; padding: 0; list-style: none; }
+.tr-lab li, .tr-with { display: grid; grid-template-columns: minmax(0, 1fr) 90px 28px; align-items: center; gap: 10px; padding: 6px 0; }
+.tr-lab li a, .tr-with a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.tr-with { padding: 7px 18px; }
+.tr-foot { margin: 0; padding: 4px 18px 14px; font-size: 12px; color: #6d685e; }
+.tr-terms { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 28px; margin: 0; padding: 8px 18px 14px; }
+.tr-terms > div { padding: 10px 0; border-top: 1px solid var(--rule); }
+.tr-terms dt { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+/* The full board: a tab a kind; the table of the kind on show. */
+.tr-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 18px; border-bottom: 1px solid var(--rule); }
+.tr-tab { height: 34px; padding: 0 12px; border: 1px solid #d6d1c6; border-radius: 5px; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #55514a; background: #f7f4ef; cursor: pointer; }
+.tr-tab b { margin-left: 4px; font-weight: 600; opacity: 0.7; }
+.tr-tab[aria-pressed="true"] { color: #f3f0ea; background: var(--ink); border-color: var(--ink); }
+.tr-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.tr-table { display: none; width: 100%; border-collapse: collapse; table-layout: fixed; }
+.tr-board[data-kind="tools"] .tr-table[data-kind="tools"], .tr-board[data-kind="models"] .tr-table[data-kind="models"], .tr-board[data-kind="companies"] .tr-table[data-kind="companies"], .tr-board[data-kind="platforms"] .tr-table[data-kind="platforms"], .tr-board[data-kind="terms"] .tr-table[data-kind="terms"] { display: table; }
+.tr-table th { padding: 9px 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-align: left; text-transform: uppercase; color: #6d685e; border-bottom: 1px solid var(--rule); }
+.tr-table td { padding: 9px 12px; font-size: 14px; vertical-align: middle; border-top: 1px solid var(--rule); }
+.tr-table tbody tr:nth-child(even) { background: var(--band); }
+.tr-c-n { width: 44px; text-align: right; font-variant-numeric: tabular-nums; color: #8a857a; }
+.tr-c-name { width: 26%; font-size: 15px; }
+.tr-c-what { color: #4f4b44; font-size: 13.5px !important; line-height: 1.35; }
+.tr-table td.tr-c-what { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; border-top: 0; }
+.tr-table tbody tr + tr td.tr-c-what { box-shadow: inset 0 1px 0 var(--rule); }
+.tr-c-ch { width: 170px; }
+td.tr-c-ch { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-items: center; gap: 8px; }
+.tr-c-v { width: 70px; text-align: right; font-variant-numeric: tabular-nums; }
+.tr-c-hide { width: 52px; text-align: right; }
+.tr-takes { margin: 0; padding: 4px 18px 10px; list-style: none; }
+.tr-takes > li { padding: 12px 0; border-top: 1px solid var(--rule); }
+.tr-takes > li:first-child { border-top: 0; }
+.tr-takes p { margin: 0; font-size: 16px; line-height: 1.45; }
+.tr-takes .tr-from { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
+/* A thing's own page. */
+.tr-back { display: inline-flex; align-items: center; min-height: 36px; font-size: 14px; font-weight: 700; text-decoration: none; }
+.tr-thing-head { margin-top: 10px; }
+.tr-thing-head .chip { margin-bottom: 12px; }
+.tr-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 22px 0 0; }
+.tr-stats p { margin: 0; padding: 12px 14px; border: 1px solid #d6d1c6; border-radius: 6px; background: var(--block-bg); font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #6d685e; }
+.tr-stats b { display: block; font-size: 30px; font-weight: 900; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.tr-stats small { font-size: 15px; color: #6d685e; }
+.tr-thing-cols { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 26px; align-items: start; }
+.tr-thing-said .tr-said { padding: 4px 18px; }
+.tr-about { margin-top: 6px; }
+.tr-start { padding: 14px 18px 16px; }
+.tr-start a { font-size: 16px; font-weight: 800; line-height: 1.3; }
+.tr-start p { margin: 4px 0 0; }
+.tr-site { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; font-size: 14px; font-weight: 700; }
+@media (max-width: 860px) {
+  .tr-spot, .tr-thing-cols { grid-template-columns: minmax(0, 1fr); }
+  .tr-c-what { display: none; }
+  .tr-c-ch { width: 130px; }
 }
-.trend-name { flex: 0 1 260px; min-width: 0; font-size: 17px; font-weight: 800; font-stretch: 88%; line-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.trend-bar { flex: 1 1 auto; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--block-color) 16%, transparent); overflow: hidden; }
-.trend-bar > span { display: block; height: 100%; border-radius: 4px; background: var(--block-color); }
-.trend-count { flex: none; width: 172px; text-align: right; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.trend-dim { color: #8a857a; }
-.trend-sum .mark-hide { flex: none; margin: -2px -6px -2px -4px; }
-.trend-more { padding: 0 20px 14px 58px; font-size: 14px; line-height: 22px; }
-.trend-site { display: inline-block; margin-bottom: 4px; font-weight: 700; color: var(--ink); }
-.trend-videos { margin: 0; padding: 0; list-style: none; }
-.trend-videos a { color: var(--ink); text-decoration-color: #b9b3a6; text-underline-offset: 3px; }
-.trend-videos a:hover { text-decoration-color: currentColor; }
-@media (max-width: 640px) { .trend-tagged { display: none; } .trend-bar { display: none; } .trend-name { flex: 1 1 auto; } .trend-count { width: auto; } .trend-more { padding-left: 20px; } }
+@media (max-width: 560px) {
+  .tr-spot { padding: 20px 18px; }
+  .tr-c-v, .tr-c-n { display: none; }
+  .tr-c-name { width: auto; }
+  .tr-c-ch { width: 110px; }
+}
 
 /* The library: a day at a time, the newest first; under each day's heading, its videos as cards
    in rows. A card is one link: the thumbnail (its length on it), the title, the channel, and what
