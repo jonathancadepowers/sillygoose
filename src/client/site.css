@@ -108,6 +108,8 @@ html, body {
   letter-spacing: -0.005em;
   text-wrap: balance;
 }
+/* On a phone, lines fill the width instead (still without a lone last word). */
+@media (max-width: 640px) { .analysis-title { text-wrap: pretty; } }
 
 /* Chips under the title: small solid rectangles with tracked uppercase
    text, like the tags in the reference. */
