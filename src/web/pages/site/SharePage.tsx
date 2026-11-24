@@ -151,7 +151,6 @@ export const SharePage: FC<{ share: Share; viewer: Viewer | null; origin: string
               </span>
             </p>
             <p class="sh-who-cap">
-              <span>Click the line to change it. It changes only this share.</span>
               <button type="button" class="sh-link sh-intro-reset" hidden={!share.intro}>
                 Back to the usual line
               </button>
