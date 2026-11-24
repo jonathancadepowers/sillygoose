@@ -70,7 +70,7 @@ app.route("/", shareRoutes);
 // The homepage's figures: the channels followed, the latest report's videos
 // and channels, and how many videos the Library has.
 app.get("/", async (c) => {
-  const report = editions().find((e) => e.status === "published") ?? null;
+  const report = editions()[0] ?? null; // the one "Read the latest report" opens (/report)
   const [{ n } = { n: 0 }] = ((await db.execute(sql`select count(distinct source_id)::int as n from analyses where status = 'complete'`)).rows ?? []) as { n: number }[];
   return c.html(
     <HomePage
