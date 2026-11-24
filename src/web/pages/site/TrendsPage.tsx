@@ -477,7 +477,6 @@ const HiddenBox: FC<{ lists: { everyone: HiddenName[]; mine: HiddenName[] | null
       <h3 class="tr-hidden-h">
         Hidden for everyone <b>{lists.everyone.length}</b>
       </h3>
-      <p class="tr-hidden-p">Things so obvious or so everywhere that they would crowd out what’s interesting.</p>
       <HiddenList items={lists.everyone} />
       <h3 class="tr-hidden-h">
         Hidden by you {lists.mine && <b>{lists.mine.length}</b>}
