@@ -72,7 +72,16 @@ app.route("/", shareRoutes);
 app.get("/", async (c) => {
   const report = editions()[0] ?? null; // the one "Read the latest report" opens (/report)
   const [followed, counts] = await Promise.all([loadFollowed(), videoCounts()]);
-  const [{ n, last } = { n: 0, last: null }] = ((await db.execute(sql`select count(distinct source_id)::int as n, max(completed_at) as last from analyses where status = 'complete'`)).rows ?? []) as { n: number; last: string | Date | null }[];
+  // The newest video analyzed from a channel we follow (not one a visitor pasted), for the card under the hero.
+  const [latest] = ((await db.execute(sql`
+    select s.public_id, s.external_id, s.title, s.channel_name, a.completed_at
+    from analyses a
+    join sources s on s.id = a.source_id
+    join channels c on c.youtube_id = s.channel_id and c.active
+    where a.status = 'complete' and s.kind = 'youtube' and a.completed_at is not null
+    order by a.completed_at desc
+    limit 1`)).rows ?? []) as { public_id: string; external_id: string; title: string | null; channel_name: string | null; completed_at: string | Date }[];
+  const [{ n } = { n: 0 }] = ((await db.execute(sql`select count(distinct source_id)::int as n from analyses where status = 'complete'`)).rows ?? []) as { n: number }[];
   return c.html(
     <HomePage
       viewer={await viewerFrom(c)}
@@ -80,7 +89,7 @@ app.get("/", async (c) => {
       followed={followed.map((f) => ({ id: f.id, name: f.name, handle: f.handle, videos: counts.get(f.id) ?? 0 })).sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }))}
       report={report ? { videos: report.corpus.length, channels: report.channels.length } : null}
       library={Number(n)}
-      lastAnalyzed={last ? new Date(last) : null}
+      latest={latest ? { publicId: latest.public_id, youtubeId: latest.external_id, title: latest.title ?? "A new video", channel: latest.channel_name, at: new Date(latest.completed_at) } : null}
     />,
   );
 });

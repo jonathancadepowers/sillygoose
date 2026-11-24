@@ -17,8 +17,9 @@ import type { Viewer } from "../../auth/session.js";
 // it, as the analysis page shows them. Then the analysis page opens, filling
 // itself in. Without JavaScript the form simply posts and the server redirects.
 export type FollowedChannel = { id: string; name: string; handle: string; videos: number };
+export type LatestVideo = { publicId: string; youtubeId: string; title: string; channel: string | null; at: Date };
 
-export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: FollowedChannel[]; report: { videos: number; channels: number } | null; library: number; lastAnalyzed?: Date | null }> = ({ viewer, channels, followed, report, library, lastAnalyzed }) => (
+export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: FollowedChannel[]; report: { videos: number; channels: number } | null; library: number; latest: LatestVideo | null }> = ({ viewer, channels, followed, report, library, latest }) => (
   <SiteLayout current="home" viewer={viewer}>
     <article class="home" data-state="idle">
       {/* The hero: what the site is for, in as few words as will carry it, and
@@ -31,38 +32,35 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: 
             <br class="hero-br" /> turned into <span class="hero-hl">actionable notes.</span>
           </h1>
           <p class="hero-sub">We follow AI’s most thoughtful creators and pull out the tools, terms and tips they mention. No news, no hype: just what people are actually using and talking about. Jump right to the moment they said it. Share the best ones. Take your AI learning curve vertical.</p>
-          {channels > 0 && (
-            <p class="hero-meta">
-              <i class="hero-dot" aria-hidden="true"></i>
-              <span class="hero-meta-lines">
-                <span class="hero-meta-line">
-                  Following{" "}
-                  <button type="button" class="hero-channels" aria-haspopup="dialog">
-                    {channels} AI channels
-                  </button>
-                </span>
-                {/* How often, and when last: one line, each part kept whole if a phone wraps it. */}
-                <span class="hero-meta-line">
-                  <span class="hero-keep">
-                    Checked every <span class="hero-chip">3 hours</span>
+          {/* Proof it's live: the newest video analyzed from a channel we follow,
+              one click from its notes, and beside it how many channels and how often. */}
+          <div class="hero-status">
+            {latest && (
+              <a class="hs-card" href={`/a/${latest.publicId}`}>
+                <img class="hs-thumb" src={`/thumb/${encodeURIComponent(latest.youtubeId)}.jpg`} alt="" loading="lazy" />
+                <span class="hs-words">
+                  <span class="hs-when">
+                    <i class="hero-dot" aria-hidden="true"></i>
+                    Just analyzed ·{" "}
+                    <time class="hero-ago" datetime={latest.at.toISOString()}>
+                      {ago(latest.at)}
+                    </time>
                   </span>
-                  {lastAnalyzed && (
-                    <>
-                      <span class="hero-sep" aria-hidden="true">
-                        ·
-                      </span>
-                      <span class="hero-keep">
-                        Last video analyzed{" "}
-                        <time class="hero-chip hero-ago" datetime={lastAnalyzed.toISOString()}>
-                          {ago(lastAnalyzed)}
-                        </time>
-                      </span>
-                    </>
-                  )}
+                  <span class="hs-title">{latest.title}</span>
+                  {latest.channel && <span class="hs-channel">{latest.channel}</span>}
                 </span>
-              </span>
-            </p>
-          )}
+              </a>
+            )}
+            {channels > 0 && (
+              <p class="hs-text">
+                {latest ? "One of " : "We follow "}
+                <button type="button" class="hero-channels" aria-haspopup="dialog">
+                  {channels} AI channels
+                </button>
+                {latest ? " we follow. " : ". "}We check them all for new videos every 3 hours.
+              </p>
+            )}
+          </div>
         </div>
         <div class="hero-art" aria-hidden="true">
           <span class="hero-streaks">
