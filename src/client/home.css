@@ -257,7 +257,7 @@
 
 
 /* Under the hero's words: the newest video analyzed, as a card, and a sentence beside it. */
-.hero-status { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.hero-status { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px 64px; }
 .hs-card { display: flex; align-items: center; gap: 14px; max-width: 560px; min-width: 0; padding: 10px 18px 10px 10px; border: 1px solid #e0dacf; border-radius: 10px; color: var(--ink); text-decoration: none; background: #f7f4ef; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
 .hs-card:hover { border-color: #cfc8bb; box-shadow: 0 6px 18px rgba(28, 28, 28, 0.08); }
 .hs-card:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
@@ -270,14 +270,20 @@
 .hs-from { font-size: 16px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
 .hs-card:hover .hs-from { text-decoration: underline; text-underline-offset: 3px; }
 /* The sentence beside the card, in the hand of the report's notes, with an arrow back to the card. */
-.hs-text { position: relative; margin: 0 0 0 40px; font-family: var(--hand); font-size: 23px; line-height: 1.15; color: #6d685e; }
+.hs-text { position: relative; margin: 0; font-family: var(--hand); font-size: 23px; line-height: 1.15; color: #6d685e; }
 .hs-text .hero-channels { font-family: inherit; font-weight: 600; letter-spacing: 0; text-transform: none; color: #3a3833; text-decoration-thickness: 1px; }
 .hs-arrow { position: absolute; overflow: visible; pointer-events: none; color: #6d685e; }
 .hs-arrow path { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.hs-arrow-side { display: none; }
-.hs-arrow-up { left: -38px; top: -12px; width: 34px; height: 30px; }
-/* One line where there is room for it. */
-@media (min-width: 900px) { .hs-text { white-space: nowrap; } }
+/* Side by side, the arrow pointing back left at the card; where that does not fit, stacked, the arrow pointing up. */
+.hs-text { white-space: nowrap; }
+.hs-arrow-side { left: -54px; top: -6px; width: 44px; height: 30px; }
+.hs-arrow-up { display: none; }
+@media (max-width: 900px) {
+  .hero-status { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .hs-text { margin-left: 40px; white-space: normal; }
+  .hs-arrow-side { display: none; }
+  .hs-arrow-up { display: block; left: -38px; top: -12px; width: 34px; height: 30px; }
+}
 @media (max-width: 640px) {
   .hs-text { font-size: 21px; }
   .hs-thumb { width: 84px; }
