@@ -4,6 +4,7 @@ import type { LibraryRow } from "../../routes/analyses.js";
 import type { ItemSection } from "../../../db/schema.js";
 import type { Viewer } from "../../auth/session.js";
 import type { Followed } from "../../../ingest/followed.js";
+import { editions } from "../../editions.js";
 
 // The library: every video that has been analysed, the newest first, as cards in rows: the
 // video's thumbnail, its title and who made it, and under that what Silly Goose drew out of it,
@@ -31,6 +32,8 @@ const dayName = (d: Date): string => d.toLocaleDateString("en-US", { weekday: "l
 const dayKey = (d: Date): string => d.toISOString().slice(0, 10);
 
 export const LibraryPage: FC<{ rows: LibraryRow[]; channels: Followed[]; viewer?: Viewer | null }> = ({ rows, channels, viewer }) => {
+  // The newest issue of the report, which the line under the title points to.
+  const latest = editions()[0];
   const days: { key: string; name: string; rows: LibraryRow[] }[] = [];
   for (const r of rows) {
     const key = dayKey(r.analysedAt);
@@ -45,7 +48,8 @@ export const LibraryPage: FC<{ rows: LibraryRow[]; channels: Followed[]; viewer?
           <h1 class="analysis-title">Analysis Library</h1>
         </div>
         <p class="lib-intro">
-          Every video we’ve analyzed recently, and what we pulled out of each. Every three hours we check a <a href="#channels">hand-picked list of AI creators</a> for anything new.
+          Every video we’ve analyzed recently, and what we pulled out of each. Every three hours we check a <a href="#channels">hand-picked list of AI creators</a> for anything new. Once every other week, we gather it all into the{" "}
+          {latest ? <a href={`/report/${latest.slug}`}>Silly Goose Field Notes report</a> : "Silly Goose Field Notes report"}.
         </p>
         {rows.length === 0 && <p class="analysis-summary">No videos have been analysed yet.</p>}
         <div class="lib-days">
