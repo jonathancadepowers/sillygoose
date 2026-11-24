@@ -158,7 +158,9 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
       </details>
     </header>
     {/* About the site: the same kind of panel as the AI prompt, only smaller.
-        What it is, what it is for, how finished it is, and who made it. */}
+        What it does (follows AI channels and breaks their videos down), the
+        three ways to read that (Library, Trends, Field Notes), pasting a video
+        of your own, how finished it is, and who made it. */}
     <dialog class="prompt about" aria-labelledby="about-title">
       <div class="prompt-head">
         <div>
@@ -174,8 +176,11 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
         </button>
       </div>
       <div class="about-body">
-        <p>Silly Goose turns a YouTube video into a breakdown you can read in a few minutes. Paste a link and it pulls out the tools mentioned, the jargon explained in plain words, and its tips and takes, every one tied to the moment it comes up in the video.</p>
-        <p>The aim is to let you learn what a long technology video has to teach without watching all of it, and to jump straight to the parts that matter to you.</p>
+        <p>Silly Goose keeps up with AI on YouTube so you don’t have to. Every three hours it checks a hand-picked list of AI channels and breaks each new video down: the tools mentioned, the jargon explained in plain words, and the tips and takes, each tied to the moment it comes up.</p>
+        <p>
+          You can read it at three sizes. The <a href="/library">Library</a> has every video, each as a page you can skim in a few minutes. <a href="/trends">Trends</a> shows what the channels as a whole keep coming back to, over the past week, fortnight or month. And every other Friday, <a href="/report">Field Notes</a> gathers the fortnight into one read about what actually mattered.
+        </p>
+        <p>You can also paste any YouTube link of your own and get the same breakdown, so you know what is in a video before you give it an hour.</p>
         <p>It is in early research preview: still very experimental, and missing a lot of the features we plan to build into it.</p>
         <p>
           Created by{" "}

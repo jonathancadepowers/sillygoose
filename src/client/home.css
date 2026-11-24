@@ -1,63 +1,90 @@
-/* The homepage, and the one screen it turns into while a video is analysed.
-   home.ts sets data-state on .home: "idle" (the goose and the link box),
-   "working" (the box is a status line, with the video's title and first
-   chips under it) and "done" (a beat before the analysis page opens). */
+/* The homepage: the goose, then three boxes in a row (stacked on a phone),
+   one for each thing the site does. home.ts sets data-state on .home: "idle",
+   "working" (the other two boxes fold away and the paste box, in the middle,
+   is a status line, with the video's title and first chips arriving in it)
+   and "done" (a beat before the analysis page opens). */
 
 .home {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
   /* The window, less the navbar above. */
   min-height: calc(100vh - var(--nav-h) - 1px);
   min-height: calc(100svh - var(--nav-h) - 1px);
-  padding: 24px 20px 14vh;
+  padding: 56px 24px 64px;
 }
-.home-goose { display: block; width: 232px; height: auto; }
-/* Working: everything sits from the top down, so nothing jumps as facts arrive. */
-.home:not([data-state="idle"]) {
-  place-content: start center;
-  gap: 24px;
-  padding: clamp(36px, 9vh, 104px) 20px 48px;
+.home-mark { display: inline-flex; flex-direction: column; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
+.home-goose { display: block; width: 72px; height: auto; }
+.home-name { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; }
+
+.home-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; width: 100%; max-width: 1080px; }
+.hb { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e0dacf; border-top: 0; border-radius: 8px; background: #f7f4ef; }
+.hb::before { content: ""; flex: none; height: 8px; background: var(--hb-strip); }
+.hb-notes { --hb-strip: var(--yellow); }
+.hb-library { --hb-strip: var(--blue); }
+.hb-own { --hb-strip: var(--orange); border: 0; color: var(--block-head-ink); background: var(--block-head-bg); }
+.hb-body { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 28px 28px 24px; }
+.hb-label { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #6d685e; }
+.hb-head { margin: 0; font-size: 28px; font-weight: 900; font-stretch: 88%; line-height: 1.1; letter-spacing: -0.01em; text-wrap: pretty; }
+.hb-text { margin: 0; font-size: 16px; line-height: 1.5; color: #3a3833; }
+.hb-own .hb-label { color: #c9c2b5; }
+.hb-own .hb-text { color: #d8d2c6; }
+.hb-go { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; margin-top: auto; padding-top: 8px; font-size: 15px; font-weight: 700; color: var(--ink); text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: color 0.15s ease, text-decoration-color 0.15s ease; }
+.hb-go:hover { color: #a9431c; text-decoration-color: currentColor; }
+.hb-go:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
+@media (max-width: 900px) {
+  .home-boxes { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
 }
-.home:not([data-state="idle"]) .home-goose { width: 132px; }
+@media (max-width: 520px) {
+  .home { gap: 32px; padding: 32px 16px 48px; }
+  .hb-body { padding: 24px 20px 20px; }
+  .hb-head { font-size: 25px; }
+}
+
+/* Working: the paste box alone, in the middle, from the top down so nothing
+   jumps as facts arrive. */
+.home:not([data-state="idle"]) { justify-content: flex-start; gap: 28px; padding-top: clamp(36px, 9vh, 104px); }
+.home:not([data-state="idle"]) .hb-notes,
+.home:not([data-state="idle"]) .hb-library,
+.home:not([data-state="idle"]) .hb-own .hb-head,
+.home:not([data-state="idle"]) .hb-own .hb-text { display: none; }
+.home:not([data-state="idle"]) .home-boxes { grid-template-columns: minmax(0, 1fr); max-width: 600px; }
 .home[data-state="idle"] .found { display: none; }
 
-/* The link box: a charcoal bar with the page-coloured text of a section
-   header, closed at its right end by a square of the goose's orange that
-   sends the link. */
+/* The link box: a paper-coloured field closed at its right end by a square of
+   the goose's orange that sends the link. */
 .ask {
   position: relative;
   display: flex;
-  width: min(640px, calc(100vw - 40px)); /* wide enough for the whole prompt at desktop sizes */
-  height: 64px;
+  height: 52px;
+  margin-top: auto;
   border-radius: 6px;
   overflow: hidden;
-  background: var(--block-head-bg);
-  box-shadow: 0 10px 30px rgba(28, 28, 28, 0.14);
-  transition: box-shadow 0.2s ease;
+  background: var(--paper);
 }
-.ask:focus-within { box-shadow: 0 14px 38px rgba(28, 28, 28, 0.22); }
+.hb-own .hb-text { margin-bottom: 8px; }
+.ask:focus-within { box-shadow: 0 0 0 2px var(--orange); }
 .ask-input {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 0 12px 0 22px;
+  padding: 0 12px 0 16px;
   border: 0;
   outline: 0;
   background: none;
-  color: var(--block-head-ink);
+  color: var(--ink);
   caret-color: var(--orange);
   font-family: inherit;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 500;
-  letter-spacing: 0.005em;
 }
 .ask-input::placeholder { color: #8f897e; opacity: 1; }
 .ask-go {
   flex: none;
   display: grid;
   place-items: center;
-  width: 64px;
+  width: 52px;
   padding: 0;
   border: 0;
   color: var(--block-head-bg);
@@ -66,14 +93,14 @@
   background-size: 128px 128px;
   cursor: pointer;
 }
-.ask-go svg { width: 24px; height: 24px; transition: transform 0.18s ease; }
+.ask-go svg { width: 20px; height: 20px; transition: transform 0.18s ease; }
 .ask-go:hover .ask-arrow, .ask-go:focus-visible .ask-arrow { transform: translateX(3px); }
-.ask-go:focus-visible { outline: 2px solid var(--block-head-ink); outline-offset: -5px; }
+.ask-go:focus-visible { outline: 2px solid var(--block-head-bg); outline-offset: -5px; }
 .ask-go:disabled { cursor: default; }
 .ask-spin, .ask-check { display: none; }
 
 /* What went wrong with the last link, just under the box. */
-.ask-error { margin: -26px 0 0; max-width: min(640px, calc(100vw - 40px)); font-size: 14px; line-height: 1.4; text-align: center; color: #a9431c; }
+.ask-error { margin: -4px 0 0; font-size: 14px; line-height: 1.4; color: #f6a27c; }
 .ask-error[hidden] { display: none; }
 
 /* Working: the box is the status line. What is being done now on the left,
@@ -89,11 +116,10 @@
   justify-content: space-between;
   gap: 16px;
   margin: 0;
-  padding: 0 18px 0 22px;
-  color: var(--block-head-ink);
-  font-size: 18px;
+  padding: 0 14px 0 16px;
+  color: var(--ink);
+  font-size: 16px;
   font-weight: 500;
-  letter-spacing: 0.005em;
 }
 .ask-stage { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ask-stage.swap { animation: stage-in 0.45s ease both; }
@@ -102,9 +128,9 @@
 .home:not([data-state="idle"]) .ask-arrow { display: none; }
 .home[data-state="working"] .ask-spin {
   display: block;
-  width: 22px;
-  height: 22px;
-  border: 3.4px solid currentColor;
+  width: 20px;
+  height: 20px;
+  border: 3.2px solid currentColor;
   border-right-color: transparent;
   border-radius: 50%;
   animation: ask-spin 0.9s linear infinite;
@@ -116,7 +142,7 @@
   content: "";
   position: absolute;
   left: 0;
-  right: 64px;
+  right: 52px;
   bottom: 0;
   height: 3px;
   background: linear-gradient(90deg, transparent, var(--orange), transparent) no-repeat;
@@ -125,16 +151,18 @@
 }
 @keyframes ask-run { from { background-position: -70% 0; } to { background-position: 170% 0; } }
 
-/* The analysis page's header, assembling: the title, then its chips, in the
-   very shapes and colours they have on the page they are about to become. */
-.found { display: grid; justify-items: center; align-content: start; width: min(680px, calc(100vw - 40px)); min-height: 96px; margin-top: 8px; text-align: center; }
+/* The analysis page's header, assembling in the box: the title, then its
+   chips, in the very shapes and colours they have on the page they are about
+   to become. */
+.found { display: grid; justify-items: center; align-content: start; gap: 12px; min-height: 72px; padding-top: 6px; text-align: center; }
 .found-title {
   margin: 0;
-  font-size: clamp(20px, 2.4vw, 28px);
+  font-size: clamp(20px, 2.4vw, 26px);
   font-weight: 800;
   font-stretch: 86%;
   line-height: 1.12;
   letter-spacing: -0.005em;
+  color: var(--block-head-ink);
   text-wrap: balance;
 }
 .found-title:empty { display: none; }
@@ -144,17 +172,6 @@
 .found-chips .chip { animation: chip-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
 .found-chips .chip-plain { background-color: var(--chip-plain); }
 @keyframes chip-in { from { opacity: 0; transform: translateY(6px) scale(0.92); } }
-@media (max-width: 520px) {
-  .home { gap: 32px; }
-  .home-goose { width: 176px; }
-  .home:not([data-state="idle"]) .home-goose { width: 104px; }
-  .ask { height: 56px; }
-  .ask-input { padding-left: 16px; font-size: 16px; }
-  .ask-go { width: 56px; }
-  .home:not([data-state="idle"]) .ask-status { padding: 0 12px 0 16px; font-size: 15px; }
-  .home[data-state="working"] .ask::after { right: 56px; }
-  .ask-error { margin-top: -18px; }
-}
 
 /* Moving between states and pages. Where the browser can do it, the goose,
    the box, the title and each chip keep their identity across a change: from
@@ -168,6 +185,7 @@
 .nav-logo { view-transition-name: goose; }
 .home-goose { view-transition-name: home-goose; }
 .ask { view-transition-name: ask; }
+.hb-own { view-transition-name: home-own; }
 .found-title, .analysis-title { view-transition-name: page-title; }
 ::view-transition-group(*) { animation-duration: 0.55s; animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.45s; }
