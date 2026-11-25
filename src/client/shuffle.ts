@@ -1,8 +1,8 @@
 // Shuffle (ShufflePage.tsx): one insight at a time.
 //
 // Each card's video is YouTube's player, started ten seconds before the moment
-// with the sound off. The next card's player is loaded, paused, while this one
-// plays, so Next is instant. The page's own address follows the card, and the
+// with the sound off. The next two cards' players are loaded, paused, while
+// this one plays, so Next is instant. The page's own address follows the card, and the
 // browser's back and forward walk the cards seen here.
 //
 // Keys: ↓ or J next, ↑ or K previous, M sound, P pin, S share, A the full
@@ -30,6 +30,9 @@ type Card = {
 
 const PLAYER = "https://www.youtube-nocookie.com";
 const PIN_LATER = "sg:sf-pin"; // a Pin pressed before signing in, to go through after
+const KIND_KEPT = "sg:sf-kind"; // the kind last chosen: only tools, terms or tips
+const KINDS = ["tool", "term", "argument"];
+const END_WHAT: Record<string, string> = { "": "tool, term and tip", tool: "tool", term: "term", argument: "tip" };
 
 // One card's YouTube player. Commands wait until the player has answered.
 class Player {
@@ -39,6 +42,7 @@ class Player {
   duration = 0;
   state = -1;
   failed = false;
+  started = false; // has played since it was shown
   onUpdate: (() => void) | null = null;
   onFail: (() => void) | null = null;
   private queue: [string, unknown[]][] = [];
@@ -103,6 +107,7 @@ class Player {
       if (typeof info.duration === "number" && info.duration > 0) this.duration = info.duration;
       if (typeof info.playerState === "number") this.state = info.playerState;
     }
+    if (this.state === 1 && this.shown) this.started = true;
     this.onUpdate?.();
   };
 
@@ -116,7 +121,10 @@ class Player {
   }
 
   // Shown: from ten seconds before the moment, sound as the person last left it.
+  shown = false;
   begin(sound: boolean): void {
+    this.shown = true;
+    this.started = false;
     this.cmd("seekTo", this.card.start, true);
     this.cmd(sound ? "unMute" : "mute");
     if (sound) this.cmd("setVolume", 100);
@@ -172,10 +180,21 @@ export function startShuffle(signedIn: boolean): void {
   const seen: Card[] = [];
   let at = -1;
   let player: Player | null = null;
-  // The card after the last one seen, already loading (null: being fetched, or none left).
-  let waiting: { card: Card; player: Player } | null = null;
-  let fetching: Promise<void> | null = null;
-  let none = false;
+  // The next cards, already loading (paused) while this one plays.
+  const AHEAD = 2;
+  const queue: { card: Card; player: Player }[] = [];
+  let filling: Promise<void> | null = null;
+  let none = false; // the server has no more cards for this person
+  let toTell: string | null = null; // a card now shown that the server has not been told of
+  let shownAt = 0;
+  // Which kind to show ("" for all three), as last chosen on this browser.
+  let kind = "";
+  try {
+    const kept = localStorage.getItem(KIND_KEPT) ?? "";
+    if (KINDS.includes(kept)) kind = kept;
+  } catch {
+    /* no storage: all three */
+  }
   let sound = false;
   let busy = false;
 
@@ -193,10 +212,15 @@ export function startShuffle(signedIn: boolean): void {
   const countText = $(".sf-count-text");
   const played = $(".sf-bar-played");
   const markAt = $(".sf-bar-mark");
+  const loadingText = $(".sf-loading-text");
   const tick = () => {
     const p = player;
     if (!p) return;
     const c = p.card;
+    // Until the video is playing, a loading screen over it; if it has not started after
+    // a while (a phone that will not play by itself), a tap on it starts it.
+    root.dataset.loading = p.started ? "0" : "1";
+    if (!p.started) loadingText.textContent = Date.now() - shownAt > 6000 ? "Tap the video to play it" : "Loading the video…";
     // Until the player answers, it is where it was asked to start.
     const now = p.ready && p.time > 0 ? p.time : c.start;
     const left = c.seconds - now;
@@ -248,31 +272,47 @@ export function startShuffle(signedIn: boolean): void {
     player.onFail = () => void next();
     player.onUpdate = tick;
     player.begin(sound);
+    shownAt = Date.now();
     root.dataset.state = "card";
     root.dataset.moment = "before";
     fill(c);
     tick();
   };
 
-  // Fetches the card after the last one seen and starts its player, paused.
-  const fetchNext = (seenId: string | null): Promise<void> => {
-    fetching = (async () => {
-      const exclude = seen.map((c) => c.id);
-      const r = await post("/shuffle/next", { seen: seenId, exclude });
-      const card = (r?.card as Card | null | undefined) ?? null;
-      if (r && typeof r.channels === "number") $(".sf-channels").textContent = String(r.channels);
-      waiting?.player.drop();
-      waiting = null;
-      none = !card && !!r;
-      if (card) {
-        const p = new Player(card, false);
-        frames.append(p.frame);
-        waiting = { card, player: p };
-      }
+  // Asks for one more card and starts its player, paused. Also tells the server
+  // which card is now showing. False when nothing came (none left, or no answer).
+  const fetchOne = async (): Promise<boolean> => {
+    const told = toTell;
+    toTell = null;
+    const ahead = queue.map((q) => q.card.id);
+    const asked = kind;
+    const r = await post("/shuffle/next", { seen: told, exclude: [...seen.map((c) => c.id), ...ahead], ahead, kind: asked || null });
+    if (!r) {
+      toTell ??= told;
+      return false;
+    }
+    if (typeof r.channels === "number") $(".sf-channels").textContent = String(r.channels);
+    // The kind was changed while this was on its way: it is not wanted.
+    if (asked !== kind) return true;
+    const card = (r.card as Card | null | undefined) ?? null;
+    if (!card) {
+      none = true;
+      return false;
+    }
+    const p = new Player(card, false);
+    frames.append(p.frame);
+    queue.push({ card, player: p });
+    return true;
+  };
+
+  // Keeps two cards waiting (and the server told of the one showing).
+  const topUp = (): Promise<void> => {
+    filling ??= (async () => {
+      while ((queue.length < AHEAD && !none) || toTell) if (!(await fetchOne())) break;
     })().finally(() => {
-      fetching = null;
+      filling = null;
     });
-    return fetching;
+    return filling;
   };
 
   const go = (dir: 1 | -1) => {
@@ -292,19 +332,23 @@ export function startShuffle(signedIn: boolean): void {
     }
     busy = true;
     try {
-      if (!waiting && fetching) await fetching;
-      if (!waiting && !none) await fetchNext(null);
-      if (!waiting) {
+      // Only if nothing is waiting yet (the first moments, or a slow answer).
+      while (!queue.length && !none) {
+        const before = queue.length;
+        await topUp();
+        if (queue.length === before && !none) break;
+      }
+      const first = queue.shift();
+      if (!first) {
         if (none) end();
         return;
       }
-      const { card, player: p } = waiting;
-      waiting = null;
-      seen.push(card);
+      seen.push(first.card);
       go(1);
-      show(seen.length - 1, p);
-      history.pushState({ sf: card.id }, "", `/shuffle/${card.id}`);
-      void fetchNext(card.id);
+      show(seen.length - 1, first.player);
+      history.pushState({ sf: first.card.id }, "", `/shuffle/${first.card.id}`);
+      toTell = first.card.id;
+      void topUp();
     } finally {
       busy = false;
     }
@@ -320,6 +364,8 @@ export function startShuffle(signedIn: boolean): void {
   const end = () => {
     player?.drop();
     player = null;
+    $(".sf-end-what").textContent = END_WHAT[kind] ?? END_WHAT[""]!;
+    $(".sf-all").hidden = !kind;
     root.dataset.state = "end";
     document.title = "Shuffle · Silly Goose";
   };
@@ -336,6 +382,35 @@ export function startShuffle(signedIn: boolean): void {
       show(at + 1);
     }
   });
+
+  // Only tools, only terms, only tips, or all three. The cards waiting are of the
+  // old choice, so they go; a card showing that is not of the new kind moves on.
+  const showKind = () => {
+    for (const b of $$<HTMLButtonElement>(".sf-kind")) b.setAttribute("aria-pressed", String((b.dataset.kind ?? "") === kind));
+  };
+  const setKind = (k: string) => {
+    if (k === kind) return;
+    kind = k;
+    try {
+      if (k) localStorage.setItem(KIND_KEPT, k);
+      else localStorage.removeItem(KIND_KEPT);
+    } catch {
+      /* not kept */
+    }
+    showKind();
+    for (const q of queue.splice(0)) q.player.drop();
+    none = false;
+    const current = seen[at];
+    // Back past the end, or on a card of another kind: on to one of this kind.
+    if (root.dataset.state === "end" || (current && k && current.section !== k)) {
+      seen.splice(at + 1);
+      if (root.dataset.state === "end") root.dataset.state = "card";
+      void next();
+    } else void topUp();
+  };
+  showKind();
+  for (const b of $$<HTMLButtonElement>(".sf-kind")) b.addEventListener("click", () => setKind(b.dataset.kind ?? ""));
+  $(".sf-all").addEventListener("click", () => setKind(""));
 
   // Buttons.
   $(".sf-next").addEventListener("click", () => void next());
@@ -424,11 +499,14 @@ export function startShuffle(signedIn: boolean): void {
   });
 
   // The first card: the one this page was opened on.
-  if (data.card) {
+  if (data.card && kind && data.card.section !== kind) {
+    root.dataset.state = "card";
+    void next();
+  } else if (data.card) {
     seen.push(data.card);
     show(0, new Player(data.card, true));
     history.replaceState({ sf: data.card.id }, "", location.href);
-    void fetchNext(null);
+    void topUp();
     // A Pin pressed before signing in.
     if (signedIn) {
       let later: string | null = null;

@@ -19,6 +19,8 @@ import { KIND_OF } from "./shares.js";
 // How many seconds of the video play before the moment.
 export const LEAD_SECONDS = 10;
 
+export const SHUFFLE_KINDS: ItemSection[] = ["tool", "term", "argument"];
+
 export type ShuffleCard = {
   id: string;
   section: ItemSection;
@@ -71,12 +73,14 @@ const ELIGIBLE = sql`
 
 // The next card's id for this person, or null when they have seen them all.
 // `exclude`: cards they have now but not yet been shown (the one waiting).
-export async function pickNext(s: Shuffler | null, exclude: string[] = []): Promise<string | null> {
+// `ahead`: the cards waiting to be shown, oldest first; for variety they count as the latest.
+// `kind`: only tools, only terms or only tips (null: all three).
+export async function pickNext(s: Shuffler | null, exclude: string[] = [], ahead: string[] = [], kind: ItemSection | null = null): Promise<string | null> {
   const hidden = await hiddenFor(s);
   const viewer = s?.key ?? "";
   const skip = exclude.filter((x) => UUID.test(x));
   // The last few cards shown: the latest first.
-  const recent = s
+  let recent = s
     ? ((
         await db.execute(sql`
           select i.section, an.source_id
@@ -87,6 +91,16 @@ export async function pickNext(s: Shuffler | null, exclude: string[] = []): Prom
           order by ss.seen_at desc limit 6`)
       ).rows as { section: string; source_id: string }[])
     : [];
+  const queued = ahead.filter((x) => UUID.test(x));
+  if (queued.length) {
+    const rows = (
+      await db.execute(sql`
+        select i.id, i.section, an.source_id from analysis_items i join analyses an on an.id = i.analysis_id
+        where i.id = any(${sql.raw(arrayOf(queued))})`)
+    ).rows as { id: string; section: string; source_id: string }[];
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    recent = [...queued.reverse().flatMap((id) => (byId.has(id) ? [byId.get(id)!] : [])), ...recent];
+  }
   const last = recent[0];
   const sameKindTwice = recent[1] && last && recent[1].section === last.section;
   const recentVideos = recent.map((r) => r.source_id);
@@ -95,6 +109,7 @@ export async function pickNext(s: Shuffler | null, exclude: string[] = []): Prom
       ${ELIGIBLE}
       select l.id from listed l
       where l.nth = 1
+        and (${kind}::text is null or l.section = ${kind}::text)
         and not exists (select 1 from shuffle_seen ss where ss.viewer = ${viewer} and ss.item_id = l.id)
         and (l.thing is null or not (l.thing = any(${sql.raw(arrayOf(hidden))})))
         and not (l.id = any(${sql.raw(arrayOf(skip))}))

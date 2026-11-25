@@ -39,22 +39,42 @@ const SoundIcons: FC = () => (
 
 export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; channels: number }> = ({ viewer, card, channels }) => (
   <SiteLayout title={card ? `${card.title} · Shuffle` : "Shuffle"} current="shuffle" viewer={viewer}>
-    <div class="sf" data-state={card ? "card" : "end"} data-sound="off" data-lead={LEAD_SECONDS}>
+    <div class="sf" data-state={card ? "card" : "end"} data-loading="1" data-sound="off" data-lead={LEAD_SECONDS}>
       <script type="application/json" class="sf-data" dangerouslySetInnerHTML={{ __html: JSON.stringify({ card }).replace(/</g, "\\u003c") }} />
       <div class="sf-stage">
         <article class="sf-col" aria-live="polite">
-          <button type="button" class="sf-prev" aria-label="Previous insight" disabled>
-            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" />
-            </svg>
-            Previous
-          </button>
+          <div class="sf-top">
+            <div class="sf-kinds" role="group" aria-label="Which insights to show">
+              <button type="button" class="sf-kind" data-kind="" aria-pressed="true">
+                All
+              </button>
+              <button type="button" class="sf-kind" data-kind="tool" aria-pressed="false">
+                Tools
+              </button>
+              <button type="button" class="sf-kind" data-kind="term" aria-pressed="false">
+                Terms
+              </button>
+              <button type="button" class="sf-kind" data-kind="argument" aria-pressed="false">
+                Tips
+              </button>
+            </div>
+            <button type="button" class="sf-prev" aria-label="Previous insight" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" />
+              </svg>
+              Previous
+            </button>
+          </div>
           <p class="sf-credit">
             <span class="sf-from">From</span> <strong class="sf-channel">{card?.channel ?? ""}</strong> <span class="sf-video-title">· {card?.video ?? ""}</span>{" "}
             <span class="sf-posted">{card?.posted ? `· ${postedAgo(new Date(card.posted))}` : ""}</span>
           </p>
           <div class="sf-video">
             <div class="sf-frames" />
+            <span class="sf-loading" aria-live="polite">
+              <span class="sf-spin" aria-hidden="true" />
+              <span class="sf-loading-text">Loading the video…</span>
+            </span>
             {/* Over the player, so a press, a swipe or a key stays with this page: a press pauses or plays. */}
             <button type="button" class="sf-hit" aria-label="Pause or play the video" />
             <span class="sf-count" aria-live="off">
@@ -140,7 +160,7 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
         <img src="/img/goose.svg" alt="" width="110" />
         <h1 id="sf-end-title">You’ve Seen Every Insight</h1>
         <p>
-          That’s every tool, term and tip from every video here, so far. We check <span class="sf-channels">{channels}</span> AI channels for new videos every 3 hours, so there will be more soon.
+          That’s every <span class="sf-end-what">tool, term and tip</span> from every video here, so far. We check <span class="sf-channels">{channels}</span> AI channels for new videos every 3 hours, so there will be more soon.
         </p>
         <div class="sf-end-go">
           <a class="sf-end-library" href="/library">
@@ -148,6 +168,9 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
           </a>
           <button type="button" class="sf-restart">
             Start Over From the Top
+          </button>
+          <button type="button" class="sf-all" hidden>
+            Show All Three Kinds
           </button>
         </div>
       </section>

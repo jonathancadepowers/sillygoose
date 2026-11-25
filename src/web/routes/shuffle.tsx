@@ -4,14 +4,15 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { config, isProduction } from "../../config.js";
 import { viewerFrom } from "./auth.js";
 import { ShufflePage } from "../pages/site/ShufflePage.js";
-import { followedCount, forgetSeen, loadCard, markSeen, moveSeen, pickNext, shufflerOf, type Shuffler } from "../shuffle.js";
+import { followedCount, forgetSeen, loadCard, markSeen, moveSeen, pickNext, shufflerOf, SHUFFLE_KINDS, type Shuffler } from "../shuffle.js";
+import type { ItemSection } from "../../db/schema.js";
 
 // Shuffle: one insight at a time (shuffle.ts picks them, ShufflePage.tsx shows them).
 //
 //   GET  /shuffle            a new card for this person, by its own address
 //   GET  /shuffle/<item>     that card (now counted as shown to this person)
 //   GET  /shuffle/<item>.json  that card as data (the browser's back and forward)
-//   POST /shuffle/next       {"seen": <the card now showing>, "exclude": [...]}: the card after it
+//   POST /shuffle/next       {"seen": <the card now showing>, "exclude": [...], "ahead": [cards waiting], "kind": "tool"|"term"|"argument"|null}: one more
 //   POST /shuffle/reset      forget what this person has been shown
 //
 // Someone not signed in is known by a random id in the sg_shuffle cookie, kept
@@ -78,12 +79,14 @@ shuffleRoutes.post("/shuffle/next", async (c) => {
   if (!fromSite(c)) return c.json({ error: "Not understood." }, 400);
   c.header("Cache-Control", "private, no-store");
   const s = await shufflerFor(c, true);
-  const body = (await c.req.json().catch(() => null)) as { seen?: unknown; exclude?: unknown } | null;
+  const body = (await c.req.json().catch(() => null)) as { seen?: unknown; exclude?: unknown; ahead?: unknown; kind?: unknown } | null;
   if (s && typeof body?.seen === "string") await markSeen(s, body.seen);
-  const exclude = Array.isArray(body?.exclude) ? body.exclude.filter((x): x is string => typeof x === "string").slice(0, 20) : [];
+  const exclude = Array.isArray(body?.exclude) ? body.exclude.filter((x): x is string => typeof x === "string").slice(0, 200) : [];
+  const kind = SHUFFLE_KINDS.includes(body?.kind as ItemSection) ? (body!.kind as ItemSection) : null;
+  const ahead = Array.isArray(body?.ahead) ? body.ahead.filter((x): x is string => typeof x === "string").slice(0, 5) : [];
   // A card that turns out not to be showable (gone since it was picked) is skipped.
   for (let tries = 0; tries < 3; tries++) {
-    const id = await pickNext(s, exclude);
+    const id = await pickNext(s, exclude, ahead, kind);
     if (!id) return c.json({ card: null, channels: await followedCount() });
     const card = await loadCard(s, id);
     if (card) return c.json({ card });

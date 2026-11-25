@@ -8,6 +8,18 @@
 @keyframes sf-in-up { from { transform: translateY(28px); opacity: 0.3; } to { transform: none; opacity: 1; } }
 @keyframes sf-in-down { from { transform: translateY(-28px); opacity: 0.3; } to { transform: none; opacity: 1; } }
 
+/* Above the video: which kinds to show (left), and Previous (centre). */
+.sf-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.sf-top .sf-prev { grid-column: 2; grid-row: 1; }
+.sf-kinds { grid-column: 1; grid-row: 1; justify-self: start; display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: #e7e2d8; }
+.sf-kind { height: 28px; padding: 0 11px; border: 0; border-radius: 999px; background: transparent; color: #55514a; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.sf-kind:hover { color: var(--ink); }
+.sf-kind[aria-pressed="true"] { background: var(--ink); color: #f3f0ea; }
+.sf-kind[data-kind="tool"][aria-pressed="true"] { background: var(--blue); color: var(--ink); }
+.sf-kind[data-kind="term"][aria-pressed="true"] { background: var(--orange); color: var(--ink); }
+.sf-kind[data-kind="argument"][aria-pressed="true"] { background: var(--green); color: var(--ink); }
+.sf-kind:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
 /* Previous: quiet, above everything. */
 .sf-prev { align-self: center; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #55514a; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .sf-prev:hover:not(:disabled) { background: rgba(28, 28, 28, 0.06); color: var(--ink); }
@@ -26,12 +38,19 @@
 .sf-frames { position: absolute; inset: 0; }
 .sf-frames iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; visibility: hidden; }
 .sf-frames iframe.is-on { visibility: visible; }
+/* Until the video is playing: a quiet loading screen over it. */
+.sf-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #1c1b19; color: #f3f0ea; font-size: 15px; font-weight: 700; opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0s linear 0.25s; pointer-events: none; }
+.sf[data-loading="1"] .sf-loading { opacity: 1; visibility: visible; transition: none; }
+.sf-spin { width: 30px; height: 30px; border-radius: 50%; border: 3px solid rgba(243, 240, 234, 0.2); border-top-color: var(--orange); animation: sf-spin 0.8s linear infinite; }
+@keyframes sf-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sf-spin { animation-duration: 2.4s; } }
 .sf-hit { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; background: transparent; cursor: pointer; touch-action: pan-x; }
 .sf-hit:focus-visible { outline: 3px solid var(--orange); outline-offset: -3px; }
 .sf-count { position: absolute; left: 14px; top: 14px; display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 8px 10px; border-radius: 999px; background: rgba(28, 28, 28, 0.82); color: #f3f0ea; font-size: 15px; font-weight: 700; pointer-events: none; font-variant-numeric: tabular-nums; }
 .sf-ring-left { transition: stroke-dashoffset 0.25s linear; }
 .sf-tick { display: none; }
-.sf[data-moment="after"] .sf-count { gap: 8px; padding: 8px 16px 8px 12px; background: var(--orange); color: var(--ink); font-weight: 800; }
+/* At the moment the pill goes; the orange ring round the video marks it. */
+.sf[data-moment="after"] .sf-count { opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0s linear 0.4s; }
 .sf[data-moment="after"] .sf-ring { display: none; }
 .sf[data-moment="after"] .sf-tick { display: block; }
 .sf-sound-pill { position: absolute; right: 14px; bottom: 16px; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(28, 28, 28, 0.82); color: #f3f0ea; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
@@ -103,6 +122,8 @@
 .sf-end-go { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
 .sf-end-library, .sf-restart { display: inline-flex; align-items: center; height: 48px; padding: 0 20px; border-radius: 6px; font: inherit; font-size: 15px; text-decoration: none; cursor: pointer; }
 .sf-end-library { background: var(--block-head-bg); color: #f3f0ea; font-weight: 800; }
+.sf-all { display: inline-flex; align-items: center; height: 48px; padding: 0 20px; border-radius: 6px; font: inherit; font-size: 15px; cursor: pointer; border: 1px solid var(--ink); background: transparent; color: var(--ink); font-weight: 700; }
+.sf-all[hidden] { display: none; }
 .sf-restart { border: 1px solid var(--ink); background: transparent; color: var(--ink); font-weight: 700; }
 
 /* A phone. */
@@ -111,6 +132,8 @@
   .sf-col { width: auto; gap: 8px; }
   .sf-rail { display: none; }
   .sf-prev { height: 36px; font-size: 13px; }
+  .sf-top { grid-template-columns: auto; justify-items: center; gap: 4px; padding: 0 16px; }
+  .sf-top .sf-prev, .sf-kinds { grid-column: 1; grid-row: auto; justify-self: center; }
   .sf-credit { display: block; padding: 0 16px 2px; font-size: 13px; white-space: normal; }
   .sf-video-title { white-space: normal; }
   .sf-video { border-radius: 0; }
