@@ -20,6 +20,16 @@ const PATHS = {
   moment: "M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z",
 };
 
+// The link mark, as on a video's page.
+const LinkIcon: FC = () => (
+  <svg class="sf-link-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </g>
+  </svg>
+);
+
 // The tag mark, as on a video's page.
 const TagIcon: FC = () => (
   <svg class="tag-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -129,6 +139,12 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
             <p class="sf-why" hidden={!card?.context}>
               <strong>Why it came up:</strong> <span class="sf-why-text">{card?.context ?? ""}</span>
             </p>
+            <div class="sf-foot">
+              <a class="sf-link" href={card?.link?.href ?? "#"} target="_blank" rel="noopener noreferrer" hidden={!card?.link}>
+                <LinkIcon />
+                <span class="sf-link-text">{card?.link?.label ?? ""}</span>
+                <span aria-hidden="true">↗</span>
+              </a>
             <ul class="item-tags sf-tags" aria-label="Tags" hidden={!card?.tags.length}>
               {(card?.tags ?? []).map((tag) => (
                 <li class="tag">
@@ -137,6 +153,7 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
                 </li>
               ))}
             </ul>
+            </div>
             {/* One tag, for the script to copy when the card changes. */}
             <template class="sf-tag-one">
               <li class="tag">

@@ -4,6 +4,7 @@ import { itemMarks, shuffleSeen, users, type ItemSection } from "../db/schema.js
 import { defaultThings } from "./admin.js";
 import { hiddenThings } from "./notebook.js";
 import { KIND_OF } from "./shares.js";
+import { searchUrl } from "./searchQuery.js";
 
 // Shuffle: one insight at a time, beside its moment in the video.
 //
@@ -56,6 +57,8 @@ export type ShuffleCard = {
   video: string | null;
   posted: string | null; // when the video came out (ISO), for "2 days ago"
   tags: string[]; // its tags, in the order given (src/analysis/tags.ts)
+  // As on a video's page: a tool's own site once found, else (and for a term) a web search for it; a tip has none.
+  link: { href: string; label: string; site: boolean } | null;
   pinned: boolean;
 };
 
@@ -106,27 +109,31 @@ export async function pickNext(s: Shuffler | null, exclude: string[] = [], ahead
   let recent = s
     ? ((
         await db.execute(sql`
-          select i.section, an.source_id
+          select i.section, an.source_id, coalesce(e.same_as, e.id) as thing
           from shuffle_seen ss
           join analysis_items i on i.id = ss.item_id
           join analyses an on an.id = i.analysis_id
+          left join entities e on e.id = i.entity_id
           where ss.viewer = ${viewer}
           order by ss.seen_at desc limit 6`)
-      ).rows as { section: string; source_id: string }[])
+      ).rows as { section: string; source_id: string; thing: string | null }[])
     : [];
   const queued = ahead.filter((x) => UUID.test(x));
   if (queued.length) {
     const rows = (
       await db.execute(sql`
-        select i.id, i.section, an.source_id from analysis_items i join analyses an on an.id = i.analysis_id
+        select i.id, i.section, an.source_id, coalesce(e.same_as, e.id) as thing
+        from analysis_items i join analyses an on an.id = i.analysis_id left join entities e on e.id = i.entity_id
         where i.id = any(${sql.raw(arrayOf(queued))})`)
-    ).rows as { id: string; section: string; source_id: string }[];
+    ).rows as { id: string; section: string; source_id: string; thing: string | null }[];
     const byId = new Map(rows.map((r) => [r.id, r]));
     recent = [...queued.reverse().flatMap((id) => (byId.has(id) ? [byId.get(id)!] : [])), ...recent];
   }
   const last = recent[0];
   const sameKindTwice = recent[1] && last && recent[1].section === last.section;
   const recentVideos = recent.map((r) => r.source_id);
+  // The same tool or term as one of the last few cards, from another video, all but never.
+  const recentThings = recent.map((r) => r.thing).filter((t): t is string => !!t);
   const pick = async (notVideo: string | null): Promise<string | null> => {
     const rows = await db.execute(sql`
       ${ELIGIBLE}
@@ -145,6 +152,8 @@ export async function pickNext(s: Shuffler | null, exclude: string[] = [], ahead
         * (case when l.section = ${last?.section ?? ""} then ${sameKindTwice ? 0.15 : 0.4}::float8 else 1.0 end)
         -- other videos than the last few
         * (case when l.source_id = any(${sql.raw(arrayOf(recentVideos))}) then 0.3 else 1.0 end)
+        -- not the same tool or term as one just shown
+        * (case when l.thing = any(${sql.raw(arrayOf(recentThings))}) then 0.02 else 1.0 end)
       )
       limit 1`);
     return ((rows.rows as { id: string }[])[0]?.id ?? null) as string | null;
@@ -163,7 +172,8 @@ export async function loadCard(s: Shuffler | null, id: string): Promise<ShuffleC
   const rows = await db.execute(sql`
     ${ELIGIBLE}
     select i.id, i.section, coalesce(sh.name, e.name, i.name) as shown, i.name, i.novice, i.context, i.timestamp_seconds as seconds,
-      s.external_id as yt, s.public_id as page, s.channel_name as channel, s.title as video, s.published_at as posted
+      s.external_id as yt, s.public_id as page, s.channel_name as channel, s.title as video, s.published_at as posted,
+      coalesce(e.link, sh.link) as site, i.search
     from listed l
     join analysis_items i on i.id = l.id
     join sources s on s.id = l.source_id
@@ -194,6 +204,7 @@ export async function loadCard(s: Shuffler | null, id: string): Promise<ShuffleC
     video: (r.video as string | null) ?? null,
     posted: r.posted ? new Date(r.posted as string).toISOString() : null,
     tags: tagRows.map((t) => t.name),
+    link: linkFor(section, r.site as string | null, { name: String(section === "argument" ? r.name : r.shown), novice: String(r.novice), tags: tagRows.map((t) => t.name), search: (r.search as string | null) ?? null }),
     pinned,
   };
 }
@@ -222,4 +233,17 @@ export async function moveSeen(cookieId: string, userId: string): Promise<void> 
 export async function followedCount(): Promise<number> {
   const r = await db.execute(sql`select count(*)::int as n from channels where active`);
   return Number((r.rows as { n: number }[])[0]?.n ?? 0);
+}
+
+// A card's link (see ShuffleCard.link).
+function linkFor(section: ItemSection, site: string | null, item: { name: string; novice: string; tags: string[]; search: string | null }): ShuffleCard["link"] {
+  if (section === "argument") return null;
+  if (section === "tool" && site) {
+    try {
+      return { href: site, label: new URL(site).hostname.replace(/^www\./, ""), site: true };
+    } catch {
+      /* not a usable address: a search instead */
+    }
+  }
+  return { href: searchUrl(item), label: "Search the web", site: false };
 }

@@ -26,6 +26,7 @@ type Card = {
   video: string | null;
   posted: string | null;
   tags: string[];
+  link: { href: string; label: string; site: boolean } | null;
   pinned: boolean;
 };
 
@@ -271,6 +272,12 @@ export function startShuffle(signedIn: boolean): void {
       }),
     );
     tags.hidden = !c.tags?.length;
+    const link = $<HTMLAnchorElement>(".sf-link");
+    link.hidden = !c.link;
+    link.href = c.link?.href ?? "#";
+    link.dataset.site = c.link?.site ? "1" : "0";
+    $(".sf-link-text").textContent = c.link?.label ?? "";
+    $(".sf-foot").hidden = !c.link && !c.tags?.length;
     for (const b of $$<HTMLElement>(".mark[data-item]")) b.dataset.item = c.id;
     for (const b of $$<HTMLElement>('.mark[data-mark="pin"]')) b.setAttribute("aria-pressed", String(c.pinned));
     for (const w of $$(".sf-pin-word")) w.textContent = c.pinned ? "Pinned" : "Pin";
@@ -441,6 +448,63 @@ export function startShuffle(signedIn: boolean): void {
   for (const b of $$<HTMLButtonElement>(".sf-range"))
     b.addEventListener("click", () => setFilters(kinds, b.dataset.range === range ? null : (b.dataset.range ?? null)));
   $(".sf-all").addEventListener("click", () => setFilters([], null));
+
+  // A right-click on the video: a small menu with Hide. Its button is the same
+  // Hide switch as on a video's page (site.ts presses it: signed out, the
+  // sign-up box; an administrator first chooses just for them or everyone).
+  let menu: HTMLElement | null = null;
+  const closeMenu = () => {
+    menu?.remove();
+    menu = null;
+  };
+  $(".sf-hit").addEventListener("contextmenu", (e) => {
+    const c = seen[at];
+    if (!c) return;
+    e.preventDefault();
+    closeMenu();
+    menu = document.createElement("div");
+    menu.className = "sf-menu";
+    menu.setAttribute("role", "menu");
+    const hide = document.createElement("button");
+    hide.type = "button";
+    hide.className = "mark sf-menu-hide";
+    hide.dataset.mark = "hide";
+    hide.dataset.item = c.id;
+    hide.setAttribute("aria-pressed", "false");
+    hide.setAttribute("role", "menuitem");
+    hide.textContent = `Hide this ${c.kind.toLowerCase()} from future analyses`;
+    menu.append(hide);
+    document.body.append(menu);
+    // At the pointer, kept on the screen.
+    menu.style.left = `${Math.max(8, Math.min(e.clientX, innerWidth - menu.offsetWidth - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(e.clientY, innerHeight - menu.offsetHeight - 8))}px`;
+    hide.focus();
+  });
+  // A press anywhere else, Escape, or scrolling puts it away. (A press on its
+  // Hide is left to site.ts, which may open the who-for choice beside it.)
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (menu && !menu.contains(e.target as Node) && !(e.target as Element).closest?.(".hide-menu")) closeMenu();
+    },
+    true,
+  );
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeMenu();
+  });
+  window.addEventListener("scroll", closeMenu, true);
+  // Hidden (here or anywhere on the page): the cards waiting may be about the
+  // same thing, so they go, and the next card comes.
+  document.addEventListener("sg:hidden", (e) => {
+    const d = (e as CustomEvent).detail as { item: string; on: boolean };
+    closeMenu();
+    if (!d.on || seen[at]?.id !== d.item) return;
+    for (const q of queue.splice(0)) q.player.drop();
+    none = false;
+    seen.splice(at, 1);
+    at -= 1;
+    void next();
+  });
 
   // Buttons.
   $(".sf-next").addEventListener("click", () => void next());

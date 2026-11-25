@@ -1170,6 +1170,7 @@ if (signedIn) {
           // A Trends row is the thing itself: hidden, it goes.
           button.closest(".trend-row")?.remove();
           live?.refresh();
+          document.dispatchEvent(new CustomEvent("sg:hidden", { detail: { item, on: hide } }));
         });
       };
       // An administrator hiding something is first asked for whom.

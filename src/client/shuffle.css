@@ -79,7 +79,17 @@
 .sf-desc { margin: 0; font-size: 16px; line-height: 1.45; color: #3a3833; }
 .sf-why { margin: 0; padding-top: 8px; border-top: 1px solid #e3ded4; font-size: 14px; line-height: 1.45; color: #55514a; }
 .sf-why strong { color: #3a3833; }
-.sf .sf-tags { margin: 2px 0 0; }
+.sf-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 2px; }
+.sf-foot[hidden] { display: none; }
+.sf .sf-tags { margin: 0; }
+/* The insight's link: its site, or a web search for it. Opens in a new tab. */
+.sf-link { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px 0 9px; border-radius: 999px; background: var(--ink); color: #f3f0ea; font-size: 12px; font-weight: 700; text-decoration: none; }
+.sf-link[data-site="0"] { background: #e7e2d8; color: var(--ink); }
+.sf-link[hidden] { display: none; }
+.sf-link:hover { background: #3a3833; color: #f3f0ea; }
+.sf-link[data-site="0"]:hover { background: #ddd7cb; color: var(--ink); }
+.sf-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sf-link-icon { width: 13px; height: 13px; }
 .sf .sf-tags[hidden] { display: none; }
 
 /* Next: the main action. */
@@ -167,3 +177,9 @@
   .sf-end { margin: 30px auto; }
   .sf-end h1 { font-size: 32px; }
 }
+
+/* The video's right-click menu: Hide, in the style of the who-for menu. */
+.sf-menu { position: fixed; z-index: 60; display: grid; min-width: 232px; padding: 4px; background: #f7f5ef; border: 1px solid #cfc9bc; border-radius: 8px; box-shadow: 0 6px 18px rgba(30, 22, 10, 0.16); }
+.sf-menu .mark { display: block; width: auto; height: auto; padding: 8px 10px; font: inherit; font-size: 13.5px; line-height: 18px; text-align: left; color: var(--ink); background: none; border: 0; border-radius: 5px; cursor: pointer; }
+.sf-menu .mark:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+@media (hover: hover) { .sf-menu .mark:hover { background-color: rgba(60, 45, 25, 0.07); } }
