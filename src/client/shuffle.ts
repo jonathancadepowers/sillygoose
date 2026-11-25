@@ -26,7 +26,7 @@ type Card = {
   video: string | null;
   posted: string | null;
   tags: string[];
-  link: { href: string; label: string; site: boolean } | null;
+  link: { href: string; label: string; hint: string; site: boolean } | null;
   pinned: boolean;
 };
 
@@ -257,7 +257,7 @@ export function startShuffle(signedIn: boolean): void {
     $(".sf-video-title").textContent = c.video ? `· ${c.video}` : "";
     $(".sf-posted").textContent = c.posted ? `· ${postedAgo(new Date(c.posted))}` : "";
     const chip = $(".sf-chip");
-    chip.className = `chip chip-${c.color} sf-chip`;
+    chip.className = `chip chip-${c.color} sf-c sf-chip`;
     chip.textContent = c.kind;
     $(".sf-title-text").textContent = c.title;
     $(".sf-desc").textContent = c.description;
@@ -278,6 +278,7 @@ export function startShuffle(signedIn: boolean): void {
     slot.hidden = !c.link;
     link.href = c.link?.href ?? "#";
     link.dataset.site = c.link?.site ? "1" : "0";
+    link.title = c.link?.hint ?? "";
     $(".sf-link-text").textContent = c.link?.label ?? "";
     side.hidden = !c.link && !c.tags?.length;
     for (const b of $$<HTMLElement>(".mark[data-item]")) b.dataset.item = c.id;

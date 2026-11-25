@@ -124,18 +124,17 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
             {/* The title, and the insight's link in the top right corner. */}
             <div class="sf-head">
               <h1 class="sf-title">
-                <span class={`chip chip-${card?.color ?? "blue"} sf-chip`}>{card?.kind ?? ""}</span>
+                <span class={`chip chip-${card?.color ?? "blue"} sf-c sf-chip`}>{card?.kind ?? ""}</span>
                 <span class="sf-title-text">{card?.title ?? ""}</span>
               </h1>
               <ul class="sf-side" aria-label="Tags and link">
                 {(card?.tags ?? []).map((tag) => (
-                  <li class="chip sf-tag">{tag}</li>
+                  <li class="chip sf-c sf-tag">{tag}</li>
                 ))}
                 <li class="sf-link-slot" hidden={!card?.link}>
-                  <a class="chip sf-link" href={card?.link?.href ?? "#"} target="_blank" rel="noopener noreferrer">
+                  <a class="chip sf-c sf-link" href={card?.link?.href ?? "#"} target="_blank" rel="noopener noreferrer" title={card?.link?.hint}>
                     <LinkIcon />
                     <span class="sf-link-text">{card?.link?.label ?? ""}</span>
-                    <span aria-hidden="true">↗</span>
                   </a>
                 </li>
               </ul>
@@ -146,7 +145,7 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
             </p>
             {/* One tag, for the script to copy when the card changes. */}
             <template class="sf-tag-one">
-              <li class="chip sf-tag" />
+              <li class="chip sf-c sf-tag" />
             </template>
           </div>
           {/* On a phone the card's actions sit in a row here instead of the rail. */}

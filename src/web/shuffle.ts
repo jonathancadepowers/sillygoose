@@ -58,7 +58,7 @@ export type ShuffleCard = {
   posted: string | null; // when the video came out (ISO), for "2 days ago"
   tags: string[]; // its tags, in the order given (src/analysis/tags.ts)
   // As on a video's page: a tool's own site once found, else (and for a term) a web search for it; a tip has none.
-  link: { href: string; label: string; site: boolean } | null;
+  link: { href: string; label: string; hint: string; site: boolean } | null;
   pinned: boolean;
 };
 
@@ -240,10 +240,10 @@ function linkFor(section: ItemSection, site: string | null, item: { name: string
   if (section === "argument") return null;
   if (section === "tool" && site) {
     try {
-      return { href: site, label: new URL(site).hostname.replace(/^www\./, ""), site: true };
+      return { href: site, label: "Link", hint: `Open ${new URL(site).hostname.replace(/^www\./, "")}`, site: true };
     } catch {
       /* not a usable address: a search instead */
     }
   }
-  return { href: searchUrl(item), label: "Search the web", site: false };
+  return { href: searchUrl(item), label: "Search", hint: "Search the web for this", site: false };
 }

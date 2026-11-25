@@ -74,17 +74,19 @@
 .sf-card { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 18px; border-radius: 10px; background: var(--block-bg); border: 1px solid #e0dacf; transition: border-color 0.25s ease; }
 .sf[data-moment="after"] .sf-card { border-color: var(--orange); }
 .sf-title { margin: 0; display: flex; align-items: flex-start; gap: 10px; font-size: 26px; font-weight: 900; font-stretch: 88%; line-height: 1.18; }
-.sf .sf-chip { flex: none; margin-top: 5px; display: inline-flex; align-items: center; height: 21px; padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 700; font-stretch: 100%; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1; }
 .sf-title-text { min-width: 0; overflow-wrap: anywhere; }
 .sf-desc { margin: 0; font-size: 16px; line-height: 1.45; color: #3a3833; }
 .sf-why { margin: 0; padding-top: 8px; border-top: 1px solid #e3ded4; font-size: 14px; line-height: 1.45; color: #55514a; }
 .sf-why strong { color: #3a3833; }
 .sf-head { display: flex; align-items: flex-start; gap: 14px; }
 .sf-head .sf-title { flex: 1; min-width: 0; }
-/* Right of the title: the tags, then the link, all chips like the kind's. */
-.sf-side { flex: 0 1 auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 55%; margin: 5px 0 0; padding: 0; list-style: none; }
+/* Every chip in the card's title row (the kind, the tags, the link) has this
+   one style; only the colours differ. */
+.sf .sf-c { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 22px; margin: 0; padding: 0 7px; box-sizing: border-box; border-radius: 4px; font-size: 11px; font-weight: 700; font-stretch: 100%; letter-spacing: 0.08em; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.sf .sf-chip { margin-top: 5px; }
+/* Right of the title, on the same line: the tags, then the link. */
+.sf-side { flex: none; display: flex; flex-wrap: nowrap; gap: 6px; margin: 5px 0 0; padding: 0; list-style: none; }
 .sf-side[hidden] { display: none; }
-.sf .sf-side .chip { display: inline-flex; align-items: center; height: 21px; padding: 0 7px; border-radius: 4px; font-size: 11px; line-height: 1; letter-spacing: 0.06em; white-space: nowrap; }
 .sf .sf-tag { background-color: var(--chip-plain); color: #3a3833; }
 .sf-link-slot { display: flex; }
 .sf-link-slot[hidden] { display: none; }
@@ -165,9 +167,9 @@
   .sf-sound-pill .sf-sound-word { display: none; }
   .sf-card { margin: 4px 16px 0; padding: 14px 14px 16px; }
   .sf-title { gap: 8px; font-size: 23px; line-height: 1.2; }
-  .sf .sf-chip { margin-top: 4px; height: 20px; padding: 0 5px; font-size: 10px; }
   .sf-head { flex-direction: column; gap: 8px; }
-  .sf-side { max-width: none; justify-content: flex-start; margin: 0; }
+  .sf .sf-chip { margin-top: 4px; }
+  .sf-side { flex-wrap: wrap; margin: 0; }
   .sf-desc { font-size: 15px; line-height: 1.5; }
   .sf-why { font-size: 13px; }
   .sf-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 6px 16px 2px; }
