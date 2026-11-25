@@ -28,11 +28,9 @@ export type SitePage = "home" | "report" | "library" | "trends" | "shuffle" | "n
 // "mine": shown only to someone signed in (their Notebook). "admin": shown
 // only to an administrator.
 const MENU: { key: SitePage; href: string; label: string; mine?: boolean; admin?: boolean }[] = [
-  { key: "home", href: "/", label: "Home Page" },
   { key: "report", href: "/report", label: "Field Notes" },
-  { key: "library", href: "/library", label: "Analysis Library" },
+  { key: "library", href: "/library", label: "Library" },
   { key: "trends", href: "/trends", label: "Trends" },
-  { key: "shuffle", href: "/shuffle", label: "Shuffle" },
   { key: "notebook", href: "/notebook", label: "My Notebook", mine: true },
   { key: "admin", href: "/admin", label: "Admin", admin: true },
   { key: "privacy", href: "/privacy", label: "Privacy Policy" },

@@ -1,4 +1,5 @@
 import type { FC } from "hono/jsx";
+import { LibrarySwitch } from "./LibrarySwitch.js";
 import { SiteLayout } from "./SiteLayout.js";
 import type { LibraryRow } from "../../routes/analyses.js";
 import type { ItemSection } from "../../../db/schema.js";
@@ -46,6 +47,7 @@ export const LibraryPage: FC<{ rows: LibraryRow[]; channels: Followed[]; viewer?
         <div class="analysis-head">
           <LibraryIcon />
           <h1 class="analysis-title">Analysis Library</h1>
+          <LibrarySwitch on="videos" />
         </div>
         <p class="lib-intro">
           Every video we’ve analyzed recently, and what we pulled out of each. Every three hours we check a <a href="#channels">hand-picked list of AI creators</a> for anything new. Once every other week, we gather it all into the{" "}

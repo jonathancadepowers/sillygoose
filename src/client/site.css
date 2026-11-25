@@ -2303,3 +2303,17 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .report a.yt-sub, .prose a.yt-sub { color: #fff; text-decoration: none; }
 @media (hover: hover) { .yt-sub:hover { background: #a30000; } }
 .yt-sub:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* The Library's two views (LibrarySwitch.tsx): Full Videos and Shuffle Insights, top right. */
+.lib-switch { display: inline-flex; flex: none; padding: 3px; gap: 2px; border-radius: 999px; background: #e7e2d8; font-size: 12px; font-weight: 700; line-height: 1; letter-spacing: 0; }
+.lib-switch a { display: inline-flex; align-items: center; height: 30px; padding: 0 13px; border-radius: 999px; color: #55514a; text-decoration: none; white-space: nowrap; }
+.lib-switch a:hover { color: var(--ink); }
+.lib-switch a[aria-current="page"] { background: var(--ink); color: #f3f0ea; }
+.lib-switch a:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.analysis-head .lib-switch { margin-left: auto; align-self: center; }
+.sf > .lib-switch { position: absolute; top: 16px; right: 24px; z-index: 2; }
+@media (max-width: 760px) {
+  .analysis-head:has(.lib-switch) { flex-wrap: wrap; row-gap: 12px; }
+  .analysis-head .lib-switch { margin-left: 0; flex-basis: auto; order: 3; }
+  .sf > .lib-switch { position: static; align-self: center; margin: 12px auto 0; }
+}
