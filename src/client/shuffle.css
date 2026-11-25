@@ -8,10 +8,11 @@
 @keyframes sf-in-up { from { transform: translateY(28px); opacity: 0.3; } to { transform: none; opacity: 1; } }
 @keyframes sf-in-down { from { transform: translateY(-28px); opacity: 0.3; } to { transform: none; opacity: 1; } }
 
-/* Above the video: which kinds to show (left), and Previous (centre). */
-.sf-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
-.sf-top .sf-prev { grid-column: 2; grid-row: 1; }
-.sf-kinds { grid-column: 1; grid-row: 1; justify-self: start; display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: #e7e2d8; }
+/* Above the video, one row of controls in one style: which kinds to show on
+   the left, Previous on the right. The credit below it belongs to the video,
+   so it sits close to the video and further from the controls. */
+.sf-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.sf-kinds { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: #e7e2d8; }
 .sf-kind { height: 28px; padding: 0 11px; border: 0; border-radius: 999px; background: transparent; color: #55514a; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .sf-kind:hover { color: var(--ink); }
 .sf-kind[aria-pressed="true"] { background: var(--ink); color: #f3f0ea; }
@@ -20,13 +21,12 @@
 .sf-kind[data-kind="argument"][aria-pressed="true"] { background: var(--green); color: var(--ink); }
 .sf-kind:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 
-/* Previous: quiet, above everything. */
-.sf-prev { align-self: center; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #55514a; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.sf-prev:hover:not(:disabled) { background: rgba(28, 28, 28, 0.06); color: var(--ink); }
-.sf-prev:disabled { visibility: hidden; }
+.sf-prev { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px 0 10px; border: 0; border-radius: 999px; background: #e7e2d8; color: #3a3833; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.sf-prev:hover:not(:disabled) { background: #ddd7cb; color: var(--ink); }
+.sf-prev:disabled { opacity: 0.45; cursor: default; }
 
 /* From the creator: the channel bold, the title cut short. */
-.sf-credit { margin: 0; display: flex; align-items: baseline; gap: 6px; font-size: 15px; line-height: 1.35; min-width: 0; }
+.sf-credit { margin: 0 0 -2px; display: flex; align-items: baseline; gap: 6px; font-size: 15px; line-height: 1.35; min-width: 0; }
 .sf-from { flex: none; color: #55514a; }
 .sf-channel { flex: none; }
 .sf-video-title { min-width: 0; color: #55514a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -128,12 +128,12 @@
 
 /* A phone. */
 @media (max-width: 760px) {
+  .sf-top { padding: 0 16px; margin-bottom: 4px; }
+  .sf-prev { width: 34px; padding: 0; justify-content: center; }
+  .sf-prev-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .sf-stage { display: block; padding: 4px 0 40px; }
   .sf-col { width: auto; gap: 8px; }
   .sf-rail { display: none; }
-  .sf-prev { height: 36px; font-size: 13px; }
-  .sf-top { grid-template-columns: auto; justify-items: center; gap: 4px; padding: 0 16px; }
-  .sf-top .sf-prev, .sf-kinds { grid-column: 1; grid-row: auto; justify-self: center; }
   .sf-credit { display: block; padding: 0 16px 2px; font-size: 13px; white-space: normal; }
   .sf-video-title { white-space: normal; }
   .sf-video { border-radius: 0; }

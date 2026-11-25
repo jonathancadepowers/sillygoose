@@ -62,7 +62,7 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
               <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" />
               </svg>
-              Previous
+              <span class="sf-prev-word">Previous</span>
             </button>
           </div>
           <p class="sf-credit">
