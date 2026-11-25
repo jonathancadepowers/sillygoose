@@ -59,7 +59,9 @@
    under them the dark panel to analyze a video of your own. The only colour:
    a dot on each folder's tab, one accent in each picture, and the panel's
    orange button. */
-.home-boxes { display: flex; flex-direction: column; gap: 28px; width: 100%; max-width: 1080px; }
+/* The cards and the analyze box: as far apart as the status row is from the cards (--home-gap),
+   plus the few pixels the tilted cards dip below their box. */
+.home-boxes { display: flex; flex-direction: column; gap: calc(var(--home-gap) + 3px); width: 100%; max-width: 1080px; }
 .hg-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; padding-top: 34px; }
 .fd { position: relative; display: flex; min-width: 0; color: var(--ink); text-decoration: none; transition: transform 0.2s ease; }
 .fd-tab { position: absolute; z-index: 2; left: 22px; top: -33px; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 16px; border: 1px solid #d3ccbe; border-bottom: 0; border-radius: 9px 9px 0 0; font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #3a3833; background: #fbf9f5; }
