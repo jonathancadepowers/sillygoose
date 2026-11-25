@@ -264,22 +264,22 @@ export function startShuffle(signedIn: boolean): void {
     const why = $(".sf-why");
     why.hidden = !c.context;
     $(".sf-why-text").textContent = c.context ?? "";
-    const tags = $(".sf-tags");
+    // The tags, then the link, as chips to the right of the title.
+    const side = $(".sf-side");
     const one = $<HTMLTemplateElement>("template.sf-tag-one");
-    tags.replaceChildren(
-      ...(c.tags ?? []).map((tag) => {
-        const li = (one.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
-        li.append(tag);
-        return li;
-      }),
-    );
-    tags.hidden = !c.tags?.length;
+    side.querySelectorAll(".sf-tag").forEach((t) => t.remove());
+    const slot = $(".sf-link-slot");
+    for (const tag of c.tags ?? []) {
+      const li = (one.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
+      li.textContent = tag;
+      slot.before(li);
+    }
     const link = $<HTMLAnchorElement>(".sf-link");
-    link.hidden = !c.link;
+    slot.hidden = !c.link;
     link.href = c.link?.href ?? "#";
     link.dataset.site = c.link?.site ? "1" : "0";
     $(".sf-link-text").textContent = c.link?.label ?? "";
-    $(".sf-foot").hidden = !c.tags?.length;
+    side.hidden = !c.link && !c.tags?.length;
     for (const b of $$<HTMLElement>(".mark[data-item]")) b.dataset.item = c.id;
     for (const b of $$<HTMLElement>('.mark[data-mark="pin"]')) b.setAttribute("aria-pressed", String(c.pinned));
     for (const w of $$(".sf-pin-word")) w.textContent = c.pinned ? "Pinned" : "Pin";

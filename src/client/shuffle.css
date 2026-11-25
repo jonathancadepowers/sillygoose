@@ -81,19 +81,19 @@
 .sf-why strong { color: #3a3833; }
 .sf-head { display: flex; align-items: flex-start; gap: 14px; }
 .sf-head .sf-title { flex: 1; min-width: 0; }
-.sf-head .sf-link { flex: none; margin-top: 2px; }
-.sf-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 2px; }
-.sf-foot[hidden] { display: none; }
-.sf .sf-tags { margin: 0; }
+/* Right of the title: the tags, then the link, all chips like the kind's. */
+.sf-side { flex: 0 1 auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: 55%; margin: 5px 0 0; padding: 0; list-style: none; }
+.sf-side[hidden] { display: none; }
+.sf .sf-side .chip { display: inline-flex; align-items: center; height: 21px; padding: 0 7px; border-radius: 4px; font-size: 11px; line-height: 1; letter-spacing: 0.06em; white-space: nowrap; }
+.sf .sf-tag { background-color: var(--chip-plain); color: #3a3833; }
+.sf-link-slot { display: flex; }
+.sf-link-slot[hidden] { display: none; }
+.sf .sf-side .sf-link { gap: 5px; background-color: var(--ink); background-image: none; color: #f3f0ea; text-decoration: none; }
+.sf .sf-side .sf-link[data-site="0"] { background-color: var(--block-head-bg); }
+.sf .sf-side .sf-link:hover { background-color: #3a3833; color: #f3f0ea; }
+.sf .sf-side .sf-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.sf-link-icon { width: 11px; height: 11px; }
 /* The insight's link: its site, or a web search for it. Opens in a new tab. */
-.sf-link { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px 0 9px; border-radius: 999px; background: var(--ink); color: #f3f0ea; font-size: 12px; font-weight: 700; text-decoration: none; }
-.sf-link[data-site="0"] { background: #e7e2d8; color: var(--ink); }
-.sf-link[hidden] { display: none; }
-.sf-link:hover { background: #3a3833; color: #f3f0ea; }
-.sf-link[data-site="0"]:hover { background: #ddd7cb; color: var(--ink); }
-.sf-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.sf-link-icon { width: 13px; height: 13px; }
-.sf .sf-tags[hidden] { display: none; }
 
 /* Next: the main action. */
 .sf-next { margin-top: 4px; display: flex; align-items: center; justify-content: center; gap: 12px; height: 58px; border: 0; border-radius: 10px; background: var(--block-head-bg); color: #f3f0ea; font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 20px rgba(28, 28, 28, 0.18); }
@@ -166,6 +166,8 @@
   .sf-card { margin: 4px 16px 0; padding: 14px 14px 16px; }
   .sf-title { gap: 8px; font-size: 23px; line-height: 1.2; }
   .sf .sf-chip { margin-top: 4px; height: 20px; padding: 0 5px; font-size: 10px; }
+  .sf-head { flex-direction: column; gap: 8px; }
+  .sf-side { max-width: none; justify-content: flex-start; margin: 0; }
   .sf-desc { font-size: 15px; line-height: 1.5; }
   .sf-why { font-size: 13px; }
   .sf-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 6px 16px 2px; }

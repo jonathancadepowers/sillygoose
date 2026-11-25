@@ -30,16 +30,6 @@ const LinkIcon: FC = () => (
   </svg>
 );
 
-// The tag mark, as on a video's page.
-const TagIcon: FC = () => (
-  <svg class="tag-icon" viewBox="0 0 24 24" aria-hidden="true">
-    <g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M3 3h8.5L21 12.5 12.5 21 3 11.5z" />
-      <circle cx="7.75" cy="7.75" r="1.1" />
-    </g>
-  </svg>
-);
-
 const Icon: FC<{ d: string; size?: number; cls?: string }> = ({ d, size = 22, cls }) => (
   <svg class={cls} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
     <path d={d} fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" />
@@ -137,31 +127,26 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
                 <span class={`chip chip-${card?.color ?? "blue"} sf-chip`}>{card?.kind ?? ""}</span>
                 <span class="sf-title-text">{card?.title ?? ""}</span>
               </h1>
-              <a class="sf-link" href={card?.link?.href ?? "#"} target="_blank" rel="noopener noreferrer" hidden={!card?.link}>
-                <LinkIcon />
-                <span class="sf-link-text">{card?.link?.label ?? ""}</span>
-                <span aria-hidden="true">↗</span>
-              </a>
+              <ul class="sf-side" aria-label="Tags and link">
+                {(card?.tags ?? []).map((tag) => (
+                  <li class="chip sf-tag">{tag}</li>
+                ))}
+                <li class="sf-link-slot" hidden={!card?.link}>
+                  <a class="chip sf-link" href={card?.link?.href ?? "#"} target="_blank" rel="noopener noreferrer">
+                    <LinkIcon />
+                    <span class="sf-link-text">{card?.link?.label ?? ""}</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                </li>
+              </ul>
             </div>
             <p class="sf-desc">{card?.description ?? ""}</p>
             <p class="sf-why" hidden={!card?.context}>
               <strong>Why it came up:</strong> <span class="sf-why-text">{card?.context ?? ""}</span>
             </p>
-            <div class="sf-foot">
-            <ul class="item-tags sf-tags" aria-label="Tags" hidden={!card?.tags.length}>
-              {(card?.tags ?? []).map((tag) => (
-                <li class="tag">
-                  <TagIcon />
-                  {tag}
-                </li>
-              ))}
-            </ul>
-            </div>
             {/* One tag, for the script to copy when the card changes. */}
             <template class="sf-tag-one">
-              <li class="tag">
-                <TagIcon />
-              </li>
+              <li class="chip sf-tag" />
             </template>
           </div>
           {/* On a phone the card's actions sit in a row here instead of the rail. */}
