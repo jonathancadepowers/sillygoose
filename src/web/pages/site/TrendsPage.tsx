@@ -6,10 +6,10 @@ import type { HiddenName } from "../../admin.js";
 import { KINDS, RANGES, ofKind, type Board, type Kind, type Range, type Said, type Thing } from "../../trends.js";
 
 // Trends: what every analysed video, taken together, is talking about (the numbers: src/web/trends.ts).
-// From the top: the most talked-about tool, with how it came up; the tools picking up and the new
-// ones; the frontier labs' models side by side; the words to know; the full ranked board, a tab per
-// kind; and the takes more than one channel makes. Each thing has a page of its own (TrendPage, below):
-// what every video said about it, a link to each moment, and what comes up with it.
+// Kept short on purpose: the title and the range; the most talked-about tool; three lists of five
+// (tools picking up, new tools, words to know); four ideas going around; and a way into what is
+// hidden. Each thing has a page of its own (TrendPage, below): what every video said about it, a
+// link to each moment, and what comes up with it.
 // The kinds never share a list. What is hidden, for everyone or by the person looking, is already
 // gone from the board this is given.
 
@@ -44,11 +44,6 @@ const RangeBar: FC<{ range: Range; path: string }> = ({ range, path }) => (
   </nav>
 );
 const moment = (publicId: string, seconds: number): string => `/a/${publicId}#t=${seconds}`;
-const LABS: { key: string; name: string }[] = [
-  { key: "anthropic", name: "Anthropic" },
-  { key: "openai", name: "OpenAI" },
-  { key: "google", name: "Google" },
-];
 
 // A section's heading: a dark strip with the kind's colour at its end.
 const Head: FC<{ title: string; what?: string; color?: string; id?: string }> = ({ title, what, color = "yellow", id }) => (
@@ -77,6 +72,25 @@ const Moment: FC<{ s: Said | { publicId: string; seconds: number } }> = ({ s }) 
   </a>
 );
 
+// One short list: a kind's colour, a heading with a rule under it, five names
+// each with a muted count (the first count says what it counts, the rest are bare).
+const Column: FC<{ title: string; color: string; rows: { thing: Thing; n: string }[] }> = ({ title, color, rows }) => (
+  <section class="ts-col">
+    <h2 class="ts-h">
+      <i style={`background: var(--${color})`} aria-hidden="true"></i>
+      {title}
+    </h2>
+    <ol class="ts-list">
+      {rows.map((r) => (
+        <li>
+          <a href={pageOf(r.thing)}>{r.thing.name}</a>
+          <span class="ts-n">{r.n}</span>
+        </li>
+      ))}
+    </ol>
+  </section>
+);
+
 export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Said[] } | null; viewer?: Viewer | null; hiddenLists?: { everyone: HiddenName[]; mine: HiddenName[] | null } }> = ({ board, spotlight, viewer, hiddenLists }) => {
   rangeKey = board.range.key;
   const r = board.range;
@@ -89,238 +103,89 @@ export const TrendsPage: FC<{ board: Board; spotlight: { thing: Thing; said: Sai
       : tools
           .filter((t) => t.videos > t.before)
           .sort((a, b) => b.videos - b.before - (a.videos - a.before) || b.videos - a.videos || b.channels - a.channels)
-          .slice(0, 6);
-  const most = Math.max(1, ...rising.map((t) => Math.max(t.videos, t.before)));
-  const fresh = since == null ? [] : tools.filter((t) => t.first.getTime() >= since).slice(0, 6);
-  const labs = LABS.map((l) => ({ ...l, models: board.labModels.filter((t) => t.lab === l.key).slice(0, 4) })).filter((l) => l.models.length);
-  // Only the kinds there is something of get a tab.
-  const kinds = KINDS.filter((k) => ofKind(board, k.key).length > 0);
-  const terms = ofKind(board, "terms")
-    .filter((t) => t.what)
-    .slice(0, 8);
+          .slice(0, 5);
+  const fresh = since == null ? [] : tools.filter((t) => t.first.getTime() >= since).slice(0, 5);
+  const terms = ofKind(board, "terms").slice(0, 5);
+  const spot = spotlight?.thing ?? null;
   return (
     <SiteLayout title="Trends" current="trends" viewer={viewer}>
-      <article class="analysis trends">
-        <div class="analysis-head">
-          <TrendsIcon />
-          <h1 class="analysis-title">Trends</h1>
+      <article class="analysis trends ts">
+        {/* The title, and the one switch for the whole page: every number is counted over this range. */}
+        <div class="ts-top">
+          <h1 class="ts-title">Trends</h1>
+          <RangeBar range={r} path="/trends" />
         </div>
-        <RangeBar range={r} path="/trends" />
         {board.videos === 0 ? (
           <p class="analysis-summary">No videos came out {inRange(r)}. Try a longer range.</p>
         ) : (
           <>
-            <p class="tr-intro">
-              What {r.days == null ? "all " : ""}{plural(board.videos, "video", "videos")} from {plural(board.channels, "channel", "channels")}{r.days == null ? "" : ` published ${inRange(r)}`} are talking about, ranked by how many different channels bring each thing up. Only what at least one video is about counts, not what they all mention in passing.
-              {hiddenLists && hiddenLists.everyone.length > 0 && (
-                <>
-                  {" "}
-                  {/* A link, not a button, so it wraps with the sentence (a button moves down whole). */}
-                  (<a href="#what-is-hidden" class="tr-hidden-open" role="button" aria-haspopup="dialog">{hiddenLists.everyone.length} obvious and ubiquitous tools, terms, and tips were intentionally hidden.</a>)
-                </>
-              )}
-            </p>
-
-            {spotlight && (
-              <section class="tr-spot">
-                <div class="tr-spot-main">
-                  <p class="tr-kicker">Most talked about {inRange(r)}</p>
-                  <h2 class="tr-spot-name">
-                    <a href={pageOf(spotlight.thing)}>{spotlight.thing.name}</a>
-                  </h2>
-                  <span class={`chip chip-${COLOR[spotlight.thing.kind]}`}>{ONE[spotlight.thing.kind]}</span>
-                  {spotlight.thing.what && <p class="tr-spot-what">{spotlight.thing.what}</p>}
-                  <p class="tr-spot-n">
-                    <b>{spotlight.thing.channels}</b> of {board.channels} channels · {plural(spotlight.thing.videos, "video", "videos")}
+            {spot && (
+              // The most talked-about tool: what it is, how many of the channels bring it up, and its page.
+              <section class="ts-spot">
+                <div>
+                  <p class="ts-kicker">Most talked about</p>
+                  <p class="ts-spot-name">
+                    <a href={pageOf(spot)}>{spot.name}</a>
+                    <span class={`chip chip-${COLOR[spot.kind]}`}>{ONE[spot.kind]}</span>
                   </p>
-                  <p class="tr-dots" aria-hidden="true">
-                    {Array.from({ length: board.channels }, (_, i) => (
-                      <i class={i < spotlight.thing.channels ? "is-on" : undefined}></i>
-                    ))}
-                  </p>
+                  {spot.what && <p class="ts-spot-what">{spot.what}</p>}
                 </div>
-                <div class="tr-spot-said">
-                  <h3 class="tr-label">How it came up</h3>
-                  <ol class="tr-said">
-                    {spotlight.said.slice(0, 3).map((s) => (
-                      <li>
-                        <Moment s={s} />
-                        <div>
-                          <p>{s.context}</p>
-                          <p class="tr-from">
-                            <b>{s.channel}</b> · {s.title}
-                          </p>
-                        </div>
-                      </li>
+                <div class="ts-spot-side">
+                  <p class="ts-spot-n">
+                    {spot.channels} <span>of {board.channels} channels</span>
+                  </p>
+                  <p class="ts-dots" aria-hidden="true" style={`grid-template-columns: repeat(${board.channels}, minmax(0, 1fr))`}>
+                    {Array.from({ length: board.channels }, (_, i) => (
+                      <i class={i < spot.channels ? "is-on" : undefined}></i>
                     ))}
-                  </ol>
-                  <a class="tr-more" href={pageOf(spotlight.thing)}>
-                    All {plural(spotlight.thing.videos, "video", "videos")}, and what comes up with it →
+                  </p>
+                  <a class="ts-spot-go" href={pageOf(spot)}>
+                    See all {plural(spot.videos, "video", "videos")} →
                   </a>
                 </div>
               </section>
             )}
 
-            {since == null && <p class="tr-note">Choose a shorter range to see which tools are picking up and which are new.</p>}
-            {(rising.length > 0 || fresh.length > 0) && (
-              <div class="tr-pair">
-                {rising.length > 0 && (
-                  <section class="tr-box">
-                    <Head title="Tools picking up" what={`Videos in the past ${SPAN[r.key]}, against the ${SPAN[r.key]} before`} color="blue" />
-                    <ol class="tr-rows">
-                      {rising.map((t) => (
-                        <li class="tr-rise">
-                          <a href={pageOf(t)}>{t.name}</a>
-                          <span class="tr-spark" aria-hidden="true">
-                            <i style={`height: ${Math.max(2, Math.round((t.before / most) * 24))}px`}></i>
-                            <i class="is-now" style={`height: ${Math.max(2, Math.round((t.videos / most) * 24))}px`}></i>
-                          </span>
-                          <span class="tr-delta" aria-label={`${t.before} videos before, ${t.videos} in the past ${SPAN[r.key]}`}>
-                            +{t.videos - t.before}
-                          </span>
-                        </li>
-                      ))}
-                    </ol>
-                  </section>
-                )}
-                {fresh.length > 0 && (
-                  <section class="tr-box">
-                    <Head title="New tools on the radar" what={`First turned up in the past ${SPAN[r.key]}`} color="blue" />
-                    <ol class="tr-rows">
-                      {fresh.map((t) => (
-                        <li class="tr-new">
-                          <p>
-                            <a href={pageOf(t)}>{t.name}</a>
-                            <span class="tr-dim">
-                              {day(t.first)} · {plural(t.channels, "channel", "channels")}
-                            </span>
-                          </p>
-                          {t.what && <p class="tr-def">{t.what}</p>}
-                        </li>
-                      ))}
-                    </ol>
-                  </section>
-                )}
-              </div>
-            )}
-
-            {labs.length > 0 && (
-              <section class="tr-box tr-wide">
-                <Head title="The model race" what={`Which of each frontier lab's models the channels bring up ${inRange(r)}`} color="purple" />
-                <div class="tr-labs">
-                  {labs.map((l) => (
-                    <div class="tr-lab">
-                      <h3>
-                        {l.name}
-                      </h3>
-                      <ol>
-                        {l.models.map((m) => (
-                          <li>
-                            {board.things.some((t) => t.id === m.id) ? <a href={pageOf(m)}>{m.name}</a> : <span>{m.name}</span>}
-                            <Bar n={m.channels} of={board.channels} />
-                            <span class="tr-n">{m.channels}</span>
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                  ))}
-                </div>
-                <p class="tr-foot">Bars are channels out of {board.channels}.</p>
-              </section>
-            )}
-
-            {terms.length > 0 && (
-              <section class="tr-box tr-wide">
-                <Head title="Words to know" what={`The jargon the most channels used ${inRange(r)}, in plain words`} color="orange" />
-                <dl class="tr-terms">
-                  {terms.map((t) => (
-                    <div>
-                      <dt>
-                        <a href={pageOf(t)}>{t.name}</a>
-                        <span class="tr-dim">{plural(t.channels, "channel", "channels")}</span>
-                      </dt>
-                      <dd>{t.what}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </section>
-            )}
-
-            <section class="tr-box tr-wide tr-board" id="board" data-kind="tools">
-              <Head title="The full board" what={`Everything ${inRange(r)}, ranked by how many channels bring it up. One kind at a time.`} color="yellow" />
-              <div class="tr-tabs" role="group" aria-label="Kind">
-                {kinds.map((k) => (
-                  <button type="button" class="tr-tab" data-kind={k.key} aria-pressed={k.key === "tools" ? "true" : "false"}>
-                    {k.title} <b>{ofKind(board, k.key).length}</b>
-                  </button>
-                ))}
-              </div>
-              {kinds.map((k) => (
-                <table class="tr-table" data-kind={k.key}>
-                  <thead>
-                    <tr>
-                      <th scope="col" class="tr-c-n">
-                        #
-                      </th>
-                      <th scope="col">Name</th>
-                      <th scope="col" class="tr-c-what">
-                        What it is
-                      </th>
-                      <th scope="col" class="tr-c-ch">
-                        Channels of {board.channels}
-                      </th>
-                      <th scope="col" class="tr-c-v">
-                        Videos
-                      </th>
-                      <th scope="col" class="tr-c-hide">
-                        <span class="sr-only">Hide</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ofKind(board, k.key)
-                      .slice(0, 40)
-                      .map((t, i) => (
-                        <tr class="trend-row">
-                          <td class="tr-c-n">{i + 1}</td>
-                          <td class="tr-c-name">
-                            <a href={pageOf(t)}>{t.name}</a>
-                          </td>
-                          <td class="tr-c-what">{t.what}</td>
-                          <td class="tr-c-ch">
-                            <Bar n={t.channels} of={board.channels} />
-                            <span class="tr-n">{t.channels}</span>
-                          </td>
-                          <td class="tr-c-v">{t.videos}</td>
-                          <td class="tr-c-hide">
-                            <HideMark id={t.item} name={t.name} hidden={false} tips noun={ONE[k.key].toLowerCase()} />
-                          </td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </table>
-              ))}
-            </section>
+            <div class="ts-cols">
+              {since == null ? (
+                <p class="ts-note">Choose a week, 2 weeks or a month to see which tools are picking up and which are new.</p>
+              ) : (
+                <>
+                  <Column title="Tools picking up" color="blue" rows={rising.map((t, i) => ({ thing: t, n: i === 0 ? `+${t.videos - t.before} videos` : `+${t.videos - t.before}` }))} />
+                  <Column title="New tools" color="blue" rows={fresh.map((t, i) => ({ thing: t, n: i === 0 ? plural(t.channels, "channel", "channels") : String(t.channels) }))} />
+                </>
+              )}
+              <Column title="Words to know" color="orange" rows={terms.map((t, i) => ({ thing: t, n: i === 0 ? plural(t.channels, "channel", "channels") : String(t.channels) }))} />
+            </div>
 
             {board.takes.length > 0 && (
-              <section class="tr-box tr-wide">
-                <Head title="Ideas going around" what={`Tips and takes more than one channel made ${inRange(r)}`} color="green" />
-                <ol class="tr-takes">
-                  {board.takes.slice(0, 10).map((t) => (
+              <section class="ts-col ts-ideas">
+                <h2 class="ts-h">
+                  <i style="background: var(--green)" aria-hidden="true"></i>
+                  Ideas going around
+                </h2>
+                <ol class="ts-list">
+                  {board.takes.slice(0, 4).map((t) => (
                     <li>
-                      <p>{t.text}</p>
-                      <p class="tr-from">
-                        <Moment s={t} />
-                        <span>
-                          {plural(t.channels.length, "channel", "channels")}: {t.channels.join(", ")}
-                        </span>
-                      </p>
+                      <Moment s={t} />
+                      <a class="ts-take" href={moment(t.publicId, t.seconds)}>
+                        {t.text}
+                      </a>
+                      <span class="ts-n ts-who">{t.channels.join(", ")}</span>
                     </li>
                   ))}
                 </ol>
               </section>
             )}
           </>
+        )}
+        {hiddenLists && hiddenLists.everyone.length + (hiddenLists.mine?.length ?? 0) > 0 && (
+          <p class="ts-foot">
+            {/* The way into the list of what is left out on purpose (site.ts opens it). */}
+            <a href="#what-is-hidden" class="tr-hidden-open" role="button" aria-haspopup="dialog">
+              What’s hidden from Trends
+            </a>
+          </p>
         )}
       </article>
       {hiddenLists && <HiddenBox lists={hiddenLists} signedIn={!!viewer} />}
@@ -440,13 +305,6 @@ const siteName = (link: string): string => {
     return link;
   }
 };
-
-// A rising line of three bars.
-const TrendsIcon: FC = () => (
-  <svg class="analysis-icon" viewBox="0 0 32 24" role="img" aria-label="Trends">
-    <path fill="currentColor" d="M2 14h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2Zm11-7h6a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm11-7h6a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2Z" />
-  </svg>
-);
 
 // What is left off the board, read-only, from the line under the intro: what is
 // hidden for everyone (the obvious and the everywhere: YouTube, ChatGPT...),
