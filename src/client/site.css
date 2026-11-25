@@ -284,6 +284,9 @@ td.tr-c-ch { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-it
 /* A thing's own page. */
 .tr-back { display: inline-flex; align-items: center; min-height: 36px; font-size: 14px; font-weight: 700; text-decoration: none; }
 .tr-thing-head { margin-top: 10px; }
+.tr-thing-head .tr-visit { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; margin-top: 18px; padding: 0 22px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; }
+.tr-thing-head .tr-visit:hover { background: #3a3833; color: #fff; }
+.tr-visit span { font-size: 15px; }
 /* The kind chip sits on a line of its own, with room under it before the name. */
 .tr-thing-head .chip { display: table; margin-bottom: 14px; }
 .tr-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 22px 0 0; }

@@ -347,6 +347,13 @@ export const TrendPage: FC<{ thing: Thing; board: Board; said: Said[]; withs: { 
           <span class={`chip chip-${COLOR[thing.kind]}`}>{ONE[thing.kind]}</span>
           <h1 class="tr-thing-name">{thing.name}</h1>
           {thing.what && <p class="tr-spot-what">{thing.what}</p>}
+          {/* A tool's own site, up front: it is the first thing someone reading about a tool wants. */}
+          {thing.kind !== "terms" && thing.link && (
+            <a class="tr-visit" href={thing.link} target="_blank" rel="noopener noreferrer">
+              Visit {siteName(thing.link)}
+              <span aria-hidden="true">↗</span>
+            </a>
+          )}
         </div>
         <div class="tr-stats">
           <p>
@@ -413,7 +420,7 @@ export const TrendPage: FC<{ thing: Thing; board: Board; said: Said[]; withs: { 
                 </div>
               </section>
             )}
-            {thing.link && (
+            {thing.kind === "terms" && thing.link && (
               <a class="tr-site" href={thing.link} target="_blank" rel="noopener noreferrer">
                 {thing.link.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")} ↗
               </a>
@@ -423,6 +430,15 @@ export const TrendPage: FC<{ thing: Thing; board: Board; said: Said[]; withs: { 
       </article>
     </SiteLayout>
   );
+};
+
+// "blender.org" from "https://www.blender.org/download/": the site, not the page.
+const siteName = (link: string): string => {
+  try {
+    return new URL(link).hostname.replace(/^www\./, "");
+  } catch {
+    return link;
+  }
 };
 
 // A rising line of three bars.
