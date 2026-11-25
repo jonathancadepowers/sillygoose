@@ -4,8 +4,7 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { config, isProduction } from "../../config.js";
 import { viewerFrom } from "./auth.js";
 import { ShufflePage } from "../pages/site/ShufflePage.js";
-import { followedCount, forgetSeen, loadCard, markSeen, moveSeen, pickNext, shufflerOf, SHUFFLE_KINDS, type Shuffler } from "../shuffle.js";
-import type { ItemSection } from "../../db/schema.js";
+import { cleanPrefs, followedCount, forgetSeen, loadCard, loadPrefs, markSeen, moveSeen, pickNext, savePrefs, shufflerOf, type ShufflePrefs, type Shuffler } from "../shuffle.js";
 
 // Shuffle: one insight at a time (shuffle.ts picks them, ShufflePage.tsx shows them).
 //
@@ -14,6 +13,10 @@ import type { ItemSection } from "../../db/schema.js";
 //   GET  /shuffle/<item>.json  that card as data (the browser's back and forward)
 //   POST /shuffle/next       {"seen": <the card now showing>, "exclude": [...], "ahead": [cards waiting], "kinds": ["tool", "term", "argument"]}: one more (no kinds: all three)
 //   POST /shuffle/reset      forget what this person has been shown
+//   POST /shuffle/prefs      {"kinds": [...], "range": "day"|"week"|"month"|null}: kept on the account
+//
+// Signed in, the filters (which kinds, how recent) are kept on the account, so
+// they are as they were left on any device. Signed out, they start empty.
 //
 // Someone not signed in is known by a random id in the sg_shuffle cookie, kept
 // for a year and used for nothing else. On signing in, what they were shown
@@ -51,10 +54,11 @@ const fromSite = (c: Context): boolean => {
 shuffleRoutes.get("/shuffle", async (c) => {
   c.header("Cache-Control", "private, no-store");
   const s = await shufflerFor(c, true);
-  const next = await pickNext(s);
+  const prefs = s?.userId ? await loadPrefs(s.userId) : null;
+  const next = await pickNext(s, [], [], prefs?.kinds ?? [], prefs?.range ?? null);
   if (next) return c.redirect(`/shuffle/${next}`, 302);
   const viewer = await viewerFrom(c);
-  return c.html(<ShufflePage viewer={viewer} card={null} channels={await followedCount()} />);
+  return c.html(<ShufflePage viewer={viewer} card={null} prefs={prefs} channels={await followedCount()} />);
 });
 
 shuffleRoutes.get("/shuffle/:id{[0-9a-f-]+\\.json}", async (c) => {
@@ -72,21 +76,22 @@ shuffleRoutes.get("/shuffle/:id{[0-9a-f-]+}", async (c) => {
   if (!card) return c.redirect("/shuffle", 302);
   if (s) await markSeen(s, card.id);
   const viewer = await viewerFrom(c);
-  return c.html(<ShufflePage viewer={viewer} card={card} channels={await followedCount()} />);
+  const prefs: ShufflePrefs | null = s?.userId ? await loadPrefs(s.userId) : null;
+  return c.html(<ShufflePage viewer={viewer} card={card} prefs={prefs} channels={await followedCount()} />);
 });
 
 shuffleRoutes.post("/shuffle/next", async (c) => {
   if (!fromSite(c)) return c.json({ error: "Not understood." }, 400);
   c.header("Cache-Control", "private, no-store");
   const s = await shufflerFor(c, true);
-  const body = (await c.req.json().catch(() => null)) as { seen?: unknown; exclude?: unknown; ahead?: unknown; kinds?: unknown } | null;
+  const body = (await c.req.json().catch(() => null)) as { seen?: unknown; exclude?: unknown; ahead?: unknown; kinds?: unknown; range?: unknown } | null;
   if (s && typeof body?.seen === "string") await markSeen(s, body.seen);
   const exclude = Array.isArray(body?.exclude) ? body.exclude.filter((x): x is string => typeof x === "string").slice(0, 200) : [];
-  const kinds = Array.isArray(body?.kinds) ? body.kinds.filter((k): k is ItemSection => SHUFFLE_KINDS.includes(k as ItemSection)) : [];
+  const { kinds, range } = cleanPrefs(body?.kinds, body?.range);
   const ahead = Array.isArray(body?.ahead) ? body.ahead.filter((x): x is string => typeof x === "string").slice(0, 5) : [];
   // A card that turns out not to be showable (gone since it was picked) is skipped.
   for (let tries = 0; tries < 3; tries++) {
-    const id = await pickNext(s, exclude, ahead, kinds);
+    const id = await pickNext(s, exclude, ahead, kinds, range);
     if (!id) return c.json({ card: null, channels: await followedCount() });
     const card = await loadCard(s, id);
     if (card) return c.json({ card });
@@ -100,4 +105,13 @@ shuffleRoutes.post("/shuffle/reset", async (c) => {
   const s = await shufflerFor(c, false);
   if (s) await forgetSeen(s);
   return c.json({ ok: true });
+});
+
+shuffleRoutes.post("/shuffle/prefs", async (c) => {
+  if (!fromSite(c)) return c.json({ error: "Not understood." }, 400);
+  const viewer = await viewerFrom(c);
+  if (!viewer) return c.json({ kept: false });
+  const body = (await c.req.json().catch(() => null)) as { kinds?: unknown; range?: unknown } | null;
+  await savePrefs(viewer.id, cleanPrefs(body?.kinds, body?.range));
+  return c.json({ kept: true });
 });

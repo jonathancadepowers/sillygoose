@@ -92,9 +92,14 @@ function askName(opts: { suggest: string; rename?: boolean }): Promise<string | 
 }
 
 // The Share switch, for someone signed in: to the share page (made now, or the one made before).
-export async function shareInsight(item: string, button: HTMLButtonElement): Promise<void> {
+// `newTab` (Shuffle): the share page opens in a new tab. When no name will be asked for first
+// (`named`), the tab is opened at once, while the press still allows it, and filled once the
+// share is made; otherwise it opens after the name is given, or this tab goes there if the
+// browser will not open one.
+export async function shareInsight(item: string, button: HTMLButtonElement, opts: { newTab?: boolean; named?: boolean } = {}): Promise<void> {
   if (button.disabled) return;
   button.disabled = true;
+  let tab: Window | null = opts.newTab && opts.named ? window.open("", "_blank") : null;
   try {
     let r = await post("/me/shares", { item });
     if (r.ok && r.data.needName) {
@@ -103,11 +108,15 @@ export async function shareInsight(item: string, button: HTMLButtonElement): Pro
       r = await post("/me/shares", { item });
     }
     if (r.ok && typeof r.data.path === "string") {
-      location.assign(r.data.path);
+      const path = r.data.path;
+      if (tab) tab.location.href = path;
+      else if (!opts.newTab || !window.open(path, "_blank")) location.assign(path);
+      tab = null;
       return;
     }
     flash(String(r.data.error ?? "That could not be shared. Try again in a moment."));
   } finally {
+    tab?.close();
     button.disabled = false;
   }
 }

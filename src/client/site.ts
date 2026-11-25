@@ -1151,7 +1151,9 @@ if (signedIn) {
     // On the Trends page the switch sits in a row's heading, which a press would otherwise open.
     if (button.closest("summary")) e.preventDefault();
     if (button.dataset.mark === "share") {
-      void shareInsight(item, button);
+      // From Shuffle, the share page opens in a new tab.
+      const shuffle = button.closest<HTMLElement>(".sf");
+      void shareInsight(item, button, shuffle ? { newTab: true, named: shuffle.dataset.named === "1" } : {});
       return;
     }
     if (button.dataset.mark === "hide") {

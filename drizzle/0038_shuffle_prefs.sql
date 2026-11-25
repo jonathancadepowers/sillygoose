@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "shuffle_prefs" jsonb;

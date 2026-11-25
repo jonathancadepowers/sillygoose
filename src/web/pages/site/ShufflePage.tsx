@@ -1,7 +1,7 @@
 import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
 import type { Viewer } from "../../auth/session.js";
-import { LEAD_SECONDS, type ShuffleCard } from "../../shuffle.js";
+import { LEAD_SECONDS, type ShuffleCard, type ShufflePrefs } from "../../shuffle.js";
 import { postedAgo } from "../../../shared/ago.js";
 
 // Shuffle: one insight at a time, like Shorts (Direction B on the design
@@ -47,13 +47,14 @@ const SoundIcons: FC = () => (
   </>
 );
 
-export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; channels: number }> = ({ viewer, card, channels }) => (
+export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; prefs: ShufflePrefs | null; channels: number }> = ({ viewer, card, prefs, channels }) => (
   <SiteLayout title={card ? `${card.title} · Shuffle` : "Shuffle"} current="shuffle" viewer={viewer}>
-    <div class="sf" data-state={card ? "card" : "end"} data-loading="1" data-sound="off" data-lead={LEAD_SECONDS}>
-      <script type="application/json" class="sf-data" dangerouslySetInnerHTML={{ __html: JSON.stringify({ card }).replace(/</g, "\\u003c") }} />
+    <div class="sf" data-state={card ? "card" : "end"} data-loading="1" data-sound="off" data-named={viewer?.displayName ? "1" : undefined} data-lead={LEAD_SECONDS}>
+      <script type="application/json" class="sf-data" dangerouslySetInnerHTML={{ __html: JSON.stringify({ card, prefs }).replace(/</g, "\\u003c") }} />
       <div class="sf-stage">
         <article class="sf-col" aria-live="polite">
-          <div class="sf-top">
+          {/* The filters: which kinds, and how recent. Signed in, they are kept on the account. */}
+          <div class="sf-filters">
             <div class="sf-kinds" role="group" aria-label="Which insights to show">
               <button type="button" class="sf-kind" data-kind="" aria-pressed="true">
                 All
@@ -68,6 +69,19 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
                 Tips
               </button>
             </div>
+            <div class="sf-kinds sf-when" role="group" aria-label="How recent the videos are">
+              <button type="button" class="sf-range" data-range="day" aria-pressed="false">
+                Past Day
+              </button>
+              <button type="button" class="sf-range" data-range="week" aria-pressed="false">
+                Past Week
+              </button>
+              <button type="button" class="sf-range" data-range="month" aria-pressed="false">
+                Past Month
+              </button>
+            </div>
+          </div>
+          <div class="sf-top">
             <p class="sf-credit" title={card ? `From ${card.channel ?? ""} · ${card.video ?? ""}` : undefined}>
               <span class="sf-from">From</span> <strong class="sf-channel">{card?.channel ?? ""}</strong> <span class="sf-video-title">· {card?.video ?? ""}</span>{" "}
               <span class="sf-posted">{card?.posted ? `· ${postedAgo(new Date(card.posted))}` : ""}</span>
@@ -141,7 +155,7 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
             <button type="button" class="mark sf-act" data-mark="share" data-item={card?.id ?? ""}>
               Share
             </button>
-            <a class="sf-act sf-open" href={card?.page ?? "/library"}>
+            <a class="sf-act sf-open" href={card?.page ?? "/library"} target="_blank" rel="noopener">
               Analysis
             </a>
           </div>
@@ -173,7 +187,7 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
               <Icon d={PATHS.share} />
             </span>
           </button>
-          <a class="sf-rail-btn sf-open" href={card?.page ?? "/library"} aria-label="Open the full analysis" data-tip="Full analysis (A)">
+          <a class="sf-rail-btn sf-open" href={card?.page ?? "/library"} target="_blank" rel="noopener" aria-label="Open the full analysis in a new tab" data-tip="Full analysis (A)">
             <span class="sf-disc">
               <Icon d={PATHS.open} />
             </span>
@@ -194,7 +208,7 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
             Start Over From the Top
           </button>
           <button type="button" class="sf-all" hidden>
-            Show All Three Kinds
+            Clear the Filters
           </button>
         </div>
       </section>

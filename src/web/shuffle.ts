@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
-import { itemMarks, shuffleSeen, type ItemSection } from "../db/schema.js";
+import { itemMarks, shuffleSeen, users, type ItemSection } from "../db/schema.js";
 import { defaultThings } from "./admin.js";
 import { hiddenThings } from "./notebook.js";
 import { KIND_OF } from "./shares.js";
@@ -20,6 +20,25 @@ import { KIND_OF } from "./shares.js";
 export const LEAD_SECONDS = 10;
 
 export const SHUFFLE_KINDS: ItemSection[] = ["tool", "term", "argument"];
+
+// How recent the videos: the past day, week or month (null: any time).
+export const SHUFFLE_RANGES = { day: 1, week: 7, month: 30 } as const;
+export type ShuffleRange = keyof typeof SHUFFLE_RANGES;
+export type ShufflePrefs = { kinds: ItemSection[]; range: ShuffleRange | null };
+export const cleanPrefs = (kinds: unknown, range: unknown): ShufflePrefs => {
+  let k = Array.isArray(kinds) ? SHUFFLE_KINDS.filter((x) => kinds.includes(x)) : [];
+  if (k.length === SHUFFLE_KINDS.length) k = [];
+  return { kinds: k, range: typeof range === "string" && range in SHUFFLE_RANGES ? (range as ShuffleRange) : null };
+};
+
+// A signed-in person's filters, as they last left them.
+export async function loadPrefs(userId: string): Promise<ShufflePrefs> {
+  const u = await db.query.users.findFirst({ where: eq(users.id, userId), columns: { shufflePrefs: true } });
+  return cleanPrefs(u?.shufflePrefs?.kinds, u?.shufflePrefs?.range);
+}
+export async function savePrefs(userId: string, prefs: ShufflePrefs): Promise<void> {
+  await db.update(users).set({ shufflePrefs: prefs }).where(eq(users.id, userId));
+}
 
 export type ShuffleCard = {
   id: string;
@@ -75,8 +94,10 @@ const ELIGIBLE = sql`
 // The next card's id for this person, or null when they have seen them all.
 // `exclude`: cards they have now but not yet been shown (the one waiting).
 // `ahead`: the cards waiting to be shown, oldest first; for variety they count as the latest.
-// `kinds`: which of tools, terms and tips to show (empty: all three).
-export async function pickNext(s: Shuffler | null, exclude: string[] = [], ahead: string[] = [], kinds: ItemSection[] = []): Promise<string | null> {
+// `kinds`: which of tools, terms and tips to show (empty: all three). `range`: only videos from
+// the past day, week or month (null: any time).
+export async function pickNext(s: Shuffler | null, exclude: string[] = [], ahead: string[] = [], kinds: ItemSection[] = [], range: ShuffleRange | null = null): Promise<string | null> {
+  const days = range ? SHUFFLE_RANGES[range] : null;
   const only = kinds.filter((k) => SHUFFLE_KINDS.includes(k));
   const hidden = await hiddenFor(s);
   const viewer = s?.key ?? "";
@@ -112,6 +133,7 @@ export async function pickNext(s: Shuffler | null, exclude: string[] = [], ahead
       select l.id from listed l
       where l.nth = 1
         and (${only.length === 0} or l.section = any(${sql.raw(`array[${only.map((k) => `'${k}'`).join(",") || "''"}]::text[]`)}))
+        and (${days}::int is null or l.at >= now() - make_interval(days => ${days}::int))
         and not exists (select 1 from shuffle_seen ss where ss.viewer = ${viewer} and ss.item_id = l.id)
         and (l.thing is null or not (l.thing = any(${sql.raw(arrayOf(hidden))})))
         and not (l.id = any(${sql.raw(arrayOf(skip))}))

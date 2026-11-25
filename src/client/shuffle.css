@@ -13,6 +13,12 @@
    so it sits close to the video and further from the controls. */
 .sf-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .sf-kinds { flex: none; }
+/* The filters' own row, above the video's row. */
+.sf-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.sf-range { height: 28px; padding: 0 11px; border: 0; border-radius: 999px; background: transparent; color: #55514a; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.sf-range:hover { color: var(--ink); }
+.sf-range[aria-pressed="true"] { background: var(--ink); color: #f3f0ea; }
+.sf-range:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 /* The video's chip: its channel, its title cut short (whole on hover) and how long ago it came out. */
 .sf-credit { flex: 1; min-width: 0; height: 34px; margin: 0; padding: 0 14px; box-sizing: border-box; display: flex; align-items: center; gap: 5px; border-radius: 999px; background: #e7e2d8; font-size: 12px; font-weight: 600; color: #55514a; white-space: nowrap; }
 .sf-from { display: none; }
@@ -134,6 +140,7 @@
 /* A phone. */
 @media (max-width: 760px) {
   .sf-top { padding: 0 16px; margin-bottom: 4px; }
+  .sf-filters { padding: 0 16px; justify-content: flex-start; }
   /* Too narrow for one row: the video's chip takes a row of its own under the other two. */
   .sf-top { flex-wrap: wrap; }
   .sf-kinds { margin-right: auto; }

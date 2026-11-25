@@ -289,6 +289,9 @@ export const users = pgTable(
     // own). Asked for the first time they share, never at sign-up; null until
     // then. The email address is never shown anywhere.
     displayName: text("display_name"),
+    // Shuffle's filters as they last left them: which kinds, and how recent
+    // (src/web/shuffle.ts). Null until they first change one.
+    shufflePrefs: jsonb("shuffle_prefs").$type<{ kinds: string[]; range: string | null }>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("users_email").on(t.email), uniqueIndex("users_username").on(t.username)],
