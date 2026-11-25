@@ -183,6 +183,10 @@ export function startShuffle(signedIn: boolean): void {
   const $ = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
   const $$ = <T extends Element = HTMLElement>(sel: string) => Array.from(root.querySelectorAll<T>(sel));
   const frames = $(".sf-frames");
+  // How far down the page Shuffle starts (below the navbar), so the stylesheet can centre it in the rest of the window.
+  const measure = () => root.style.setProperty("--sf-top", `${Math.round(root.getBoundingClientRect().top + scrollY)}px`);
+  measure();
+  window.addEventListener("resize", measure);
   const col = $(".sf-col");
   const data = JSON.parse($("script.sf-data").textContent || "{}") as { card: Card | null; prefs: { kinds: string[]; range: string | null } | null };
 

@@ -1,7 +1,11 @@
 /* Shuffle (ShufflePage.tsx, shuffle.ts): one insight at a time, Direction B. */
 
-.sf { position: relative; min-height: calc(100vh - 64px); min-height: calc(100dvh - 64px); overflow: hidden; }
-.sf-stage { display: flex; justify-content: center; align-items: flex-start; gap: 28px; padding: 16px 40px 48px; }
+/* The whole of Shuffle sits in the middle of the window, top to bottom, whatever
+   its size: the page below the navbar is at least the rest of the window, and
+   its contents are centred in it (--sf-top: the space above, set by shuffle.ts).
+   When the window is too short, it simply starts at the top. */
+.sf { position: relative; display: flex; flex-direction: column; justify-content: center; min-height: calc(100vh - var(--sf-top, 68px)); min-height: calc(100dvh - var(--sf-top, 68px)); box-sizing: border-box; overflow: hidden; }
+.sf-stage { display: flex; justify-content: center; align-items: flex-start; gap: 28px; padding: 24px 40px; }
 .sf-col { width: 640px; max-width: 100%; display: flex; flex-direction: column; gap: 10px; transition: transform 0.24s ease, opacity 0.24s ease; }
 .sf-col[data-go="up"] { animation: sf-in-up 0.26s ease; }
 .sf-col[data-go="down"] { animation: sf-in-down 0.26s ease; }
@@ -176,7 +180,7 @@
   .sf .sf-act { width: auto; display: flex; align-items: center; justify-content: center; height: 44px; padding: 0; border: 1px solid #cfc8bb; border-radius: 999px; background: var(--block-bg); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
   .sf .sf-act.mark[aria-pressed="true"] { background: var(--yellow); border-color: var(--ink); }
   .sf-next { margin: 4px 16px 0; height: 54px; font-size: 17px; }
-  .sf-stage { padding-bottom: 32px; }
+  .sf-stage { padding-bottom: 16px; }
   .sf-end { margin: 30px auto; }
   .sf-end h1 { font-size: 32px; }
 }
