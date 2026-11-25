@@ -176,6 +176,8 @@ const clock = (s: number): string => {
 };
 
 export function startShuffle(signedIn: boolean): void {
+  // An administrator's menu has the Admin link (as site.ts tells).
+  const isAdmin = !!document.querySelector('.nav-drop a[href="/admin"]');
   const root = document.querySelector<HTMLElement>(".sf");
   if (!root) return;
   const $ = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
@@ -465,20 +467,42 @@ export function startShuffle(signedIn: boolean): void {
     menu = document.createElement("div");
     menu.className = "sf-menu";
     menu.setAttribute("role", "menu");
-    const hide = document.createElement("button");
-    hide.type = "button";
-    hide.className = "mark sf-menu-hide";
-    hide.dataset.mark = "hide";
-    hide.dataset.item = c.id;
-    hide.setAttribute("aria-pressed", "false");
-    hide.setAttribute("role", "menuitem");
-    hide.textContent = `Hide this ${c.kind.toLowerCase()} from future analyses`;
-    menu.append(hide);
+    const noun = c.kind.toLowerCase();
+    const item = (label: string) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("role", "menuitem");
+      b.textContent = label;
+      menu!.append(b);
+      return b;
+    };
+    if (!signedIn) {
+      // Signed out: the same Hide switch as on a video's page, which offers an account (site.ts).
+      const hide = item(`Hide this ${noun} from future analyses`);
+      hide.className = "mark";
+      hide.dataset.mark = "hide";
+      hide.dataset.item = c.id;
+      hide.setAttribute("aria-pressed", "false");
+    } else {
+      // Signed in: hidden at once. An administrator sees both choices: just for them, or for everyone.
+      const choices: [string, string | undefined][] = isAdmin
+        ? [
+            [`Hide this ${noun} just for me`, "me"],
+            [`Hide this ${noun} for everyone`, "all"],
+          ]
+        : [[`Hide this ${noun} from future analyses`, undefined]];
+      for (const [label, scope] of choices)
+        item(label).addEventListener("click", async () => {
+          closeMenu();
+          const r = await post(`/me/items/${encodeURIComponent(c.id)}/hide`, scope ? { on: true, scope } : { on: true });
+          if (r) document.dispatchEvent(new CustomEvent("sg:hidden", { detail: { item: c.id, on: true } }));
+        });
+    }
     document.body.append(menu);
     // At the pointer, kept on the screen.
     menu.style.left = `${Math.max(8, Math.min(e.clientX, innerWidth - menu.offsetWidth - 8))}px`;
     menu.style.top = `${Math.max(8, Math.min(e.clientY, innerHeight - menu.offsetHeight - 8))}px`;
-    hide.focus();
+    menu.querySelector<HTMLButtonElement>("button")?.focus();
   });
   // A press anywhere else, Escape, or scrolling puts it away. (A press on its
   // Hide is left to site.ts, which may open the who-for choice beside it.)

@@ -179,6 +179,6 @@
 
 /* The video's right-click menu: Hide, in the style of the who-for menu. */
 .sf-menu { position: fixed; z-index: 60; display: grid; min-width: 232px; padding: 4px; background: #f7f5ef; border: 1px solid #cfc9bc; border-radius: 8px; box-shadow: 0 6px 18px rgba(30, 22, 10, 0.16); }
-.sf-menu .mark { display: block; width: auto; height: auto; padding: 8px 10px; font: inherit; font-size: 13.5px; line-height: 18px; text-align: left; color: var(--ink); background: none; border: 0; border-radius: 5px; cursor: pointer; }
-.sf-menu .mark:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
-@media (hover: hover) { .sf-menu .mark:hover { background-color: rgba(60, 45, 25, 0.07); } }
+.sf-menu button { display: block; width: auto; height: auto; padding: 8px 10px; font: inherit; font-size: 13.5px; line-height: 18px; text-align: left; color: var(--ink); background: none; border: 0; border-radius: 5px; cursor: pointer; }
+.sf-menu button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+@media (hover: hover) { .sf-menu button:hover { background-color: rgba(60, 45, 25, 0.07); } }
