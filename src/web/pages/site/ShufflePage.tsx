@@ -1,0 +1,161 @@
+import type { FC } from "hono/jsx";
+import { SiteLayout } from "./SiteLayout.js";
+import type { Viewer } from "../../auth/session.js";
+import { LEAD_SECONDS, type ShuffleCard } from "../../shuffle.js";
+
+// Shuffle: one insight at a time, like Shorts (Direction B on the design
+// canvas). A centred column: Previous, the creator, the video from ten
+// seconds before the moment with a countdown, the insight, then Next. To the
+// right, the card's own actions. The browser script (src/client/shuffle.ts)
+// swaps cards in place, keeps the next one loading, and keeps the address
+// in step, so every card has its own page too.
+
+const PATHS = {
+  muted: "M4 9h4l5-4v14l-5-4H4zM17 9l4 6M21 9l-4 6",
+  loud: "M4 9h4l5-4v14l-5-4H4zM17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12",
+  pin: "M9 4h6l-1 6 3 3H7l3-3zM12 13v7",
+  share: "M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v7h14v-7",
+  open: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
+};
+
+const Icon: FC<{ d: string; size?: number; cls?: string }> = ({ d, size = 22, cls }) => (
+  <svg class={cls} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+    <path d={d} fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" />
+  </svg>
+);
+
+const SoundIcons: FC = () => (
+  <>
+    <svg class="sf-ic-muted" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={PATHS.muted} fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+    </svg>
+    <svg class="sf-ic-loud" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={PATHS.loud} fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+    </svg>
+  </>
+);
+
+export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; channels: number }> = ({ viewer, card, channels }) => (
+  <SiteLayout title={card ? `${card.title} · Shuffle` : "Shuffle"} current="shuffle" viewer={viewer}>
+    <div class="sf" data-state={card ? "card" : "end"} data-sound="off" data-lead={LEAD_SECONDS}>
+      <script type="application/json" class="sf-data" dangerouslySetInnerHTML={{ __html: JSON.stringify({ card }).replace(/</g, "\\u003c") }} />
+      <div class="sf-stage">
+        <article class="sf-col" aria-live="polite">
+          <button type="button" class="sf-prev" aria-label="Previous insight" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" />
+            </svg>
+            Previous
+          </button>
+          <p class="sf-credit">
+            <span class="sf-from">From</span> <strong class="sf-channel">{card?.channel ?? ""}</strong> <span class="sf-video-title">· {card?.video ?? ""}</span>
+          </p>
+          <div class="sf-video">
+            <div class="sf-frames" />
+            {/* Over the player, so a press, a swipe or a key stays with this page: a press pauses or plays. */}
+            <button type="button" class="sf-hit" aria-label="Pause or play the video" />
+            <span class="sf-count" aria-live="off">
+              <svg class="sf-ring" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+                <circle cx="13" cy="13" r="10" fill="none" stroke="rgba(243,240,234,0.25)" stroke-width="3" />
+                <circle class="sf-ring-left" cx="13" cy="13" r="10" fill="none" stroke="#f3743a" stroke-width="3" stroke-dasharray="62.8" stroke-dashoffset="0" transform="rotate(-90 13 13)" />
+              </svg>
+              <svg class="sf-tick" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span class="sf-count-text">{card ? `Comes up in ${Math.round(card.seconds - card.start)}` : ""}</span>
+            </span>
+            <button type="button" class="sf-sound sf-sound-pill" aria-label="Turn sound on">
+              <SoundIcons />
+              <span class="sf-sound-word">Sound off</span>
+            </button>
+            <span class="sf-bar" aria-hidden="true">
+              <span class="sf-bar-played" />
+              <span class="sf-bar-mark" />
+            </span>
+          </div>
+          <div class="sf-card">
+            <h1 class="sf-title">
+              <span class={`chip chip-${card?.color ?? "blue"} sf-chip`}>{card?.kind ?? ""}</span>
+              <span class="sf-title-text">{card?.title ?? ""}</span>
+            </h1>
+            <p class="sf-desc">{card?.description ?? ""}</p>
+            <p class="sf-why" hidden={!card?.context}>
+              <strong>Why it came up:</strong> <span class="sf-why-text">{card?.context ?? ""}</span>
+            </p>
+          </div>
+          {/* On a phone the card's actions sit in a row here instead of the rail. */}
+          <div class="sf-row">
+            <button type="button" class="mark sf-act" data-mark="pin" data-item={card?.id ?? ""} aria-pressed={card?.pinned ? "true" : "false"}>
+              Pin
+            </button>
+            <button type="button" class="mark sf-act" data-mark="share" data-item={card?.id ?? ""}>
+              Share
+            </button>
+            <a class="sf-act sf-open" href={card?.page ?? "/library"}>
+              Analysis
+            </a>
+          </div>
+          <button type="button" class="sf-next" aria-label="Next insight">
+            Next Insight
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" fill="none" stroke="#f3743a" stroke-width="2.8" stroke-linecap="square" />
+            </svg>
+          </button>
+        </article>
+        <nav class="sf-rail" aria-label="Actions for this insight">
+          <button type="button" class="sf-rail-btn sf-sound" aria-label="Turn sound on">
+            <span class="sf-disc">
+              <SoundIcons />
+            </span>
+            <span class="sf-rail-label">
+              <span class="sf-sound-word">Sound off</span> <span class="sf-key">(M)</span>
+            </span>
+          </button>
+          <button type="button" class="sf-rail-btn mark" data-mark="pin" data-item={card?.id ?? ""} aria-pressed={card?.pinned ? "true" : "false"} aria-label="Pin">
+            <span class="sf-disc">
+              <Icon d={PATHS.pin} />
+            </span>
+            <span class="sf-rail-label">
+              <span class="sf-pin-word">{card?.pinned ? "Pinned" : "Pin"}</span> <span class="sf-key">(P)</span>
+            </span>
+          </button>
+          <button type="button" class="sf-rail-btn mark" data-mark="share" data-item={card?.id ?? ""} aria-label="Share">
+            <span class="sf-disc">
+              <Icon d={PATHS.share} />
+            </span>
+            <span class="sf-rail-label">
+              Share <span class="sf-key">(S)</span>
+            </span>
+          </button>
+          <a class="sf-rail-btn sf-open" href={card?.page ?? "/library"} aria-label="Open the full analysis">
+            <span class="sf-disc">
+              <Icon d={PATHS.open} />
+            </span>
+            <span class="sf-rail-label">
+              Analysis <span class="sf-key">(A)</span>
+            </span>
+          </a>
+        </nav>
+      </div>
+      <div class="sf-peek" aria-hidden="true">
+        <span />
+        <span />
+      </div>
+      <section class="sf-end" aria-labelledby="sf-end-title">
+        <img src="/img/goose.svg" alt="" width="110" />
+        <h1 id="sf-end-title">You’ve Seen Every Insight</h1>
+        <p>
+          That’s every tool, term and tip from every video here, so far. We check <span class="sf-channels">{channels}</span> AI channels for new videos every 3 hours, so there will be more soon.
+        </p>
+        <div class="sf-end-go">
+          <a class="sf-end-library" href="/library">
+            Browse the Library
+          </a>
+          <button type="button" class="sf-restart">
+            Start Over From the Top
+          </button>
+        </div>
+      </section>
+    </div>
+  </SiteLayout>
+);

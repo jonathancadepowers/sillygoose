@@ -510,3 +510,18 @@ export const shareMoments = pgTable(
   },
   (t) => [uniqueIndex("share_moments_share_position").on(t.shareId, t.position)],
 );
+
+// Shuffle (src/web/shuffle.ts): the insights each person has been shown, so
+// nobody is shown the same one twice. `viewer` is an account's id, or for
+// someone not signed in "v:" and the random id in their sg_shuffle cookie
+// (moved over to the account when they sign in). Also what the picker reads
+// to keep the next card from the same video and of a different kind.
+export const shuffleSeen = pgTable(
+  "shuffle_seen",
+  {
+    viewer: text("viewer").notNull(),
+    itemId: uuid("item_id").notNull().references(() => analysisItems.id, { onDelete: "cascade" }),
+    seenAt: timestamp("seen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.viewer, t.itemId] }), index("shuffle_seen_viewer_seen").on(t.viewer, t.seenAt)],
+);

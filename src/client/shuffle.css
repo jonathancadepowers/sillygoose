@@ -1,0 +1,114 @@
+/* Shuffle (ShufflePage.tsx, shuffle.ts): one insight at a time, Direction B. */
+
+.sf { position: relative; min-height: calc(100vh - 64px); min-height: calc(100dvh - 64px); overflow: hidden; }
+.sf-stage { display: flex; justify-content: center; align-items: flex-start; gap: 28px; padding: 16px 40px 72px; }
+.sf-col { width: 640px; max-width: 100%; display: flex; flex-direction: column; gap: 10px; transition: transform 0.24s ease, opacity 0.24s ease; }
+.sf-col[data-go="up"] { animation: sf-in-up 0.26s ease; }
+.sf-col[data-go="down"] { animation: sf-in-down 0.26s ease; }
+@keyframes sf-in-up { from { transform: translateY(28px); opacity: 0.3; } to { transform: none; opacity: 1; } }
+@keyframes sf-in-down { from { transform: translateY(-28px); opacity: 0.3; } to { transform: none; opacity: 1; } }
+
+/* Previous: quiet, above everything. */
+.sf-prev { align-self: center; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: #55514a; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.sf-prev:hover:not(:disabled) { background: rgba(28, 28, 28, 0.06); color: var(--ink); }
+.sf-prev:disabled { visibility: hidden; }
+
+/* From the creator: the channel bold, the title cut short. */
+.sf-credit { margin: 0; display: flex; align-items: baseline; gap: 6px; font-size: 15px; line-height: 1.35; min-width: 0; }
+.sf-from { flex: none; color: #55514a; }
+.sf-channel { flex: none; }
+.sf-video-title { min-width: 0; color: #55514a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* The video. */
+.sf-video { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #111; transition: box-shadow 0.25s ease; }
+.sf[data-moment="after"] .sf-video { box-shadow: 0 0 0 4px var(--orange); }
+.sf-frames { position: absolute; inset: 0; }
+.sf-frames iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; visibility: hidden; }
+.sf-frames iframe.is-on { visibility: visible; }
+.sf-hit { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; background: transparent; cursor: pointer; touch-action: pan-x; }
+.sf-hit:focus-visible { outline: 3px solid var(--orange); outline-offset: -3px; }
+.sf-count { position: absolute; left: 14px; top: 14px; display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px 8px 10px; border-radius: 999px; background: rgba(28, 28, 28, 0.82); color: #f3f0ea; font-size: 15px; font-weight: 700; pointer-events: none; font-variant-numeric: tabular-nums; }
+.sf-ring-left { transition: stroke-dashoffset 0.25s linear; }
+.sf-tick { display: none; }
+.sf[data-moment="after"] .sf-count { gap: 8px; padding: 8px 16px 8px 12px; background: var(--orange); color: var(--ink); font-weight: 800; }
+.sf[data-moment="after"] .sf-ring { display: none; }
+.sf[data-moment="after"] .sf-tick { display: block; }
+.sf-sound-pill { position: absolute; right: 14px; bottom: 16px; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(28, 28, 28, 0.82); color: #f3f0ea; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.sf-ic-loud { display: none; }
+.sf[data-sound="on"] .sf-ic-loud { display: block; }
+.sf[data-sound="on"] .sf-ic-muted { display: none; }
+.sf-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: rgba(243, 240, 234, 0.25); pointer-events: none; }
+.sf-bar-played { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #f3f0ea; transition: width 0.25s linear; }
+.sf-bar-mark { position: absolute; top: -4px; width: 4px; height: 12px; margin-left: -2px; border-radius: 2px; background: var(--orange); }
+
+/* The insight. Wrapped lines of the title start under its first word, not under the chip. */
+.sf-card { display: flex; flex-direction: column; gap: 8px; padding: 16px 18px 18px; border-radius: 10px; background: var(--block-bg); border: 1px solid #e0dacf; transition: border-color 0.25s ease; }
+.sf[data-moment="after"] .sf-card { border-color: var(--orange); }
+.sf-title { margin: 0; display: flex; align-items: flex-start; gap: 10px; font-size: 26px; font-weight: 900; font-stretch: 88%; line-height: 1.18; }
+.sf .sf-chip { flex: none; margin-top: 5px; display: inline-flex; align-items: center; height: 21px; padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 700; font-stretch: 100%; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1; }
+.sf-title-text { min-width: 0; overflow-wrap: anywhere; }
+.sf-desc { margin: 0; font-size: 16px; line-height: 1.45; color: #3a3833; }
+.sf-why { margin: 0; padding-top: 8px; border-top: 1px solid #e3ded4; font-size: 14px; line-height: 1.45; color: #55514a; }
+.sf-why strong { color: #3a3833; }
+
+/* Next: the main action. */
+.sf-next { margin-top: 4px; display: flex; align-items: center; justify-content: center; gap: 12px; height: 58px; border: 0; border-radius: 10px; background: var(--block-head-bg); color: #f3f0ea; font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; box-shadow: 0 8px 20px rgba(28, 28, 28, 0.18); }
+.sf-next:hover { background: #3a3833; }
+.sf-next:focus-visible, .sf-prev:focus-visible, .sf-rail-btn:focus-visible, .sf-act:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* The card's actions: a rail on the right; on a phone, a row under the card. */
+.sf-row { display: none; }
+.sf-rail { padding-top: 92px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.sf .sf-rail-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: none; padding: 0; width: auto; height: auto; border-radius: 0; font: inherit; color: var(--ink); text-decoration: none; cursor: pointer; }
+.sf .mark[aria-pressed] { color: var(--ink); }
+.sf-disc { width: 52px; height: 52px; border-radius: 50%; background: var(--block-bg); border: 1px solid #cfc8bb; box-sizing: border-box; display: grid; place-items: center; transition: background 0.15s ease, border-color 0.15s ease; }
+.sf-rail-btn:hover .sf-disc { border-color: var(--ink); }
+.sf-rail .mark[aria-pressed="true"] .sf-disc { background: var(--yellow); border-color: var(--ink); }
+.sf[data-sound="on"] .sf-rail .sf-sound .sf-disc { background: var(--ink); color: #f3f0ea; border-color: var(--ink); }
+.sf-rail-label { font-size: 11px; font-weight: 700; color: #3a3833; white-space: nowrap; }
+.sf-key { font-weight: 600; color: #8a857a; }
+
+/* The next card, waiting: only its top edges show, under Next. */
+.sf-peek { position: relative; width: 640px; max-width: calc(100% - 32px); height: 26px; margin: -64px auto 0; transform: translateX(-40px); overflow: hidden; pointer-events: none; }
+.sf-peek span { position: absolute; left: 0; right: 0; top: 0; height: 34px; border-radius: 10px 10px 0 0; background: #ece7dd; border: 1px solid #d8d2c6; box-shadow: 0 -4px 12px rgba(28, 28, 28, 0.06); }
+.sf-peek span + span { left: 20px; right: 20px; top: 10px; background: #e4dfd4; border-color: #d3ccbe; box-shadow: none; }
+
+/* The end: every insight seen. */
+.sf-end { display: none; max-width: 560px; margin: 60px auto; padding: 40px 24px; text-align: center; flex-direction: column; align-items: center; gap: 18px; }
+.sf[data-state="end"] .sf-end { display: flex; }
+.sf[data-state="end"] .sf-stage, .sf[data-state="end"] .sf-peek { display: none; }
+.sf-end h1 { margin: 0; font-size: 38px; font-weight: 900; font-stretch: 85%; line-height: 1.05; }
+.sf-end p { margin: 0; max-width: 440px; font-size: 17px; line-height: 1.5; color: #3a3833; }
+.sf-end-go { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
+.sf-end-library, .sf-restart { display: inline-flex; align-items: center; height: 48px; padding: 0 20px; border-radius: 6px; font: inherit; font-size: 15px; text-decoration: none; cursor: pointer; }
+.sf-end-library { background: var(--block-head-bg); color: #f3f0ea; font-weight: 800; }
+.sf-restart { border: 1px solid var(--ink); background: transparent; color: var(--ink); font-weight: 700; }
+
+/* A phone. */
+@media (max-width: 760px) {
+  .sf-stage { display: block; padding: 4px 0 40px; }
+  .sf-col { width: auto; gap: 8px; }
+  .sf-rail { display: none; }
+  .sf-prev { height: 36px; font-size: 13px; }
+  .sf-credit { display: block; padding: 0 16px 2px; font-size: 13px; white-space: normal; }
+  .sf-video-title { white-space: normal; }
+  .sf-video { border-radius: 0; }
+  .sf[data-moment="after"] .sf-video { box-shadow: inset 0 0 0 3px var(--orange); }
+  .sf-count { left: 10px; top: 10px; gap: 8px; padding: 6px 12px 6px 8px; font-size: 13px; }
+  .sf-ring { width: 20px; height: 20px; }
+  .sf-sound-pill { right: 10px; bottom: 12px; width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
+  .sf-sound-pill .sf-sound-word { display: none; }
+  .sf-card { margin: 4px 16px 0; padding: 14px 14px 16px; }
+  .sf-title { gap: 8px; font-size: 23px; line-height: 1.2; }
+  .sf .sf-chip { margin-top: 4px; height: 20px; padding: 0 5px; font-size: 10px; }
+  .sf-desc { font-size: 15px; line-height: 1.5; }
+  .sf-why { font-size: 13px; }
+  .sf-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 6px 16px 2px; }
+  .sf .sf-act { width: auto; display: flex; align-items: center; justify-content: center; height: 44px; padding: 0; border: 1px solid #cfc8bb; border-radius: 999px; background: var(--block-bg); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .sf .sf-act.mark[aria-pressed="true"] { background: var(--yellow); border-color: var(--ink); }
+  .sf-next { margin: 4px 16px 0; height: 54px; font-size: 17px; }
+  .sf-stage { padding-bottom: 64px; }
+  .sf-peek { width: auto; max-width: none; margin: -58px 22px 0; transform: none; height: 22px; }
+  .sf-end { margin: 30px auto; }
+  .sf-end h1 { font-size: 32px; }
+}

@@ -8,8 +8,10 @@ import "./timeline.css";
 import "./share-video.css";
 import "./share.css";
 import "./home.css";
+import "./shuffle.css";
 import { startHome } from "./home.js";
 import { shareInsight, startSharing } from "./share.js";
+import { startShuffle } from "./shuffle.js";
 
 // Modal titles are in title case: every word capitalised but the short
 // joining ones (a, the, and, with...), unless it starts the title.
@@ -1026,6 +1028,7 @@ const live = analysisPage ? startLive(analysisPage, { rowsChanged: markShortRows
 // copy of the button is kept in step. Playing an insight's moment in the
 // video is noted too, for the Notebook's "Played" list.
 const signedIn = !!document.querySelector(".nav-initial");
+startShuffle(signedIn);
 type HideScope = "me" | "all";
 const tellNotebook = (item: string, kind: "pin" | "played" | "hide", on: boolean, scope?: HideScope): Promise<boolean> =>
   fetch(`/me/items/${encodeURIComponent(item)}/${kind}`, {

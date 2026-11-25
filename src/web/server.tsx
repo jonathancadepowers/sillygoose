@@ -30,6 +30,7 @@ import { notebookRoutes } from "./routes/notebook.js";
 import { reportRoutes } from "./routes/report.js";
 import { shareRoutes } from "./routes/shares.js";
 import { adminRoutes } from "./routes/admin.js";
+import { shuffleRoutes } from "./routes/shuffle.js";
 import { marksOn, recordView } from "./notebook.js";
 
 const app = new Hono();
@@ -61,6 +62,7 @@ app.route("/", health);
 app.route("/", analysesApi);
 app.route("/", authRoutes);
 app.route("/", notebookRoutes);
+app.route("/", shuffleRoutes);
 app.route("/", adminRoutes);
 app.route("/", reportRoutes);
 app.route("/", shareRoutes);
