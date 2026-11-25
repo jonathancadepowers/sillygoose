@@ -897,7 +897,7 @@ if (settingsBox) {
 }
 
 // The library (LibraryPage.tsx): its cards grouped again by the reader's own day, the server
-// having grouped them by the day in UTC, with the first two days called Today and Yesterday.
+// having grouped them by the day in UTC, with the first two days called Analyzed Today and Analyzed Yesterday, and the rest Analyzed and the date.
 const libDays = document.querySelector<HTMLElement>(".lib-days");
 if (libDays) {
   const cards = Array.from(libDays.querySelectorAll<HTMLElement>(".lib-card"));
@@ -905,7 +905,7 @@ if (libDays) {
   const today = new Date();
   const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
   const name = (d: Date) =>
-    key(d) === key(today) ? "Today" : key(d) === key(yesterday) ? "Yesterday" : d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", ...(d.getFullYear() !== today.getFullYear() ? { year: "numeric" } : {}) });
+    `Analyzed ${key(d) === key(today) ? "Today" : key(d) === key(yesterday) ? "Yesterday" : d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", ...(d.getFullYear() !== today.getFullYear() ? { year: "numeric" } : {}) })}`;
   const groups: { at: Date; cards: HTMLElement[] }[] = [];
   for (const card of cards) {
     const at = new Date(card.dataset.at ?? "");

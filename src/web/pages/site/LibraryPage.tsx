@@ -5,14 +5,13 @@ import type { LibraryRow } from "../../routes/analyses.js";
 import type { ItemSection } from "../../../db/schema.js";
 import type { Viewer } from "../../auth/session.js";
 import type { Followed } from "../../../ingest/followed.js";
-import { editions } from "../../editions.js";
 
 // The library: every video that has been analysed, the newest first, as cards in rows: the
 // video's thumbnail, its title and who made it, and under that what Silly Goose drew out of it,
 // in the colours those kinds have everywhere else. The cards are grouped by the day they were
 // analysed, so a visit shows at once what is new. The server groups by the day in UTC;
 // site.ts groups them again by the reader's own day and calls the first two Today and
-// Yesterday. Reached from the navbar's menu ("Analysis Library").
+// Yesterday. Reached from the navbar's menu ("Library").
 
 const COUNTS: { section: ItemSection; one: string; many: string; color: string }[] = [
   { section: "tool", one: "tool", many: "tools", color: "blue" },
@@ -29,12 +28,11 @@ function formatLength(totalSeconds: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
 }
 // "Monday, November 24", by the day in UTC (site.ts says it again in the reader's own time).
-const dayName = (d: Date): string => d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+const dayName = (d: Date): string => `Analyzed ${d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}`;
 const dayKey = (d: Date): string => d.toISOString().slice(0, 10);
 
 export const LibraryPage: FC<{ rows: LibraryRow[]; channels: Followed[]; viewer?: Viewer | null }> = ({ rows, channels, viewer }) => {
   // The newest issue of the report, which the line under the title points to.
-  const latest = editions()[0];
   const days: { key: string; name: string; rows: LibraryRow[] }[] = [];
   for (const r of rows) {
     const key = dayKey(r.analysedAt);
@@ -42,17 +40,11 @@ export const LibraryPage: FC<{ rows: LibraryRow[]; channels: Followed[]; viewer?
     days.at(-1)!.rows.push(r);
   }
   return (
-    <SiteLayout title="Analysis Library" current="library" viewer={viewer}>
+    <SiteLayout title="Library" current="library" viewer={viewer}>
+      <LibrarySwitch on="videos" />
       <article class="analysis library">
-        <div class="analysis-head">
-          <LibraryIcon />
-          <h1 class="analysis-title">Analysis Library</h1>
-          <LibrarySwitch on="videos" />
-        </div>
-        <p class="lib-intro">
-          Every video we’ve analyzed recently, and what we pulled out of each. Every three hours we check a <a href="#channels">hand-picked list of AI creators</a> for anything new. Once every other week, we gather it all into the{" "}
-          {latest ? <a href={`/report/${latest.slug}`}>Silly Goose Field Notes report</a> : "Silly Goose Field Notes report"}.
-        </p>
+        {/* No title or introduction on the page itself; the switch to Shuffle sits at the top right. */}
+        <h1 class="sr-only">Library</h1>
         {rows.length === 0 && <p class="analysis-summary">No videos have been analysed yet.</p>}
         <div class="lib-days">
           {days.map((d) => (
@@ -127,12 +119,4 @@ const Card: FC<{ row: LibraryRow; admin: boolean }> = ({ row: r, admin }) => (
       )}
     </a>
   </li>
-);
-
-// A flat black mark in the style of the analysis page's video icon: three
-// spines on a shelf.
-const LibraryIcon: FC = () => (
-  <svg class="analysis-icon" viewBox="0 0 32 24" role="img" aria-label="Library">
-    <path fill="currentColor" d="M2 0h6a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2Zm11 0h6a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2Zm11 4h6a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
-  </svg>
 );

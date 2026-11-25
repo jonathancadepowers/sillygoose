@@ -2312,10 +2312,11 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .lib-switch a:hover { color: var(--ink); }
 .lib-switch a[aria-current="page"] { background: var(--ink); color: #f3f0ea; }
 .lib-switch a:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-.analysis-head .lib-switch { margin-left: auto; align-self: center; }
-.sf > .lib-switch { position: absolute; top: 16px; right: 24px; z-index: 2; }
+/* Its holder: at the top of the page, taking no room; the switch 16px down and 24px in from the right. */
+.lib-switch-at { position: relative; height: 0; }
+.lib-switch-at .lib-switch { position: absolute; top: 16px; right: 24px; z-index: 2; }
 @media (max-width: 760px) {
-  .analysis-head:has(.lib-switch) { flex-wrap: wrap; row-gap: 12px; }
-  .analysis-head .lib-switch { margin-left: 0; flex-basis: auto; order: 3; }
-  .sf > .lib-switch { position: static; align-self: center; margin: 12px auto 0; }
+  /* On a phone it takes its own line at the top, centred. */
+  .lib-switch-at { height: auto; display: flex; justify-content: center; padding-top: 12px; }
+  .lib-switch-at .lib-switch { position: static; }
 }
