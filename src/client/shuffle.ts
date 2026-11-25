@@ -10,7 +10,7 @@
 
 import { postedAgo } from "../shared/ago.js";
 
-type Card = {
+export type Card = {
   id: string;
   section: string;
   kind: string;
@@ -43,7 +43,7 @@ const endWhat = (kinds: string[]): string => {
 };
 
 // One card's YouTube player. Commands wait until the player has answered.
-class Player {
+export class Player {
   frame: HTMLIFrameElement;
   ready = false;
   time = 0;

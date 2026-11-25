@@ -1,3 +1,4 @@
+import { loadBestMoments } from "../../analysis/best.js";
 import { Hono } from "hono";
 import { and, count, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -386,8 +387,14 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
   for (const m of [...hiddenItems, ...modelItems]) counts[m.section]--;
   const costUsd = analysis?.status === "complete" ? analysisCostUsd(analysis) : null;
   // `replaying`: what to add to this page's addresses so the playback goes on.
-  return { source, analysis, counts, moments, hiddenItems, modelItems, mentions, costUsd, progress, played, replaying: replay && played ? replayQuery(replay) : null };
+  // The Best Three Moments (best.ts), once chosen: not in a playback, and without any the reader has hidden.
+  const hiddenIds = new Set(hiddenItems.map((m) => m.id));
+  const best: BestMoment[] = analysis?.status === "complete" && !played ? (await loadBestMoments(analysis.id)).filter((m) => !hiddenIds.has(m.itemId)) : [];
+  return { source, analysis, counts, moments, hiddenItems, modelItems, mentions, costUsd, progress, played, best, replaying: replay && played ? replayQuery(replay) : null };
 }
+
+// One of the Best Three Moments, as a page shows it.
+export type BestMoment = Awaited<ReturnType<typeof loadBestMoments>>[number];
 
 // A name in the summary and where it should lead.
 export type SummaryLink = { text: string; link: string | null };

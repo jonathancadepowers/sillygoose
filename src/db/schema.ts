@@ -528,3 +528,23 @@ export const shuffleSeen = pgTable(
   },
   (t) => [primaryKey({ columns: [t.viewer, t.itemId] }), index("shuffle_seen_viewer_seen").on(t.viewer, t.seenAt)],
 );
+
+// The Best Three Moments of an analysis (src/analysis/best.ts): three of its
+// insights, in order, each with a short title and a line on why it is worth
+// it, as the model wrote them. `scores`: the model's judgement of the pick
+// (practical, impact 1-5, novelty 1-5), kept but not shown, to find weak trios.
+// Only analyses made from 2026-11-25 on have them.
+export const bestMoments = pgTable(
+  "best_moments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    analysisId: uuid("analysis_id").notNull().references(() => analyses.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    itemId: uuid("item_id").notNull().references(() => analysisItems.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    why: text("why").notNull(),
+    scores: jsonb("scores").$type<{ practical: boolean; impact: number; novelty: number }>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("best_moments_analysis_position").on(t.analysisId, t.position)],
+);

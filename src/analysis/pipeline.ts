@@ -27,6 +27,7 @@ import { entityKey } from "./names.js";
 import { tagAnalysis } from "./tags.js";
 import { settleIdentities } from "./identity.js";
 import { shortenLong } from "./shorten.js";
+import { pickBestMoments } from "./best.js";
 import { PIPELINE_VERSION } from "./version.js";
 
 // From a video's details as the transcript provider gives them: its channel's id, and when it was published.
@@ -437,6 +438,14 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     }
     await identity;
     await fitting;
+    // Then the Best Three Moments, chosen from all of the above (best.ts).
+    try {
+      const b = await pickBestMoments(analysisId, llm, { title: source.title, channel: source.channelName });
+      usage = addUsage(usage, b.usage);
+      console.log(`[pipeline] ${analysisId} best three: ${b.kept ? "chosen" : "not chosen"}`);
+    } catch (err) {
+      console.warn(`[pipeline] ${analysisId} best three failed: ${err instanceof Error ? err.message : err}`);
+    }
     mark("sweep");
     await writing;
     await db.update(analyses).set({ usage: { ...usage }, parts: { ...parts }, marks: { ...marks } }).where(eq(analyses.id, analysisId));

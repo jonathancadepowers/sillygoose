@@ -9,9 +9,11 @@ import "./share-video.css";
 import "./share.css";
 import "./home.css";
 import "./shuffle.css";
+import "./best.css";
 import { startHome } from "./home.js";
 import { shareInsight, startSharing } from "./share.js";
 import { startShuffle } from "./shuffle.js";
+import { startBestViewer } from "./best.js";
 
 // Modal titles are in title case: every word capitalised but the short
 // joining ones (a, the, and, with...), unless it starts the title.
@@ -1029,6 +1031,7 @@ const live = analysisPage ? startLive(analysisPage, { rowsChanged: markShortRows
 // video is noted too, for the Notebook's "Played" list.
 const signedIn = !!document.querySelector(".nav-initial");
 startShuffle(signedIn);
+startBestViewer();
 type HideScope = "me" | "all";
 const tellNotebook = (item: string, kind: "pin" | "played" | "hide", on: boolean, scope?: HideScope): Promise<boolean> =>
   fetch(`/me/items/${encodeURIComponent(item)}/${kind}`, {

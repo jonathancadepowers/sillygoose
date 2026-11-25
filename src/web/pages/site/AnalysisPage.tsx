@@ -1,7 +1,8 @@
 import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
 import { FRONTIER_LABS, type analyses, type FrontierLab, type ItemSection, type sources } from "../../../db/schema.js";
-import type { PageItem, SummaryLink } from "../../routes/analyses.js";
+import type { BestMoment, PageItem, SummaryLink } from "../../routes/analyses.js";
+import { BestMoments, BestViewer } from "./BestMoments.js";
 import type { Progress } from "../../progress.js";
 import type { Viewer } from "../../auth/session.js";
 import { itemAnchor, momentUrl, Timeline } from "./Timeline.js";
@@ -28,6 +29,8 @@ type Props = {
   // pinned. Signed out, there is no pin button.
   viewer?: Viewer | null;
   marks?: Marks | null;
+  // The Best Three Moments, once chosen (only analyses from 2026-11-25 on have them).
+  best?: BestMoment[];
 };
 
 // One chip per kind of extracted item, in page order.
@@ -592,11 +595,13 @@ export const AnalysisPage: FC<Props> = (data) => {
         <Summary {...data} v={v.summary} />
         <Timeline source={source} moments={moments} live={progress.live} v={v.timeline} />
 
+        {data.best && data.best.length > 0 && <BestMoments best={data.best} source={source} playable={playable} />}
         {SECTIONS.map((def, at) => (
           <Section data={data} def={def} v={v[def.id as PartName]} linkX={linkAt[at]} />
         ))}
 
         {(progress.live || progress.failed) && <Pill progress={progress} />}
+        {data.best && data.best.length > 0 && playable && <BestViewer best={data.best} source={source} />}
         {analysis?.status === "complete" && source.kind === "youtube" && <VideoShareBar />}
 
         {/* The AI prompt, opened by its chip above. site.ts fetches the text
