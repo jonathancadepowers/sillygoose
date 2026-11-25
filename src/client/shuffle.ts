@@ -277,7 +277,7 @@ export function startShuffle(signedIn: boolean): void {
     link.href = c.link?.href ?? "#";
     link.dataset.site = c.link?.site ? "1" : "0";
     $(".sf-link-text").textContent = c.link?.label ?? "";
-    $(".sf-foot").hidden = !c.link && !c.tags?.length;
+    $(".sf-foot").hidden = !c.tags?.length;
     for (const b of $$<HTMLElement>(".mark[data-item]")) b.dataset.item = c.id;
     for (const b of $$<HTMLElement>('.mark[data-mark="pin"]')) b.setAttribute("aria-pressed", String(c.pinned));
     for (const w of $$(".sf-pin-word")) w.textContent = c.pinned ? "Pinned" : "Pin";

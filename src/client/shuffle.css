@@ -79,6 +79,9 @@
 .sf-desc { margin: 0; font-size: 16px; line-height: 1.45; color: #3a3833; }
 .sf-why { margin: 0; padding-top: 8px; border-top: 1px solid #e3ded4; font-size: 14px; line-height: 1.45; color: #55514a; }
 .sf-why strong { color: #3a3833; }
+.sf-head { display: flex; align-items: flex-start; gap: 14px; }
+.sf-head .sf-title { flex: 1; min-width: 0; }
+.sf-head .sf-link { flex: none; margin-top: 2px; }
 .sf-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 2px; }
 .sf-foot[hidden] { display: none; }
 .sf .sf-tags { margin: 0; }
@@ -151,10 +154,6 @@
 @media (max-width: 760px) {
   .sf-top { padding: 0 16px; margin-bottom: 4px; }
   .sf-filters { padding: 0 16px; justify-content: flex-start; }
-  /* Too narrow for one row: the video's chip takes a row of its own under the other two. */
-  .sf-top { flex-wrap: wrap; }
-  .sf-kinds { margin-right: auto; }
-  .sf-credit { order: 3; flex-basis: 100%; }
   .sf-stage { display: block; padding: 4px 0 40px; }
   .sf-col { width: auto; gap: 8px; }
   .sf-rail { display: none; }

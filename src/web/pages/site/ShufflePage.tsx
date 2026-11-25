@@ -131,20 +131,23 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
             </span>
           </div>
           <div class="sf-card">
-            <h1 class="sf-title">
-              <span class={`chip chip-${card?.color ?? "blue"} sf-chip`}>{card?.kind ?? ""}</span>
-              <span class="sf-title-text">{card?.title ?? ""}</span>
-            </h1>
-            <p class="sf-desc">{card?.description ?? ""}</p>
-            <p class="sf-why" hidden={!card?.context}>
-              <strong>Why it came up:</strong> <span class="sf-why-text">{card?.context ?? ""}</span>
-            </p>
-            <div class="sf-foot">
+            {/* The title, and the insight's link in the top right corner. */}
+            <div class="sf-head">
+              <h1 class="sf-title">
+                <span class={`chip chip-${card?.color ?? "blue"} sf-chip`}>{card?.kind ?? ""}</span>
+                <span class="sf-title-text">{card?.title ?? ""}</span>
+              </h1>
               <a class="sf-link" href={card?.link?.href ?? "#"} target="_blank" rel="noopener noreferrer" hidden={!card?.link}>
                 <LinkIcon />
                 <span class="sf-link-text">{card?.link?.label ?? ""}</span>
                 <span aria-hidden="true">↗</span>
               </a>
+            </div>
+            <p class="sf-desc">{card?.description ?? ""}</p>
+            <p class="sf-why" hidden={!card?.context}>
+              <strong>Why it came up:</strong> <span class="sf-why-text">{card?.context ?? ""}</span>
+            </p>
+            <div class="sf-foot">
             <ul class="item-tags sf-tags" aria-label="Tags" hidden={!card?.tags.length}>
               {(card?.tags ?? []).map((tag) => (
                 <li class="tag">
