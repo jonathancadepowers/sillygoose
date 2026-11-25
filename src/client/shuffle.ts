@@ -25,14 +25,20 @@ type Card = {
   channel: string | null;
   video: string | null;
   posted: string | null;
+  tags: string[];
   pinned: boolean;
 };
 
 const PLAYER = "https://www.youtube-nocookie.com";
 const PIN_LATER = "sg:sf-pin"; // a Pin pressed before signing in, to go through after
-const KIND_KEPT = "sg:sf-kind"; // the kind last chosen: only tools, terms or tips
+const KIND_KEPT = "sg:sf-kinds"; // the kinds last chosen, e.g. "tool,argument"
 const KINDS = ["tool", "term", "argument"];
-const END_WHAT: Record<string, string> = { "": "tool, term and tip", tool: "tool", term: "term", argument: "tip" };
+const WORD: Record<string, string> = { tool: "tool", term: "term", argument: "tip" };
+// "tool, term and tip", "tool and tip", "term": what the end says has all been seen.
+const endWhat = (kinds: string[]): string => {
+  const words = (kinds.length ? kinds : KINDS).map((k) => WORD[k]!);
+  return words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words[0]!;
+};
 
 // One card's YouTube player. Commands wait until the player has answered.
 class Player {
@@ -187,14 +193,15 @@ export function startShuffle(signedIn: boolean): void {
   let none = false; // the server has no more cards for this person
   let toTell: string | null = null; // a card now shown that the server has not been told of
   let shownAt = 0;
-  // Which kind to show ("" for all three), as last chosen on this browser.
-  let kind = "";
+  // Which kinds to show (none chosen: all three), as last chosen on this browser.
+  let kinds: string[] = [];
   try {
-    const kept = localStorage.getItem(KIND_KEPT) ?? "";
-    if (KINDS.includes(kept)) kind = kept;
+    kinds = (localStorage.getItem(KIND_KEPT) ?? "").split(",").filter((k) => KINDS.includes(k));
   } catch {
     /* no storage: all three */
   }
+  if (kinds.length === KINDS.length) kinds = [];
+  const wanted = (section: string) => kinds.length === 0 || kinds.includes(section);
   let sound = false;
   let busy = false;
 
@@ -243,6 +250,7 @@ export function startShuffle(signedIn: boolean): void {
 
   const fill = (c: Card) => {
     $(".sf-channel").textContent = c.channel ?? "";
+    $(".sf-credit").title = `From ${c.channel ?? ""} · ${c.video ?? ""}`;
     $(".sf-video-title").textContent = c.video ? `· ${c.video}` : "";
     $(".sf-posted").textContent = c.posted ? `· ${postedAgo(new Date(c.posted))}` : "";
     const chip = $(".sf-chip");
@@ -253,6 +261,16 @@ export function startShuffle(signedIn: boolean): void {
     const why = $(".sf-why");
     why.hidden = !c.context;
     $(".sf-why-text").textContent = c.context ?? "";
+    const tags = $(".sf-tags");
+    const one = $<HTMLTemplateElement>("template.sf-tag-one");
+    tags.replaceChildren(
+      ...(c.tags ?? []).map((tag) => {
+        const li = (one.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
+        li.append(tag);
+        return li;
+      }),
+    );
+    tags.hidden = !c.tags?.length;
     for (const b of $$<HTMLElement>(".mark[data-item]")) b.dataset.item = c.id;
     for (const b of $$<HTMLElement>('.mark[data-mark="pin"]')) b.setAttribute("aria-pressed", String(c.pinned));
     for (const w of $$(".sf-pin-word")) w.textContent = c.pinned ? "Pinned" : "Pin";
@@ -285,15 +303,15 @@ export function startShuffle(signedIn: boolean): void {
     const told = toTell;
     toTell = null;
     const ahead = queue.map((q) => q.card.id);
-    const asked = kind;
-    const r = await post("/shuffle/next", { seen: told, exclude: [...seen.map((c) => c.id), ...ahead], ahead, kind: asked || null });
+    const asked = kinds.join(",");
+    const r = await post("/shuffle/next", { seen: told, exclude: [...seen.map((c) => c.id), ...ahead], ahead, kinds });
     if (!r) {
       toTell ??= told;
       return false;
     }
     if (typeof r.channels === "number") $(".sf-channels").textContent = String(r.channels);
-    // The kind was changed while this was on its way: it is not wanted.
-    if (asked !== kind) return true;
+    // The kinds were changed while this was on its way: it is not wanted.
+    if (asked !== kinds.join(",")) return true;
     const card = (r.card as Card | null | undefined) ?? null;
     if (!card) {
       none = true;
@@ -364,8 +382,8 @@ export function startShuffle(signedIn: boolean): void {
   const end = () => {
     player?.drop();
     player = null;
-    $(".sf-end-what").textContent = END_WHAT[kind] ?? END_WHAT[""]!;
-    $(".sf-all").hidden = !kind;
+    $(".sf-end-what").textContent = endWhat(kinds);
+    $(".sf-all").hidden = kinds.length === 0;
     root.dataset.state = "end";
     document.title = "Shuffle · Silly Goose";
   };
@@ -383,34 +401,44 @@ export function startShuffle(signedIn: boolean): void {
     }
   });
 
-  // Only tools, only terms, only tips, or all three. The cards waiting are of the
-  // old choice, so they go; a card showing that is not of the new kind moves on.
-  const showKind = () => {
-    for (const b of $$<HTMLButtonElement>(".sf-kind")) b.setAttribute("aria-pressed", String((b.dataset.kind ?? "") === kind));
+  // Any of tools, terms and tips, or All. A press on a kind turns it on or off;
+  // none on, or all three, is All. The cards waiting were picked for the old
+  // choice, so they go; a card showing that is no longer wanted moves on.
+  const showKinds = () => {
+    for (const b of $$<HTMLButtonElement>(".sf-kind")) {
+      const k = b.dataset.kind ?? "";
+      b.setAttribute("aria-pressed", String(k === "" ? kinds.length === 0 : kinds.includes(k)));
+    }
   };
-  const setKind = (k: string) => {
-    if (k === kind) return;
-    kind = k;
+  const setKinds = (chosen: string[]) => {
+    let k = KINDS.filter((x) => chosen.includes(x));
+    if (k.length === KINDS.length) k = [];
+    if (k.join(",") === kinds.join(",")) return;
+    kinds = k;
     try {
-      if (k) localStorage.setItem(KIND_KEPT, k);
+      if (k.length) localStorage.setItem(KIND_KEPT, k.join(","));
       else localStorage.removeItem(KIND_KEPT);
     } catch {
       /* not kept */
     }
-    showKind();
+    showKinds();
     for (const q of queue.splice(0)) q.player.drop();
     none = false;
     const current = seen[at];
-    // Back past the end, or on a card of another kind: on to one of this kind.
-    if (root.dataset.state === "end" || (current && k && current.section !== k)) {
+    if (root.dataset.state === "end" || (current && !wanted(current.section))) {
       seen.splice(at + 1);
       if (root.dataset.state === "end") root.dataset.state = "card";
       void next();
     } else void topUp();
   };
-  showKind();
-  for (const b of $$<HTMLButtonElement>(".sf-kind")) b.addEventListener("click", () => setKind(b.dataset.kind ?? ""));
-  $(".sf-all").addEventListener("click", () => setKind(""));
+  showKinds();
+  for (const b of $$<HTMLButtonElement>(".sf-kind"))
+    b.addEventListener("click", () => {
+      const k = b.dataset.kind ?? "";
+      if (k === "") setKinds([]);
+      else setKinds(kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k]);
+    });
+  $(".sf-all").addEventListener("click", () => setKinds([]));
 
   // Buttons.
   $(".sf-next").addEventListener("click", () => void next());
@@ -499,7 +527,7 @@ export function startShuffle(signedIn: boolean): void {
   });
 
   // The first card: the one this page was opened on.
-  if (data.card && kind && data.card.section !== kind) {
+  if (data.card && !wanted(data.card.section)) {
     root.dataset.state = "card";
     void next();
   } else if (data.card) {

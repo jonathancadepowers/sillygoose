@@ -20,6 +20,16 @@ const PATHS = {
   moment: "M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z",
 };
 
+// The tag mark, as on a video's page.
+const TagIcon: FC = () => (
+  <svg class="tag-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 3h8.5L21 12.5 12.5 21 3 11.5z" />
+      <circle cx="7.75" cy="7.75" r="1.1" />
+    </g>
+  </svg>
+);
+
 const Icon: FC<{ d: string; size?: number; cls?: string }> = ({ d, size = 22, cls }) => (
   <svg class={cls} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
     <path d={d} fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" />
@@ -58,17 +68,17 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
                 Tips
               </button>
             </div>
-            <button type="button" class="sf-prev" aria-label="Previous insight" disabled>
+            <p class="sf-credit" title={card ? `From ${card.channel ?? ""} · ${card.video ?? ""}` : undefined}>
+              <span class="sf-from">From</span> <strong class="sf-channel">{card?.channel ?? ""}</strong> <span class="sf-video-title">· {card?.video ?? ""}</span>{" "}
+              <span class="sf-posted">{card?.posted ? `· ${postedAgo(new Date(card.posted))}` : ""}</span>
+            </p>
+            <button type="button" class="sf-prev" aria-label="Previous insight" title="Previous (K)" disabled>
               <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" />
               </svg>
               <span class="sf-prev-word">Previous</span>
             </button>
           </div>
-          <p class="sf-credit">
-            <span class="sf-from">From</span> <strong class="sf-channel">{card?.channel ?? ""}</strong> <span class="sf-video-title">· {card?.video ?? ""}</span>{" "}
-            <span class="sf-posted">{card?.posted ? `· ${postedAgo(new Date(card.posted))}` : ""}</span>
-          </p>
           <div class="sf-video">
             <div class="sf-frames" />
             <span class="sf-loading" aria-live="polite">
@@ -105,6 +115,20 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
             <p class="sf-why" hidden={!card?.context}>
               <strong>Why it came up:</strong> <span class="sf-why-text">{card?.context ?? ""}</span>
             </p>
+            <ul class="item-tags sf-tags" aria-label="Tags" hidden={!card?.tags.length}>
+              {(card?.tags ?? []).map((tag) => (
+                <li class="tag">
+                  <TagIcon />
+                  {tag}
+                </li>
+              ))}
+            </ul>
+            {/* One tag, for the script to copy when the card changes. */}
+            <template class="sf-tag-one">
+              <li class="tag">
+                <TagIcon />
+              </li>
+            </template>
           </div>
           {/* On a phone the card's actions sit in a row here instead of the rail. */}
           <div class="sf-row">

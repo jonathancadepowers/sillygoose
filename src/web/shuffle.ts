@@ -36,6 +36,7 @@ export type ShuffleCard = {
   channel: string | null;
   video: string | null;
   posted: string | null; // when the video came out (ISO), for "2 days ago"
+  tags: string[]; // its tags, in the order given (src/analysis/tags.ts)
   pinned: boolean;
 };
 
@@ -74,8 +75,9 @@ const ELIGIBLE = sql`
 // The next card's id for this person, or null when they have seen them all.
 // `exclude`: cards they have now but not yet been shown (the one waiting).
 // `ahead`: the cards waiting to be shown, oldest first; for variety they count as the latest.
-// `kind`: only tools, only terms or only tips (null: all three).
-export async function pickNext(s: Shuffler | null, exclude: string[] = [], ahead: string[] = [], kind: ItemSection | null = null): Promise<string | null> {
+// `kinds`: which of tools, terms and tips to show (empty: all three).
+export async function pickNext(s: Shuffler | null, exclude: string[] = [], ahead: string[] = [], kinds: ItemSection[] = []): Promise<string | null> {
+  const only = kinds.filter((k) => SHUFFLE_KINDS.includes(k));
   const hidden = await hiddenFor(s);
   const viewer = s?.key ?? "";
   const skip = exclude.filter((x) => UUID.test(x));
@@ -109,7 +111,7 @@ export async function pickNext(s: Shuffler | null, exclude: string[] = [], ahead
       ${ELIGIBLE}
       select l.id from listed l
       where l.nth = 1
-        and (${kind}::text is null or l.section = ${kind}::text)
+        and (${only.length === 0} or l.section = any(${sql.raw(`array[${only.map((k) => `'${k}'`).join(",") || "''"}]::text[]`)}))
         and not exists (select 1 from shuffle_seen ss where ss.viewer = ${viewer} and ss.item_id = l.id)
         and (l.thing is null or not (l.thing = any(${sql.raw(arrayOf(hidden))})))
         and not (l.id = any(${sql.raw(arrayOf(skip))}))
@@ -152,6 +154,7 @@ export async function loadCard(s: Shuffler | null, id: string): Promise<ShuffleC
   const section = r.section as ItemSection;
   const pinned = s?.userId ? !!(await db.query.itemMarks.findFirst({ where: and(eq(itemMarks.userId, s.userId), eq(itemMarks.itemId, id), eq(itemMarks.kind, "pin")), columns: { itemId: true } })) : false;
   const seconds = Number(r.seconds);
+  const tagRows = (await db.execute(sql`select t.name from item_tags it join tags t on t.id = it.tag_id where it.item_id = ${id}::uuid order by it.position`)).rows as { name: string }[];
   return {
     id,
     section,
@@ -168,6 +171,7 @@ export async function loadCard(s: Shuffler | null, id: string): Promise<ShuffleC
     channel: (r.channel as string | null) ?? null,
     video: (r.video as string | null) ?? null,
     posted: r.posted ? new Date(r.posted as string).toISOString() : null,
+    tags: tagRows.map((t) => t.name),
     pinned,
   };
 }

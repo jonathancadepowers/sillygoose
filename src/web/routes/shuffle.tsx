@@ -12,7 +12,7 @@ import type { ItemSection } from "../../db/schema.js";
 //   GET  /shuffle            a new card for this person, by its own address
 //   GET  /shuffle/<item>     that card (now counted as shown to this person)
 //   GET  /shuffle/<item>.json  that card as data (the browser's back and forward)
-//   POST /shuffle/next       {"seen": <the card now showing>, "exclude": [...], "ahead": [cards waiting], "kind": "tool"|"term"|"argument"|null}: one more
+//   POST /shuffle/next       {"seen": <the card now showing>, "exclude": [...], "ahead": [cards waiting], "kinds": ["tool", "term", "argument"]}: one more (no kinds: all three)
 //   POST /shuffle/reset      forget what this person has been shown
 //
 // Someone not signed in is known by a random id in the sg_shuffle cookie, kept
@@ -79,14 +79,14 @@ shuffleRoutes.post("/shuffle/next", async (c) => {
   if (!fromSite(c)) return c.json({ error: "Not understood." }, 400);
   c.header("Cache-Control", "private, no-store");
   const s = await shufflerFor(c, true);
-  const body = (await c.req.json().catch(() => null)) as { seen?: unknown; exclude?: unknown; ahead?: unknown; kind?: unknown } | null;
+  const body = (await c.req.json().catch(() => null)) as { seen?: unknown; exclude?: unknown; ahead?: unknown; kinds?: unknown } | null;
   if (s && typeof body?.seen === "string") await markSeen(s, body.seen);
   const exclude = Array.isArray(body?.exclude) ? body.exclude.filter((x): x is string => typeof x === "string").slice(0, 200) : [];
-  const kind = SHUFFLE_KINDS.includes(body?.kind as ItemSection) ? (body!.kind as ItemSection) : null;
+  const kinds = Array.isArray(body?.kinds) ? body.kinds.filter((k): k is ItemSection => SHUFFLE_KINDS.includes(k as ItemSection)) : [];
   const ahead = Array.isArray(body?.ahead) ? body.ahead.filter((x): x is string => typeof x === "string").slice(0, 5) : [];
   // A card that turns out not to be showable (gone since it was picked) is skipped.
   for (let tries = 0; tries < 3; tries++) {
-    const id = await pickNext(s, exclude, ahead, kind);
+    const id = await pickNext(s, exclude, ahead, kinds);
     if (!id) return c.json({ card: null, channels: await followedCount() });
     const card = await loadCard(s, id);
     if (card) return c.json({ card });
