@@ -76,7 +76,6 @@ export const Timeline: FC<{ source: Source; moments: Moment[]; live?: boolean; s
   // Ids for this strip's title, hidden note and end, unique when a page holds several.
   const uid = wide.rings[0]?.id ?? "live";
   const titleId = `rp-title-${uid}`;
-  const infoId = `rp-info-${uid}`;
   const noun = source.kind === "youtube" ? "video" : "source";
   const noteId = `rp-note-${uid}`;
   const endId = `rp-end-${uid}`;
@@ -97,21 +96,6 @@ export const Timeline: FC<{ source: Source; moments: Moment[]; live?: boolean; s
             </>
           )}
         </h2>
-        <span class="tip rp-info">
-          <button type="button" class="rp-info-btn" aria-label="About this timeline" aria-describedby={infoId}>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.3" />
-              <path d="M8 7.3v3.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-              <circle cx="8" cy="4.8" r="0.95" fill="currentColor" />
-            </svg>
-          </button>
-          <span class="pop" role="tooltip" id={infoId}>
-            <span class="pop-in">
-              <b class="pop-label">About the timeline</b>
-              Each ring is one insight, placed where it comes up in the {noun}. Click a ring to jump to it.
-            </span>
-          </span>
-        </span>
       </div>
       <div
         class={still || n === 0 ? "rp rp-still rp-js" : "rp"}

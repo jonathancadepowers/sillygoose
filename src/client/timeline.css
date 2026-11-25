@@ -22,49 +22,10 @@
   background: var(--ground);
   border-radius: 0 0 6px 6px;   /* as the section boxes: square top, rounded bottom */
 }
-/* The label: a small heading in the chips' type. At the row's far end, a
-   small "i": point at it, or tab to it, for a note on how to read the strip.
-   (The note itself is the page's .tip and .pop, styled in site.css.) */
+/* The label: a small heading in the chips' type. */
 .rp-label { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
 /* The count in the label is underlined. */
 .rp-count { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
-.rp-info { margin-left: auto; }
-.rp-info-btn {
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  margin: -2px 0; /* the row stays one 16px line tall */
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  color: var(--mute);
-  background: none;
-  opacity: 0.8;
-  cursor: default;
-  transition: opacity 0.15s ease, color 0.15s ease;
-}
-.rp-info-btn svg { width: 16px; height: 16px; }
-.rp-info:hover .rp-info-btn, .rp-info-btn:focus-visible { color: var(--ink); opacity: 1; }
-.rp-info-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-/* Where the window is wide enough to leave a margin beside the page, the note
-   opens to the right of the "i", in that margin, as wide as the margin allows
-   (the page is 1080px wide at most, and the "i" stands 61px inside it). In a
-   narrower window it opens beneath the "i" instead. */
-@media (min-width: 1300px) {
-  .rp-info .pop {
-    left: 100%;
-    right: auto;
-    top: -10px;
-    width: min(250px, calc((100vw - 1080px) / 2 + 49px));
-    padding: 0 0 0 10px; /* the gap is part of the note, so the pointer can cross it */
-  }
-}
-@media (max-width: 640px) {
-  /* On a phone the note still hangs from the "i", kept inside the window. */
-  .rp-info.tip { position: relative; }
-  .rp-info .pop { left: auto; right: 0; top: 100%; width: min(340px, calc(100vw - 82px)); }
-}
 .rp-title {
   margin: 0;
   font-size: 11px;
