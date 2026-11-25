@@ -976,21 +976,24 @@ summary.block-head:focus-visible { outline: 2px solid var(--ink); outline-offset
 .block + .block { margin-top: 40px; }
 /* Sections are joined by a short measuring line in the gap between them: a
    hairline with five ticks, the middle one longer and carrying a dot in the
-   colour of the section above. Where it sits along the width is --link-x,
-   which the page picks at random for each section. */
+   colour of the section above. It hangs from the top of the section below
+   (drawn from that section, with a plain sibling rule: a :has() rule looking
+   ahead to the next section was sometimes not redrawn after the page
+   changed, and the line went missing until a reload). Where it sits along
+   the width is --link-x, which the page picks at random for each section. */
 .block { position: relative; }
-.block:has(+ .block)::after {
+.block + .block::before {
   content: "";
   position: absolute;
   left: var(--link-x, 4%);
-  top: calc(100% + 1px);
+  top: -41px;
   width: 17px;
   height: 40px;
   margin-left: -8px;
   pointer-events: none;
   --l: #8f897e;
   background:
-    radial-gradient(circle, var(--block-color) 0 2px, transparent 2.6px) center / 7px 7px no-repeat,
+    radial-gradient(circle, var(--link-dot, var(--l)) 0 2px, transparent 2.6px) center / 7px 7px no-repeat,
     linear-gradient(var(--l), var(--l)) center / 1px 100% no-repeat,
     linear-gradient(var(--l), var(--l)) 50% 6px / 9px 1px no-repeat,
     linear-gradient(var(--l), var(--l)) 50% 13px / 9px 1px no-repeat,
@@ -998,6 +1001,10 @@ summary.block-head:focus-visible { outline: 2px solid var(--ink); outline-offset
     linear-gradient(var(--l), var(--l)) 50% 27px / 9px 1px no-repeat,
     linear-gradient(var(--l), var(--l)) 50% 34px / 9px 1px no-repeat;
 }
+.block-blue + .block { --link-dot: var(--blue); }
+.block-orange + .block { --link-dot: var(--orange); }
+.block-green + .block { --link-dot: var(--green); }
+.block-grey + .block { --link-dot: var(--grey); }
 .block-blue { --block-color: var(--blue); }
 .block-orange { --block-color: var(--orange); }
 .block-green { --block-color: var(--green); }

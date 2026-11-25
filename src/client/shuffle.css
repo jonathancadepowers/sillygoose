@@ -66,13 +66,13 @@
 .sf-rail-btn:hover .sf-disc { border-color: var(--ink); }
 .sf-rail .mark[aria-pressed="true"] .sf-disc { background: var(--yellow); border-color: var(--ink); }
 .sf[data-sound="on"] .sf-rail .sf-sound .sf-disc { background: var(--ink); color: #f3f0ea; border-color: var(--ink); }
-/* Each button's name and key, in a tooltip to its left. */
+/* Each button's name and key, in a tooltip to its right. */
 .sf-rail-btn[data-tip] { position: relative; }
 .sf-rail-btn[data-tip]::after {
   content: attr(data-tip);
   position: absolute;
   z-index: 21;
-  right: calc(100% + 10px);
+  left: calc(100% + 10px);
   top: 50%;
   transform: translateY(-50%);
   padding: 6px 8px 5px;
