@@ -2304,17 +2304,40 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 @media (hover: hover) { .yt-sub:hover { background: #a30000; } }
 .yt-sub:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-/* The Library's two views (LibrarySwitch.tsx): Full Videos and Shuffle Insights, top right. */
-.lib-switch { display: inline-flex; flex: none; padding: 3px; gap: 2px; border-radius: 999px; background: #e7e2d8; font-size: 12px; font-weight: 700; line-height: 1; letter-spacing: 0; }
-.lib-switch a { display: inline-flex; align-items: center; height: 30px; padding: 0 13px; border-radius: 999px; color: #55514a; text-decoration: none; white-space: nowrap; }
-.lib-switch a:hover { color: var(--ink); }
-.lib-switch a[aria-current="page"] { background: var(--ink); color: #f3f0ea; }
-.lib-switch a:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-/* Its holder: at the top of the page, taking no room; the switch 16px down and 24px in from the right. */
-.lib-switch-at { position: relative; height: 0; }
-.lib-switch-at .lib-switch { position: absolute; top: 16px; right: 24px; z-index: 2; }
-@media (max-width: 760px) {
-  /* On a phone it takes its own line at the top, centred. */
-  .lib-switch-at { height: auto; display: flex; justify-content: center; padding-top: 12px; }
-  .lib-switch-at .lib-switch { position: static; }
+/* The Library's two views (LibrarySwitch.tsx): two picture tiles of the same
+   width, Full Videos and Shuffle Insights, in a row at the top right of both
+   pages. The one showing: a dark 2px border and a hard drop edge. (The
+   unselected tile's 1px border gets a pixel more padding, so both stay one size.) */
+.lib-switch-at { display: flex; justify-content: flex-end; padding: 16px 24px 4px; }
+.lib-tiles { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+/* On Shuffle the row above takes room, so the content below starts closer to it. */
+.lib-switch-at + .sf .sf-stage { padding-top: 8px; }
+.lib-tile { display: flex; align-items: center; gap: 14px; padding: 13px 19px 13px 15px; border: 1px solid #cfc8bb; border-radius: 8px; background: #f7f4ef; color: var(--ink); text-decoration: none; transition: border-color 0.15s ease; }
+.lib-tile:hover { border-color: #8f897e; }
+.lib-tile[aria-current="page"] { padding: 12px 18px 12px 14px; border: 2px solid #1c1c1c; background: #fbf9f5; box-shadow: 0 4px 0 #1c1c1c; }
+.lib-tile:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+.lt-words { display: flex; flex-direction: column; min-width: 0; }
+.lt-title { font-size: 16px; font-weight: 800; line-height: 1.2; }
+.lt-desc { padding-top: 1.5px; font-size: 13px; line-height: 1.3; color: #6d685e; white-space: nowrap; }
+.lt-pic { flex: none; }
+/* Full Videos: a 3 by 2 grid of colour blocks. */
+.lt-grid { display: grid; grid-template-columns: repeat(3, 8.8px); grid-auto-rows: 10px; gap: 3px; }
+.lt-grid i { border-radius: 2px; }
+.lt-grid i:nth-child(1) { background: #5aa9ef; }
+.lt-grid i:nth-child(2) { background: #f7b928; }
+.lt-grid i:nth-child(3) { background: #8ccf6f; }
+.lt-grid i:nth-child(4) { background: #f08cb4; }
+.lt-grid i:nth-child(5) { background: #b9a5f0; }
+.lt-grid i:nth-child(6) { background: #f3743a; }
+/* Shuffle Insights: three cards stacked, the front one with a green chip. */
+.lt-stack { position: relative; width: 32.4px; height: 32px; }
+.lt-stack i { position: absolute; height: 26px; border-radius: 3px; box-sizing: border-box; }
+.lt-back { left: 8px; right: 8px; top: 0; background: #e4dfd4; border: 1px solid #cfc8bb; }
+.lt-mid { left: 4px; right: 4px; top: 3px; background: #ece7dd; border: 1px solid #cfc8bb; }
+.lt-front { left: 0; right: 0; top: 6px; background: #fff; border: 1.5px solid #1c1c1c; }
+.lt-front::after { content: ""; position: absolute; left: 4px; top: 4px; width: 8.4px; height: 6px; border-radius: 1px; background: #8ccf6f; }
+/* On a phone the two do not fit side by side with their lines unwrapped: they stack, full width. */
+@media (max-width: 600px) {
+  .lib-switch-at { display: block; padding: 12px 16px 4px; }
+  .lib-tiles { display: grid; grid-template-columns: 1fr; gap: 10px; }
 }
