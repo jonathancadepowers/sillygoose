@@ -6,7 +6,9 @@
 // browser's back and forward walk the cards seen here.
 //
 // Keys: ↓ or J next, ↑ or K previous, M sound, P pin, S share, A the full
-// analysis. On a phone, swipe up for next and down for previous.
+// analysis, G the moment itself. On a phone, swipe up for next and down for previous.
+
+import { postedAgo } from "../shared/ago.js";
 
 type Card = {
   id: string;
@@ -22,6 +24,7 @@ type Card = {
   page: string;
   channel: string | null;
   video: string | null;
+  posted: string | null;
   pinned: boolean;
 };
 
@@ -125,6 +128,12 @@ class Player {
     if (on) this.cmd("setVolume", 100);
   }
 
+  // To the moment itself, ahead or back from wherever it is, and playing.
+  moment(): void {
+    this.cmd("seekTo", this.card.seconds, true);
+    this.cmd("playVideo");
+  }
+
   toggle(): void {
     this.cmd(this.state === 1 ? "pauseVideo" : "playVideo");
   }
@@ -175,6 +184,7 @@ export function startShuffle(signedIn: boolean): void {
     root.dataset.sound = on ? "on" : "off";
     for (const b of $$<HTMLButtonElement>(".sf-sound")) b.setAttribute("aria-label", on ? "Turn sound off" : "Turn sound on");
     for (const w of $$(".sf-sound-word")) w.textContent = on ? "Sound on" : "Sound off";
+    for (const b of $$<HTMLElement>(".sf-rail .sf-sound")) b.dataset.tip = on ? "Sound on (M)" : "Sound off (M)";
     player?.sound(on);
   };
 
@@ -210,6 +220,7 @@ export function startShuffle(signedIn: boolean): void {
   const fill = (c: Card) => {
     $(".sf-channel").textContent = c.channel ?? "";
     $(".sf-video-title").textContent = c.video ? `· ${c.video}` : "";
+    $(".sf-posted").textContent = c.posted ? `· ${postedAgo(new Date(c.posted))}` : "";
     const chip = $(".sf-chip");
     chip.className = `chip chip-${c.color} sf-chip`;
     chip.textContent = c.kind;
@@ -331,6 +342,7 @@ export function startShuffle(signedIn: boolean): void {
   $(".sf-prev").addEventListener("click", prev);
   for (const b of $$(".sf-sound")) b.addEventListener("click", () => setSound(!sound));
   $(".sf-hit").addEventListener("click", () => player?.toggle());
+  for (const b of $$(".sf-moment")) b.addEventListener("click", () => player?.moment());
   $(".sf-restart").addEventListener("click", async () => {
     await post("/shuffle/reset", {});
     location.assign("/shuffle");
@@ -368,6 +380,7 @@ export function startShuffle(signedIn: boolean): void {
     else if (key === "p") press('.sf-rail .mark[data-mark="pin"]');
     else if (key === "s") press('.sf-rail .mark[data-mark="share"]');
     else if (key === "a") press(".sf-rail .sf-open");
+    else if (key === "g") player?.moment();
     else return;
     e.preventDefault();
   });

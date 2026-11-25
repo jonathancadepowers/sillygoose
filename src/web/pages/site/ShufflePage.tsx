@@ -2,6 +2,7 @@ import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
 import type { Viewer } from "../../auth/session.js";
 import { LEAD_SECONDS, type ShuffleCard } from "../../shuffle.js";
+import { postedAgo } from "../../../shared/ago.js";
 
 // Shuffle: one insight at a time, like Shorts (Direction B on the design
 // canvas). A centred column: Previous, the creator, the video from ten
@@ -16,6 +17,7 @@ const PATHS = {
   pin: "M9 4h6l-1 6 3 3H7l3-3zM12 13v7",
   share: "M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v7h14v-7",
   open: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
+  moment: "M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z",
 };
 
 const Icon: FC<{ d: string; size?: number; cls?: string }> = ({ d, size = 22, cls }) => (
@@ -48,7 +50,8 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
             Previous
           </button>
           <p class="sf-credit">
-            <span class="sf-from">From</span> <strong class="sf-channel">{card?.channel ?? ""}</strong> <span class="sf-video-title">· {card?.video ?? ""}</span>
+            <span class="sf-from">From</span> <strong class="sf-channel">{card?.channel ?? ""}</strong> <span class="sf-video-title">· {card?.video ?? ""}</span>{" "}
+            <span class="sf-posted">{card?.posted ? `· ${postedAgo(new Date(card.posted))}` : ""}</span>
           </p>
           <div class="sf-video">
             <div class="sf-frames" />
@@ -85,6 +88,9 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
           </div>
           {/* On a phone the card's actions sit in a row here instead of the rail. */}
           <div class="sf-row">
+            <button type="button" class="sf-act sf-moment">
+              Moment
+            </button>
             <button type="button" class="mark sf-act" data-mark="pin" data-item={card?.id ?? ""} aria-pressed={card?.pinned ? "true" : "false"}>
               Pin
             </button>
@@ -103,43 +109,32 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
           </button>
         </article>
         <nav class="sf-rail" aria-label="Actions for this insight">
-          <button type="button" class="sf-rail-btn sf-sound" aria-label="Turn sound on">
+          <button type="button" class="sf-rail-btn sf-sound" aria-label="Turn sound on" data-tip="Sound off (M)">
             <span class="sf-disc">
               <SoundIcons />
             </span>
-            <span class="sf-rail-label">
-              <span class="sf-sound-word">Sound off</span> <span class="sf-key">(M)</span>
+          </button>
+          <button type="button" class="sf-rail-btn sf-moment" aria-label="Go to the moment it comes up" data-tip="Go to the moment (G)">
+            <span class="sf-disc">
+              <Icon d={PATHS.moment} />
             </span>
           </button>
-          <button type="button" class="sf-rail-btn mark" data-mark="pin" data-item={card?.id ?? ""} aria-pressed={card?.pinned ? "true" : "false"} aria-label="Pin">
+          <button type="button" class="sf-rail-btn mark" data-mark="pin" data-item={card?.id ?? ""} aria-pressed={card?.pinned ? "true" : "false"} aria-label="Pin" data-tip="Pin (P)" data-tip-on="Pinned (P)">
             <span class="sf-disc">
               <Icon d={PATHS.pin} />
             </span>
-            <span class="sf-rail-label">
-              <span class="sf-pin-word">{card?.pinned ? "Pinned" : "Pin"}</span> <span class="sf-key">(P)</span>
-            </span>
           </button>
-          <button type="button" class="sf-rail-btn mark" data-mark="share" data-item={card?.id ?? ""} aria-label="Share">
+          <button type="button" class="sf-rail-btn mark" data-mark="share" data-item={card?.id ?? ""} aria-label="Share" data-tip="Share (S)">
             <span class="sf-disc">
               <Icon d={PATHS.share} />
             </span>
-            <span class="sf-rail-label">
-              Share <span class="sf-key">(S)</span>
-            </span>
           </button>
-          <a class="sf-rail-btn sf-open" href={card?.page ?? "/library"} aria-label="Open the full analysis">
+          <a class="sf-rail-btn sf-open" href={card?.page ?? "/library"} aria-label="Open the full analysis" data-tip="Full analysis (A)">
             <span class="sf-disc">
               <Icon d={PATHS.open} />
             </span>
-            <span class="sf-rail-label">
-              Analysis <span class="sf-key">(A)</span>
-            </span>
           </a>
         </nav>
-      </div>
-      <div class="sf-peek" aria-hidden="true">
-        <span />
-        <span />
       </div>
       <section class="sf-end" aria-labelledby="sf-end-title">
         <img src="/img/goose.svg" alt="" width="110" />

@@ -33,6 +33,7 @@ export type ShuffleCard = {
   page: string; // the video's analysis page
   channel: string | null;
   video: string | null;
+  posted: string | null; // when the video came out (ISO), for "2 days ago"
   pinned: boolean;
 };
 
@@ -123,7 +124,7 @@ export async function loadCard(s: Shuffler | null, id: string): Promise<ShuffleC
   const rows = await db.execute(sql`
     ${ELIGIBLE}
     select i.id, i.section, coalesce(sh.name, e.name, i.name) as shown, i.name, i.novice, i.context, i.timestamp_seconds as seconds,
-      s.external_id as yt, s.public_id as page, s.channel_name as channel, s.title as video
+      s.external_id as yt, s.public_id as page, s.channel_name as channel, s.title as video, s.published_at as posted
     from listed l
     join analysis_items i on i.id = l.id
     join sources s on s.id = l.source_id
@@ -151,6 +152,7 @@ export async function loadCard(s: Shuffler | null, id: string): Promise<ShuffleC
     page: `/a/${r.page}`,
     channel: (r.channel as string | null) ?? null,
     video: (r.video as string | null) ?? null,
+    posted: r.posted ? new Date(r.posted as string).toISOString() : null,
     pinned,
   };
 }

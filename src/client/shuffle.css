@@ -1,7 +1,7 @@
 /* Shuffle (ShufflePage.tsx, shuffle.ts): one insight at a time, Direction B. */
 
 .sf { position: relative; min-height: calc(100vh - 64px); min-height: calc(100dvh - 64px); overflow: hidden; }
-.sf-stage { display: flex; justify-content: center; align-items: flex-start; gap: 28px; padding: 16px 40px 72px; }
+.sf-stage { display: flex; justify-content: center; align-items: flex-start; gap: 28px; padding: 16px 40px 48px; }
 .sf-col { width: 640px; max-width: 100%; display: flex; flex-direction: column; gap: 10px; transition: transform 0.24s ease, opacity 0.24s ease; }
 .sf-col[data-go="up"] { animation: sf-in-up 0.26s ease; }
 .sf-col[data-go="down"] { animation: sf-in-down 0.26s ease; }
@@ -18,6 +18,7 @@
 .sf-from { flex: none; color: #55514a; }
 .sf-channel { flex: none; }
 .sf-video-title { min-width: 0; color: #55514a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sf-posted { flex: none; color: #55514a; white-space: nowrap; }
 
 /* The video. */
 .sf-video { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #111; transition: box-shadow 0.25s ease; }
@@ -58,25 +59,45 @@
 
 /* The card's actions: a rail on the right; on a phone, a row under the card. */
 .sf-row { display: none; }
-.sf-rail { padding-top: 92px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.sf-rail { padding-top: 92px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .sf .sf-rail-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: none; padding: 0; width: auto; height: auto; border-radius: 0; font: inherit; color: var(--ink); text-decoration: none; cursor: pointer; }
 .sf .mark[aria-pressed] { color: var(--ink); }
 .sf-disc { width: 52px; height: 52px; border-radius: 50%; background: var(--block-bg); border: 1px solid #cfc8bb; box-sizing: border-box; display: grid; place-items: center; transition: background 0.15s ease, border-color 0.15s ease; }
 .sf-rail-btn:hover .sf-disc { border-color: var(--ink); }
 .sf-rail .mark[aria-pressed="true"] .sf-disc { background: var(--yellow); border-color: var(--ink); }
 .sf[data-sound="on"] .sf-rail .sf-sound .sf-disc { background: var(--ink); color: #f3f0ea; border-color: var(--ink); }
-.sf-rail-label { font-size: 11px; font-weight: 700; color: #3a3833; white-space: nowrap; }
-.sf-key { font-weight: 600; color: #8a857a; }
-
-/* The next card, waiting: only its top edges show, under Next. */
-.sf-peek { position: relative; width: 640px; max-width: calc(100% - 32px); height: 26px; margin: -64px auto 0; transform: translateX(-40px); overflow: hidden; pointer-events: none; }
-.sf-peek span { position: absolute; left: 0; right: 0; top: 0; height: 34px; border-radius: 10px 10px 0 0; background: #ece7dd; border: 1px solid #d8d2c6; box-shadow: 0 -4px 12px rgba(28, 28, 28, 0.06); }
-.sf-peek span + span { left: 20px; right: 20px; top: 10px; background: #e4dfd4; border-color: #d3ccbe; box-shadow: none; }
+/* Each button's name and key, in a tooltip to its left. */
+.sf-rail-btn[data-tip] { position: relative; }
+.sf-rail-btn[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 21;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 6px 8px 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--block-head-ink);
+  background: var(--block-head-bg);
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.12s ease, visibility 0s linear 0.12s;
+}
+.sf-rail-btn[data-tip-on][aria-pressed="true"]::after { content: attr(data-tip-on); }
+.sf-rail-btn[data-tip]:focus-visible::after { visibility: visible; opacity: 1; transition-delay: 0s; }
+@media (hover: hover) { .sf-rail-btn[data-tip]:hover::after { visibility: visible; opacity: 1; transition-delay: 0.25s; } }
 
 /* The end: every insight seen. */
 .sf-end { display: none; max-width: 560px; margin: 60px auto; padding: 40px 24px; text-align: center; flex-direction: column; align-items: center; gap: 18px; }
 .sf[data-state="end"] .sf-end { display: flex; }
-.sf[data-state="end"] .sf-stage, .sf[data-state="end"] .sf-peek { display: none; }
+.sf[data-state="end"] .sf-stage { display: none; }
 .sf-end h1 { margin: 0; font-size: 38px; font-weight: 900; font-stretch: 85%; line-height: 1.05; }
 .sf-end p { margin: 0; max-width: 440px; font-size: 17px; line-height: 1.5; color: #3a3833; }
 .sf-end-go { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
@@ -103,12 +124,11 @@
   .sf .sf-chip { margin-top: 4px; height: 20px; padding: 0 5px; font-size: 10px; }
   .sf-desc { font-size: 15px; line-height: 1.5; }
   .sf-why { font-size: 13px; }
-  .sf-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 6px 16px 2px; }
+  .sf-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 6px 16px 2px; }
   .sf .sf-act { width: auto; display: flex; align-items: center; justify-content: center; height: 44px; padding: 0; border: 1px solid #cfc8bb; border-radius: 999px; background: var(--block-bg); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
   .sf .sf-act.mark[aria-pressed="true"] { background: var(--yellow); border-color: var(--ink); }
   .sf-next { margin: 4px 16px 0; height: 54px; font-size: 17px; }
-  .sf-stage { padding-bottom: 64px; }
-  .sf-peek { width: auto; max-width: none; margin: -58px 22px 0; transform: none; height: 22px; }
+  .sf-stage { padding-bottom: 32px; }
   .sf-end { margin: 30px auto; }
   .sf-end h1 { font-size: 32px; }
 }
