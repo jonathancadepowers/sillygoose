@@ -5,10 +5,11 @@
 //   production:  node dist/worker/best-backfill.js [YYYY-MM-DD]
 // The day is midnight in Chicago, the site's home time (default 2026-11-25).
 // Costs one model call per video, about a cent. Safe to run again.
+// Then any "why" line over the length limit (WHY_MAX) in those days' picks is rewritten to fit.
 import { sql } from "drizzle-orm";
 import { db, pool } from "../db/client.js";
 import { getLlmProvider } from "../providers/llm/index.js";
-import { pickBestMoments } from "../analysis/best.js";
+import { pickBestMoments, tightenBestWhy, WHY_MAX } from "../analysis/best.js";
 
 const day = process.argv[2] ?? "2026-11-25";
 if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error(`Not a day: ${day}`);
@@ -37,4 +38,18 @@ for (const r of rows) {
   }
 }
 console.log(`[best] done: ${rows.length} videos, ${failed} failed, ${tokens} tokens`);
+
+const withPicks = (
+  await db.execute(sql`
+    select distinct a.id, s.public_id from best_moments b join analyses a on a.id = b.analysis_id join sources s on s.id = a.source_id
+    where a.created_at >= (${day}::date::timestamp at time zone 'America/Chicago')`)
+).rows as { id: string; public_id: string }[];
+for (const r of withPicks) {
+  try {
+    const t = await tightenBestWhy(r.id, llm);
+    if (t.long) console.log(`[best] ${r.public_id}: ${t.long} over ${WHY_MAX} characters, ${t.fixed} rewritten`);
+  } catch (err) {
+    console.warn(`[best] ${r.public_id} tightening failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
 await pool.end();

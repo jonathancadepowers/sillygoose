@@ -191,28 +191,6 @@ function wireOwnNote(id: string): void {
   document.fonts?.ready.then(fit).catch(() => {});
 }
 
-// A video share's "Jump to": the big player plays from just before that
-// moment, started now if it has not been yet, and brought into view.
-function wireJumps(): void {
-  const video = document.querySelector<HTMLElement>(".sh-watchbox .sh-video");
-  if (!video) return;
-  document.querySelectorAll<HTMLButtonElement>(".vs-jump").forEach((b) =>
-    b.addEventListener("click", () => {
-      const t = Number(b.dataset.at) || 0;
-      if (video.classList.contains("is-playing")) video.dispatchEvent(new CustomEvent("sg:seek", { detail: t }));
-      else if (video.matches("a")) {
-        // A video YouTube will not let other sites play: open it there, at the moment.
-        window.open(`https://www.youtube.com/watch?v=${encodeURIComponent((video as HTMLAnchorElement).href.match(/v=([^&]+)/)?.[1] ?? "")}&t=${t}s`, "_blank", "noopener");
-        return;
-      } else {
-        video.dataset.start = String(t);
-        video.querySelector<HTMLButtonElement>(".sh-play")?.click();
-      }
-      video.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
-    }),
-  );
-}
-
 // The line under the sharer's name, reworded in place for this share and
 // saved as they type. Enter finishes; "Back to the usual line" undoes it.
 function wireIntro(id: string): void {
@@ -359,7 +337,6 @@ function wireSharePage(): void {
   wireOwnNote(id);
   wireStart(id);
   wireIntro(id);
-  wireJumps();
   const delOpen = document.querySelector<HTMLButtonElement>(".sh-del-open");
   const confirm = document.querySelector<HTMLElement>(".sh-confirm");
   delOpen?.addEventListener("click", () => {
@@ -381,123 +358,7 @@ function wireSharePage(): void {
   });
 }
 
-// Picking three moments on an analysis page, to share the whole video with
-// them (AnalysisPage.tsx, VideoSharePicker). Always three: the fourth tick is
-// refused, and the button works only at three.
-function wirePicker(): void {
-  const root = document.querySelector<HTMLElement>("article.analysis");
-  const band = document.querySelector<HTMLElement>(".vs-band");
-  const bar = document.querySelector<HTMLElement>(".vs-bar");
-  if (!root || !band || !bar) return;
-  const count = bar.querySelector<HTMLElement>(".vs-count")!;
-  const msg = bar.querySelector<HTMLElement>(".vs-msg")!;
-  const make = bar.querySelector<HTMLButtonElement>(".vs-make")!;
-  const slots = Array.from(bar.querySelectorAll<HTMLElement>(".vs-slots i"));
-  const params = new URLSearchParams(location.search);
-  const swapping = params.get("pick"); // a video share whose moments are being swapped
-  let picked: string[] = [];
-  let busy = false;
-
-  const rows = () => Array.from(root.querySelectorAll<HTMLElement>("ol.items > li.item[id^='item-']"));
-  const idOf = (row: HTMLElement) => row.id.slice("item-".length);
-  const draw = (warn = false) => {
-    const n = picked.length;
-    count.textContent = `${n} of 3 picked`;
-    msg.textContent = warn
-      ? "It’s always three. Untick one before adding another."
-      : n === 0
-        ? "Pick three moments."
-        : n === 1
-          ? swapping ? "Two more to go." : "Two more to go. To share just this one, use its own Share button."
-          : n === 2
-            ? "One more to go."
-            : swapping ? "All three picked. Save to update your share." : "All three picked. To swap one, untick it first.";
-    msg.dataset.warn = warn ? "1" : "";
-    slots.forEach((s, i) => s.classList.toggle("on", i < n));
-    make.setAttribute("aria-disabled", String(n !== 3));
-    for (const row of rows()) {
-      const on = picked.includes(idOf(row));
-      row.classList.toggle("vs-on", on);
-      row.classList.toggle("vs-dim", n >= 3 && !on);
-      row.querySelector(".vs-tick")?.setAttribute("aria-checked", String(on));
-    }
-  };
-  const toggle = (id: string) => {
-    if (picked.includes(id)) picked = picked.filter((x) => x !== id);
-    else if (picked.length >= 3) return draw(true);
-    else picked = [...picked, id];
-    draw();
-  };
-  const start = (keep: string[] = []) => {
-    picked = keep.slice(0, 3);
-    root.classList.add("picking");
-    band.hidden = false;
-    bar.hidden = false;
-    if (swapping) {
-      band.querySelector(".vs-band-h")!.textContent = "Swap a moment";
-      band.querySelector(".vs-band-p")!.textContent = "Your other moments are still ticked. Tick the one to take its place, then save.";
-      make.textContent = "Save the three moments →";
-    }
-    // Every list open and showing its rows, each with a tick box.
-    root.querySelectorAll<HTMLDetailsElement>("details.block-fold").forEach((d) => (d.open = true));
-    root.querySelectorAll<HTMLElement>('.views-tab[data-view="list"][aria-selected="false"]').forEach((t) => t.click());
-    for (const row of rows()) {
-      if (row.querySelector(".vs-tick")) continue;
-      const tick = document.createElement("button");
-      tick.type = "button";
-      tick.className = "vs-tick";
-      tick.setAttribute("role", "checkbox");
-      tick.setAttribute("aria-label", `Include ${row.querySelector(".item-title")?.textContent ?? "this"}`);
-      tick.innerHTML = '<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
-      tick.addEventListener("click", () => toggle(idOf(row)));
-      row.prepend(tick);
-    }
-    draw();
-    band.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-  const stop = () => {
-    if (swapping) return location.assign(`/s/${swapping}`);
-    root.classList.remove("picking");
-    band.hidden = true;
-    bar.hidden = true;
-    root.querySelectorAll(".vs-tick").forEach((t) => t.remove());
-    for (const row of rows()) row.classList.remove("vs-on", "vs-dim");
-    picked = [];
-  };
-
-  // The Share chip: handled from the document, since the chip row is redrawn when an analysis finishes.
-  document.addEventListener("click", (e) => {
-    if (!(e.target instanceof Element) || !e.target.closest(".vs-go")) return;
-    if (!document.querySelector(".nav-initial")) {
-      document.querySelector<HTMLDialogElement>("dialog.join")?.showModal();
-      return;
-    }
-    if (!root.classList.contains("picking")) start();
-    else band.scrollIntoView({ behavior: "smooth", block: "start" });
-  });
-  band.querySelector(".vs-cancel")?.addEventListener("click", stop);
-  make.addEventListener("click", async () => {
-    if (picked.length !== 3 || busy) return draw(picked.length > 3);
-    busy = true;
-    try {
-      // The share page shows them in the video's order whatever the order of ticking.
-      let r = await post(swapping ? `/s/${swapping}/moments` : "/me/video-shares", { items: picked });
-      if (r.ok && r.data.needName) {
-        const name = await askName({ suggest: String(r.data.suggest ?? madeUpName()) });
-        if (!name) return;
-        r = await post("/me/video-shares", { items: picked });
-      }
-      if (r.ok && typeof r.data.path === "string") return location.assign(r.data.path);
-      flash(String(r.data.error ?? "That could not be shared. Try again in a moment."));
-    } finally {
-      busy = false;
-    }
-  });
-  if (swapping) start((params.get("keep") ?? "").split(",").filter(Boolean));
-}
-
 export function startSharing(): void {
-  wirePicker();
   wireShareVideos();
   wireSettingsName();
   wireSharePage();

@@ -18,6 +18,9 @@ import { addUsage } from "../providers/llm/pricing.js";
 
 const KIND: Record<ItemSection, string> = { tool: "Tool", term: "Term", argument: "Tip" };
 
+// The line on why a moment is worth it fits three lines of its card: one sentence, this many characters at most.
+export const WHY_MAX = 110;
+
 const Best = z.object({
   scores: z.array(
     z.object({
@@ -32,7 +35,7 @@ const Best = z.object({
       z.object({
         n: z.number().describe("The chosen candidate's number."),
         title: z.string().describe("A short title for the moment, at most 8 words, in sentence case. Says the thing to do or to know, not the video's topic."),
-        why: z.string().describe("Two sentences, at most 45 words in all: what the reader can do with it and what it gets them, including what makes it unusual. Plain words; explain any term."),
+        why: z.string().describe(`One sentence, at most ${WHY_MAX} characters: what the reader can do with it and what it gets them. Plain words.`),
       }),
     )
     .describe("Exactly three, the best first, each a different candidate about a different thing."),
@@ -60,7 +63,7 @@ How to choose the three:
 
 How to write each pick:
 - title: at most 8 words, sentence case, saying the thing to do or to know.
-- why: two sentences, at most 45 words: what the reader can do with it and what it gets them, including what makes it unusual. Plain words; explain any term in passing. Credit the creator by name when natural ("Riley shows..."). No hype words, no exclamation marks. Never suggest the reader can skip the video; the point is to find the parts worth watching.`;
+- why: ONE sentence of at most ${WHY_MAX} characters, counting spaces (a strict limit: it must fit three short lines). What the reader can do with it and what it gets them. Plain words. No hype words, no exclamation marks. Never suggest the reader can skip the video; the point is to find the parts worth watching.`;
 
 type Candidate = { id: string; section: ItemSection; name: string; novice: string; context: string | null; role: string | null; seconds: number; others: number };
 
@@ -122,6 +125,8 @@ export async function pickBestMoments(analysisId: string, llm: LlmProvider, vide
         };
       }),
     );
+    const t = await tightenBestWhy(analysisId, llm);
+    usage = addUsage(usage, t.usage);
     return { usage, kept: 3 };
   }
   return { usage, kept: 0 };
@@ -135,4 +140,41 @@ export async function loadBestMoments(analysisId: string) {
     .innerJoin(analysisItems, and(eq(analysisItems.id, bestMoments.itemId)))
     .where(eq(bestMoments.analysisId, analysisId))
     .orderBy(bestMoments.position);
+}
+
+// A "why" over the limit is rewritten to fit, by a short second call; one still over is cut at a word.
+const Tighter = z.object({ items: z.array(z.object({ n: z.number(), why: z.string() })) });
+const tighterJsonSchema = (() => {
+  const j = z.toJSONSchema(Tighter, { target: "draft-7" }) as Record<string, unknown>;
+  delete j.$schema;
+  return j;
+})();
+const TIGHTER_SYSTEM = `You shorten one-line explanations of why a moment in a video about AI is worth watching. Rewrite each to ONE sentence of at most ${WHY_MAX} characters, counting spaces. Keep what the reader can do and what it gets them; drop the rest. Plain words, no hype, no exclamation marks. Answer with every number given.`;
+
+const cutAtWord = (text: string, max: number): string => {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max - 20)).replace(/[,;:.\s]+$/, "")}…`;
+};
+
+export async function tightenBestWhy(analysisId: string, llm: LlmProvider): Promise<{ usage: LlmUsage; long: number; fixed: number }> {
+  let usage: LlmUsage = { inputTokens: 0, outputTokens: 0, totalTokens: 0, searchQueries: 0 };
+  let rows = (await db.select({ id: bestMoments.id, why: bestMoments.why }).from(bestMoments).where(eq(bestMoments.analysisId, analysisId))).filter((r) => r.why.length > WHY_MAX);
+  const long = rows.length;
+  for (let attempt = 1; attempt <= 2 && rows.length; attempt++) {
+    const user = rows.map((r, i) => `${i + 1}. ${r.why}`).join("\n");
+    const res = await llm.generateStructured({ system: TIGHTER_SYSTEM, user, schema: Tighter, jsonSchema: tighterJsonSchema, thinking: "low" });
+    usage = addUsage(usage, res.usage);
+    for (const a of res.data.items) {
+      const row = rows[a.n - 1];
+      const why = a.why.trim();
+      if (row && why && why.length <= WHY_MAX) {
+        await db.update(bestMoments).set({ why }).where(eq(bestMoments.id, row.id));
+        row.why = why;
+      }
+    }
+    rows = rows.filter((r) => r.why.length > WHY_MAX);
+  }
+  for (const r of rows) await db.update(bestMoments).set({ why: cutAtWord(r.why, WHY_MAX) }).where(eq(bestMoments.id, r.id));
+  return { usage, long, fixed: long - rows.length };
 }

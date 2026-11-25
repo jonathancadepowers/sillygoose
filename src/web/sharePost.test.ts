@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { forBluesky, forCopy, forX, postText, shorten, videoForBluesky, videoForCopy, videoForX } from "./sharePost.js";
+import { forBluesky, forCopy, forX, postText, shorten } from "./sharePost.js";
 
 const url = "https://sillygoose.tv/s/u8g7zjwg";
 const tool = { section: "tool" as const, title: "NVIDIA GB300", description: "Nvidia's next-generation AI server platform, built to train and run the largest models", seconds: 724, video: "AI News: This Is The Make or Break Week!!", channel: "Matt Wolfe" };
@@ -49,30 +49,4 @@ test("a long video title is cut before a description that would otherwise fit", 
 
 test("a term's name starts with a capital", () => {
   assert.match(postText({ ...tool, section: "term", title: "remote code execution" }), /^Remote code execution, in plain words:/);
-});
-
-const vid = {
-  video: "I Tried Fully Automating My Video Editing With AI (RAW RESULTS)",
-  channel: "Ali Abdaal",
-  length: "46 minutes",
-  moments: [
-    { seconds: 192, title: "Claude Code" },
-    { seconds: 1476, title: "Treat the AI like a human and give it the same level of instruction." },
-    { seconds: 1567, title: "Motion plate" },
-  ],
-};
-
-test("a video share's post names the video, its length and the three moments with their times", () => {
-  assert.equal(
-    videoForCopy(vid, url),
-    "“I Tried Fully Automating My Video Editing With AI (RAW RESULTS)” by Ali Abdaal is worth the full 46 minutes. Three moments to catch:\n3:12 Claude Code\n24:36 Treat the AI like a human and give it the same level of instruction\n26:07 Motion plate\nhttps://sillygoose.tv/s/u8g7zjwg",
-  );
-});
-
-test("a long video share post fits X and Bluesky and keeps all three times", () => {
-  const long = { ...vid, note: "n ".repeat(80).trim(), moments: vid.moments.map((m) => ({ ...m, title: `${m.title} ${"more words ".repeat(10)}` })) };
-  const x = videoForX(long);
-  assert.ok(x.length <= 256, `x ${x.length}`);
-  for (const t of ["3:12", "24:36", "26:07"]) assert.ok(x.includes(t), t);
-  assert.ok(videoForBluesky(long, url).length <= 300);
 });

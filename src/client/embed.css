@@ -30,11 +30,3 @@ body { font-family: "Archivo Variable", "Helvetica Neue", Arial, sans-serif; col
   .em-title { font-size: 17px; }
   .em-foot { padding: 6px 16px; }
 }
-.em-moments { display: flex; flex-direction: column; gap: 8px; }
-.em-m { display: grid; grid-template-columns: 46px auto minmax(0, 1fr); align-items: center; gap: 8px; font-size: 15px; line-height: 1.35; }
-.em-at { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: #6d685e; }
-.em-mt { font-weight: 700; }
-@media (max-width: 420px) {
-  .em-m { grid-template-columns: 40px minmax(0, 1fr); font-size: 13px; }
-  .em-m .chip { display: none; }
-}

@@ -216,11 +216,11 @@ const HiddenRow: FC<{ thing: NoteHidden }> = ({ thing: h }) => {
 // A shared insight: its title (a link to its share page), the video it is
 // from, its kind, how often it has been opened, and when it was shared.
 const ShareRow: FC<{ share: MyShare }> = ({ share: s }) => {
-  const kind = s.kind === "video" ? { word: "Video", color: "ink" } : KIND_OF[s.section];
+  const kind = KIND_OF[s.section];
   return (
-    <tr class="note-share-row" data-name={s.kind === "video" ? (s.video ?? "") : s.title} data-video={`${s.video ?? ""} ${s.note ?? ""}`} data-channel={s.channel ?? ""} data-kind={kind.word} data-views={String(s.views)} data-at={ms(s.at)}>
+    <tr class="note-share-row" data-name={s.title} data-video={`${s.video ?? ""} ${s.note ?? ""}`} data-channel={s.channel ?? ""} data-kind={kind.word} data-views={String(s.views)} data-at={ms(s.at)}>
       <td class="note-name">
-        <a href={`/s/${s.publicId}`}>{s.kind === "video" ? (s.video ?? "A video") : s.title}</a>
+        <a href={`/s/${s.publicId}`}>{s.title}</a>
       </td>
       <td class="note-col-kind">
         <span class={`chip chip-${kind.color}`}>{kind.word}</span>

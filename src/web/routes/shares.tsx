@@ -2,17 +2,18 @@ import { Hono, type Context } from "hono";
 import { config, isProduction } from "../../config.js";
 import { viewerFrom } from "./auth.js";
 import { sender } from "./notebook.js";
-import { countView, deleteShare, insightCounts, INTRO_MAX, loadShare, setDisplayName, setIntro, setMoments, setNote, setStart, shareItem, shareVideo } from "../shares.js";
+import { countView, deleteShare, insightCounts, INTRO_MAX, loadShare, setDisplayName, setIntro, setNote, setStart, shareItem } from "../shares.js";
 import { EmbedPage, embedHeight, ShareGonePage, SharePage, usualIntro } from "../pages/site/SharePage.js";
 
 // Shared insights.
+//
+// (Sharing a whole video with three moments was removed on 2026-11-25. The
+// few such shares made are kept; their links lead to the video's own page.)
 //
 //   GET  /s/<id>            the share page
 //   GET  /s/<id>/embed      the card other sites put in an iframe (the one page that may be framed)
 //   GET  /oembed?url=...    oEmbed, so blogging tools turn a pasted share link into the card
 //   POST /me/shares         {item}: share it, or find the share already made; {needName} the first time
-//   POST /me/video-shares   {items: [3]}: share the whole video with three moments from it
-//   POST /s/<id>/moments    {items: [3]}: a video share's moments, swapped
 //   POST /me/name           {name}: the name shown on your shares
 //   POST /s/<id>/note       {note}: the sharer's note (empty: none)
 //   POST /s/<id>/start      {seconds}: where the video starts
@@ -28,6 +29,7 @@ shareRoutes.get("/s/:id", async (c) => {
   const share = await loadShare(c.req.param("id"));
   c.header("Cache-Control", "private, no-store");
   if (!share) return c.html(<ShareGonePage viewer={viewer} />, 404);
+  if (share.kind === "video") return c.redirect(`/a/${share.video.publicId}`, 302);
   if (viewer?.id !== share.userId) void countView(share.id).catch(() => {});
   return c.html(<SharePage share={share} viewer={viewer} origin={originOf(c)} counts={await insightCounts(share.sourceId)} />);
 });
@@ -37,8 +39,9 @@ shareRoutes.get("/s/:id/embed", async (c) => {
   // Any site may show this one page in a frame; every other page refuses (server.tsx).
   c.header("Content-Security-Policy", "frame-ancestors *");
   c.header("Cache-Control", "public, max-age=300");
-  if (share) void countView(share.id).catch(() => {});
-  return c.html(<EmbedPage share={share} origin={originOf(c)} />, share ? 200 : 404);
+  const shown = share && share.kind === "insight" ? share : null;
+  if (shown) void countView(shown.id).catch(() => {});
+  return c.html(<EmbedPage share={shown} origin={originOf(c)} />, shown ? 200 : 404);
 });
 
 shareRoutes.get("/oembed", async (c) => {
@@ -53,12 +56,12 @@ shareRoutes.get("/oembed", async (c) => {
     id = null;
   }
   const share = id ? await loadShare(id) : null;
-  if (!share) return c.json({ error: "Not found." }, 404);
+  if (!share || share.kind !== "insight") return c.json({ error: "Not found." }, 404);
   if ((c.req.query("format") ?? "json") !== "json") return c.json({ error: "Only json." }, 501);
   const maxwidth = Number(c.req.query("maxwidth")) || 640;
   const width = Math.max(280, Math.min(640, maxwidth));
   const height = embedHeight(share);
-  const title = share.kind === "video" ? (share.video.title ?? "A video worth watching") : share.title;
+  const title = share.title;
   return c.json({
     version: "1.0",
     type: "rich",
@@ -82,24 +85,6 @@ shareRoutes.post("/me/shares", async (c) => {
   const r = await shareItem(viewer.id, viewer.displayName, String(body?.item ?? ""));
   if ("error" in r) return c.json({ error: r.error }, r.status);
   return c.json(r);
-});
-
-shareRoutes.post("/me/video-shares", async (c) => {
-  const { viewer, refusal } = await sender(c);
-  if (!viewer) return refusal;
-  const body = (await c.req.json().catch(() => null)) as { items?: unknown } | null;
-  const r = await shareVideo(viewer.id, viewer.displayName, body?.items);
-  if ("error" in r) return c.json({ error: r.error }, r.status);
-  return c.json(r);
-});
-
-shareRoutes.post("/s/:id/moments", async (c) => {
-  const { viewer, refusal } = await sender(c);
-  if (!viewer) return refusal;
-  const share = await loadShare(c.req.param("id"));
-  if (!share || share.userId !== viewer.id) return c.json({ error: "Not found." }, 404);
-  const body = (await c.req.json().catch(() => null)) as { items?: unknown } | null;
-  return (await setMoments(share, body?.items)) ? c.json({ path: `/s/${share.publicId}` }) : c.json({ error: "Pick exactly three moments from this video." }, 400);
 });
 
 shareRoutes.post("/me/name", async (c) => {

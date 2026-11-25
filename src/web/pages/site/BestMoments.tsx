@@ -41,9 +41,6 @@ export const BestMoments: FC<{
     <div class="block-head best-head">
       <div class="block-title">
         <h2 id="best-heading">Best Three Moments</h2>
-        <p class="block-what">
-          The three parts of this video most worth your time, and why.
-        </p>
       </div>
       {playable && (
         <button type="button" class="best-watch">
@@ -79,7 +76,6 @@ export const BestMoments: FC<{
             </div>
             <h3 class="best-title">{m.title}</h3>
             <p class="best-why">{m.why}</p>
-            <p class="best-from">From: {m.name}</p>
           </li>
         ))}
       </ol>
