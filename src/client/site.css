@@ -98,7 +98,7 @@ html, body {
 .analysis-icon { flex: none; height: 0.78em; width: auto; margin-top: 0.17em; color: var(--ink); }
 
 /* The title: heavy and slightly narrow, in the title's own capitalisation.
-   Long titles wrap; "balance" evens the lines. */
+   Long titles wrap across the full width ("pretty": no lone last word). */
 .analysis-title {
   margin: 0;
   font-weight: 800;
@@ -106,10 +106,8 @@ html, body {
   font-size: inherit; /* set on .analysis-head so the icon scales with it */
   line-height: 1.12;
   letter-spacing: -0.005em;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
-/* On a phone, lines fill the width instead (still without a lone last word). */
-@media (max-width: 640px) { .analysis-title { text-wrap: pretty; } }
 
 /* Chips under the title: small solid rectangles with tracked uppercase
    text, like the tags in the reference. */
@@ -1866,7 +1864,7 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
    column with a rail beside it; the nameplate and the section heads span
    both. Each thread has a colour (--thread), used for its number, its bar
    and the rule over its rail, and nowhere else. */
-.report { --rp-kicker-gap: 2px; --rp-section-gap: 54px; max-width: 1080px; margin: 0 auto; padding: 44px 40px 112px; }
+.report { --rp-kicker-gap: 4px; --rp-section-gap: 54px; max-width: 1080px; margin: 0 auto; padding: 44px 40px 112px; }
 .report a { color: inherit; text-decoration: underline; text-decoration-color: #b9b3a6; text-decoration-thickness: 1px; text-underline-offset: 3px; transition: text-decoration-color 0.15s ease; }
 .report a:hover { text-decoration-color: currentColor; }
 .report a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
