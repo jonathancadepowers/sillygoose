@@ -33,7 +33,6 @@ const MENU: { key: SitePage; href: string; label: string; mine?: boolean; admin?
   { key: "trends", href: "/trends", label: "Trends" },
   { key: "notebook", href: "/notebook", label: "My Notebook", mine: true },
   { key: "admin", href: "/admin", label: "Admin", admin: true },
-  { key: "privacy", href: "/privacy", label: "Privacy Policy" },
 ];
 
 // The marks on the "Continue with" buttons, in the account menu and the sign-up box.
@@ -158,7 +157,9 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
                 </form>
               </>
             )}
-            <p class="acct-note">No password needed. New here? This creates your account.</p>
+            <p class="acct-note">
+              No password needed. New here? This creates your account. <a href="/privacy">Privacy Policy</a>
+            </p>
           </div>
         )}
       </details>
