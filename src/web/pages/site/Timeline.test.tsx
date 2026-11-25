@@ -64,11 +64,9 @@ test("it sits in a panel of its own, under a label that says what it is", async 
   const panel = /^<section class="rp-panel" aria-labelledby="([^"]+)">/.exec(html);
   assert.ok(panel, "the panel wraps everything");
   assert.ok(html.endsWith("</section>"));
-  assert.match(html, new RegExp(`<h2 class="rp-title" id="${panel![1]}">This video contains <span class="rp-count">5</span> insights</h2><span class="tip rp-info">`), "the heading, then the note on how to read the strip");
-  // The "i" is a real button, described by its note.
-  const info = /<button type="button" class="rp-info-btn" aria-label="About this timeline" aria-describedby="([^"]+)">/.exec(html);
-  assert.ok(info, "the note has a button");
-  assert.match(html, new RegExp(`<span class="pop" role="tooltip" id="${info![1]}">`));
+  assert.match(html, new RegExp(`<h2 class="rp-title" id="${panel![1]}">This video contains <span class="rp-count">5</span> insights</h2></div>`), "the heading, alone in its row");
+  // No "i" and note beside it any more (removed 2026-11-25).
+  assert.ok(!html.includes("rp-info"));
   assert.ok(html.indexOf('class="rp-label"') < html.indexOf('class="rp"'), "the label row comes before the strip");
   const other = await render({ source: { ...source, kind: "podcast" }, moments });
   assert.match(other, />This source contains <span class="rp-count">5<\/span> insights<\/h2>/, "a source that is not a video is not called one");
