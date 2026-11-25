@@ -37,17 +37,9 @@ type Props = {
 const COUNT_CHIPS: { section: ItemSection; id: string; one: string; many: string; color: string; tip: string }[] = [
   { section: "tool", id: "tools", one: "tool", many: "tools", color: "blue", tip: "Software, services and AI models the video mentions. Jumps to the list." },
   { section: "term", id: "terms", one: "term", many: "terms", color: "orange", tip: "Jargon the video uses, explained in plain words. Jumps to the list." },
-  { section: "argument", id: "takes", one: "tip & take", many: "tips & takes", color: "green", tip: "Advice the video gives and opinions it argues. Jumps to the list." },
+  { section: "argument", id: "takes", one: "tip", many: "tips", color: "green", tip: "Advice the video gives and opinions it argues. Jumps to the list." },
 ];
 
-// "27:14" or "1:02:05". Unlike a timestamp, a length has no leading "0:".
-function formatLength(totalSeconds: number): string {
-  const s = Math.max(0, Math.floor(totalSeconds));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const sec = String(s % 60).padStart(2, "0");
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${sec}` : `${m}:${sec}`;
-}
 
 // "https://www.openai.com/dall-e-3" becomes "openai.com": the site alone,
 // with no "www" and nothing after the domain.
@@ -96,8 +88,6 @@ function channelUrlOf(source: Props["source"]): string | null {
   return typeof given === "string" && /^https:\/\/www\.youtube\.com\/[^?#\s]+$/.test(given) ? given : null;
 }
 
-// "$0.44". Anything under half a cent reads "<$0.01" rather than "$0.00".
-const formatCost = (usd: number): string => (usd < 0.005 ? "<$0.01" : `$${usd.toFixed(2)}`);
 
 // The summary cut into plain text and the names it mentions, each name with
 // where it leads: the page the web check verified for it, or, until there is
@@ -119,8 +109,6 @@ function summaryParts(summary: string, mentions: SummaryLink[]): (string | { tex
   return parts;
 }
 
-// 11707544 becomes "11.7M"; 999 stays "999".
-const formatCount = (n: number): string => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 
 // The analysis page: title, chips (who made it, with a way to subscribe; how
 // long it is; how many items of each kind were extracted; what it cost to
@@ -186,8 +174,7 @@ export function partVersions(d: PageData): Record<PartName, string> {
 }
 
 // The chips under the title.
-export const Chips: FC<PageData & { v: string }> = ({ source, analysis, counts, costUsd, v }) => {
-  const views = viewsOf(source.metadata);
+export const Chips: FC<PageData & { v: string }> = ({ source, analysis, counts, v }) => {
   const channelUrl = channelUrlOf(source);
   const openTitle = source.kind === "youtube" ? "Watch the video on YouTube" : "Open the source";
   const complete = analysis?.status === "complete";
@@ -215,19 +202,6 @@ export const Chips: FC<PageData & { v: string }> = ({ source, analysis, counts, 
           )}
         </li>
       )}
-      {source.durationSeconds != null && (
-        <li class="chip chip-pink" style="view-transition-name:chip-length" data-tip={`How long the video is. ${openTitle}.`}>
-          <a class="chip-link" href={source.url} target="_blank" rel="noopener noreferrer">
-            <span class="sr-only">Length </span>
-            {formatLength(source.durationSeconds)}
-          </a>
-        </li>
-      )}
-      {views != null && (
-        <li class="chip chip-purple" data-tip={`${views.toLocaleString("en")} ${views === 1 ? "view" : "views"} on YouTube so far.`}>
-          {formatCount(views)} {views === 1 ? "view" : "views"}
-        </li>
-      )}
       {/* A count appears with its first item, and goes up as more are found. */}
       {COUNT_CHIPS.filter((c) => complete || counts[c.section] > 0).map((c) => (
         <li class={`chip chip-${c.color}`} data-kind={c.section} style={`view-transition-name:chip-${c.section}`} data-tip={c.tip}>
@@ -237,11 +211,6 @@ export const Chips: FC<PageData & { v: string }> = ({ source, analysis, counts, 
           </a>
         </li>
       ))}
-      {costUsd != null && (
-        <li class="chip chip-cost" style="view-transition-name:chip-cost" data-tip="What it cost Silly Goose to produce this analysis.">
-          {formatCost(costUsd)} cost
-        </li>
-      )}
       {complete && (
         // Opens a ready-made prompt for talking the video over with an AI assistant (see the dialog below).
         <li class="chip chip-ink" data-tip="Get a ready-made prompt, with the full transcript, for discussing this video with any AI assistant.">

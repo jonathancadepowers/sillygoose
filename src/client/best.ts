@@ -31,7 +31,9 @@ export function startBestViewer(): void {
     where.textContent = `Moment ${i + 1} of ${cols.length}`;
   };
 
-  open.addEventListener("click", () => {
+  open.addEventListener("click", (e) => {
+    // The button sits in the section's header, which would otherwise close the section.
+    e.preventDefault();
     // The page's own little player, if it is playing, stops.
     const pip = document.querySelector<HTMLIFrameElement>(".pip-frame");
     if (pip?.src) pip.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "pauseVideo", args: [] }), new URL(pip.src).origin);
