@@ -13,6 +13,8 @@ import type { FC } from "hono/jsx";
 export const PIN_BODY = "M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z";
 export const PIN_POINT = "M12 17v5.4";
 const PIN_GLINT = "M11.3 7.2v3.4";
+// A heart: on the person's public profile.
+export const HEART_PATH = "M12 20.5s-8-4.8-8-10.4A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 8 2.7c0 5.6-8 10.4-8 10.4z";
 
 // An eye, struck through: hide. On an analysis page a third switch takes the
 // thing an insight is about off the person's pages from then on, in every
@@ -24,7 +26,9 @@ const EYE = "M2.2 12c2.3-4.2 5.7-6.3 9.8-6.3s7.5 2.1 9.8 6.3c-2.3 4.2-5.7 6.3-9.
 // (see [data-tip] in site.css) in place of the browser's slower one.
 // `noun`: what kind of thing Hide would hide ("tool", "term", "tip"), named in its label.
 // `share`: a fourth switch that shares the insight on a page of its own (routes/shares.tsx).
-export const MarkButtons: FC<{ id: string; name: string; pinned: boolean; hidden?: boolean; tips?: boolean; noun?: string; share?: boolean }> = ({ id, name, pinned, hidden, tips, noun, share }) => (
+// `hearted`: given (true or false) where the heart belongs, straight after the
+// pin: it puts the insight on the person's public profile (src/web/profile.ts).
+export const MarkButtons: FC<{ id: string; name: string; pinned: boolean; hidden?: boolean; tips?: boolean; noun?: string; share?: boolean; hearted?: boolean }> = ({ id, name, pinned, hidden, tips, noun, share, hearted }) => (
   <span class="marks">
     <button type="button" class="mark mark-pin" data-mark="pin" data-item={id} aria-pressed={pinned ? "true" : "false"} aria-label={`Pin: ${name}`} title={tips ? undefined : "Pin"} data-tip={tips ? "Pin for later" : undefined} data-tip-on={tips ? "Pinned" : undefined}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -35,6 +39,13 @@ export const MarkButtons: FC<{ id: string; name: string; pinned: boolean; hidden
         </g>
       </svg>
     </button>
+    {hearted != null && (
+      <button type="button" class="mark mark-heart" data-mark="heart" data-item={id} aria-pressed={hearted ? "true" : "false"} aria-label={`Add to your profile: ${name}`} data-tip="Add to your profile" data-tip-on="On your profile">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path class="mark-shape" d={HEART_PATH} stroke-width="2.1" stroke-linejoin="round" />
+        </svg>
+      </button>
+    )}
     {hidden != null && <HideMark id={id} name={name} hidden={hidden} tips={tips} noun={noun} />}
     {share && (
       <button type="button" class="mark mark-share" data-mark="share" data-item={id} aria-label={`Share: ${name}`} data-tip={`Share this ${noun ?? "insight"}`}>

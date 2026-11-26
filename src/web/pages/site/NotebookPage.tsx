@@ -31,12 +31,21 @@ const KIND: Record<ItemSection, { word: string; color: string }> = {
 const formatDay = (d: Date): string => d.toLocaleDateString("en-US", { month: "numeric", day: "numeric", year: "2-digit", timeZone: "UTC" });
 const ms = (d: Date | null): string => (d ? String(d.getTime()) : "");
 
-export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null }> = ({ viewer, notebook }) => (
+export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null; onProfile?: number }> = ({ viewer, notebook, onProfile }) => (
   <SiteLayout title="Notebook" current="notebook" viewer={viewer}>
     <article class="analysis notebook" data-tab="pin">
       <div class="analysis-head">
         <NotebookIcon />
         <h1 class="analysis-title">Notebook</h1>
+        {viewer && (
+          // The Notebook stays private; this is the way to the public page, with how much is on it.
+          <a class="nb-profile" href="/profile">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 20.5s-8-4.8-8-10.4A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 8 2.7c0 5.6-8 10.4-8 10.4z" />
+            </svg>
+            My Public Profile <span>{onProfile ?? 0}</span>
+          </a>
+        )}
       </div>
       {!viewer || !notebook ? (
         <p class="analysis-summary">Sign in, from the person icon at the top right, to keep a notebook of the insights you pin and the things you hide.</p>

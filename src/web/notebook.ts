@@ -3,17 +3,20 @@ import { db } from "../db/client.js";
 import { analyses, analysisItems, entities, hiddenEntities, itemMarks, sources, sourceViews, type EntityKind, type ItemMarkKind, type ItemSection } from "../db/schema.js";
 import { canonicalId, findOrCreateEntity } from "../analysis/identity.js";
 import { loadMyShares, type MyShare } from "./shares.js";
+import { heartsOn } from "./profile.js";
 
 // A signed-in person's Notebook: the insights they have pinned,
 // the videos they have opened, and the insights whose moment in the video
 // they have played. Everything here belongs to one account and is shown to
 // nobody else.
 
-// Which of some insights a person has pinned.
-export type Marks = { pin: Set<string> };
+// Which of some insights a person has pinned, and which (and whether the
+// video, given its source) they have hearted for their public profile.
+export type Marks = { pin: Set<string>; heart: Set<string>; video: boolean };
 
-export async function marksOn(userId: string, itemIds: string[]): Promise<Marks> {
-  const marks: Marks = { pin: new Set() };
+export async function marksOn(userId: string, itemIds: string[], sourceId: string | null = null): Promise<Marks> {
+  const hearts = await heartsOn(userId, itemIds, sourceId);
+  const marks: Marks = { pin: new Set(), heart: hearts.items, video: hearts.video };
   if (itemIds.length === 0) return marks;
   const rows = await db
     .select({ itemId: itemMarks.itemId, kind: itemMarks.kind })

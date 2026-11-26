@@ -34,7 +34,7 @@ export async function liveUpdate(publicId: string, have: Record<string, string>,
   const now = partVersions(loaded);
   // Looked up only when some part has to be drawn again.
   const stale = PARTS.some((part) => (have[part] || "gone") !== now[part]);
-  const marks = viewerId && stale ? await marksOn(viewerId, [...loaded.moments, ...loaded.hiddenItems].map((m) => m.id)) : null;
+  const marks = viewerId && stale ? await marksOn(viewerId, [...loaded.moments, ...loaded.hiddenItems].map((m) => m.id), loaded.source.id) : null;
   const data = { ...loaded, marks };
   const html: LiveUpdate["html"] = {};
   for (const part of PARTS) {

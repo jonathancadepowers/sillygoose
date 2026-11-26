@@ -15,7 +15,7 @@ export const PrivacyPage: FC<{ viewer?: Viewer | null }> = ({ viewer }) => (
       <p class="prose-date">Last updated November 25, 2026</p>
 
       <p>
-        Silly Goose (sillygoose.tv) is run by Jonathan Powers. This page says what the site keeps about you, why, and how to have it removed. The short version: if you sign in we keep your email address, and if you share something, the name you chose to show on it. That is all we know about you.
+        Silly Goose (sillygoose.tv) is run by Jonathan Powers. This page says what the site keeps about you, why, and how to have it removed. The short version: if you sign in we keep your email address, and if you share something or put it on your public profile, the name you chose to show there. That is all we know about you.
       </p>
 
       <h2>If you sign in</h2>
@@ -32,11 +32,12 @@ export const PrivacyPage: FC<{ viewer?: Viewer | null }> = ({ viewer }) => (
       <p>We also keep a record of the videos whose analysis you open and the insights whose moment in the video you play, each with the time. We use it to see how the site is used. It is not shown to other visitors or shared with anyone.</p>
       <p>Shuffle shows insights one at a time. So that it never shows you the same one twice, it keeps a list of the insights it has shown you, each with the time, on your account. You can clear it with "Start Over From the Top" when you reach the end. Your account also keeps the Shuffle filters you last chose (which kinds of insight, and how recent), so they are the same on every device.</p>
       <p>If you share an insight, we keep the share: what you shared, the name you chose to show on it, your note and any wording you changed on it, where you set the video to start, and when you made it. A share is public. Anyone with its link can see it, and it can be shown on other websites. Your email address is never shown on it. You can change the name, the note or the wording, or delete the share, at any time. Your shares are listed in your Notebook. We count how often each share is opened, without recording who opened it. Its video loads from YouTube only when someone presses play.</p>
+      <p>If you press the heart on an insight, or Share under a video’s title, it goes on your public profile, at sillygoose.tv/@ and an address of your own. Your profile shows your name, that address, the line about you if you write one, the month you joined, and everything you have put on it, each with your comment if you add one. A profile is public: anyone with its link can see it. Your email address is never shown on it. The first time you add something, we give you a made-up name and an address made from it; you can change either, and the line about you, at any time, and take anything off your profile.</p>
       <p>We use your email address only to identify your account. We do not send marketing email, and we do not sell or share your address with anyone.</p>
 
       <h2>Cookies</h2>
       <p>Silly Goose sets a cookie only when you sign in: one that keeps you signed in on that browser for up to sixty days, and a short-lived one used during the sign-in itself. Logging out removes the first. If you close the "early research preview" note without signing in, a cookie remembers that until you close your browser. If you use Shuffle without signing in, a cookie holding a random number, with nothing about you in it, lets Shuffle keep its list of the insights it has shown you on that browser, for up to a year. If you then sign in, that list moves to your account and the cookie is removed. We do not use advertising or tracking cookies.</p>
-      <p>The site also keeps a few preferences in your browser's own storage, such as whether "Ask My AI" opens Claude in the desktop app or the browser. They stay in your browser and are never sent to us. If you press Pin in Shuffle before signing in, your browser also remembers that insight until you sign in, so the pin can go through.</p>
+      <p>The site also keeps a few preferences in your browser's own storage, such as whether "Ask My AI" opens Claude in the desktop app or the browser. They stay in your browser and are never sent to us. If you press Pin in Shuffle, or the heart or Share on an analysis page, before signing in, your browser also remembers that insight or video until you sign in, so it can go through.</p>
       <p>Cloudflare, which protects the site from abuse, may set a cookie of its own to tell people from bots.</p>
 
       <h2>Videos you submit</h2>

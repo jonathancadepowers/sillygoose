@@ -7,7 +7,7 @@ import type { Progress } from "../../progress.js";
 import type { Viewer } from "../../auth/session.js";
 import { itemAnchor, momentUrl, Timeline } from "./Timeline.js";
 import { formatTime } from "../../../shared/timeline.js";
-import { MarkButtons } from "./MarkButtons.js";
+import { HEART_PATH, MarkButtons } from "./MarkButtons.js";
 import { searchUrl } from "../../searchQuery.js";
 import type { Marks } from "../../notebook.js";
 
@@ -174,7 +174,7 @@ export function partVersions(d: PageData): Record<PartName, string> {
 }
 
 // The chips under the title.
-export const Chips: FC<PageData & { v: string }> = ({ source, analysis, counts, v }) => {
+export const Chips: FC<PageData & { v: string }> = ({ source, analysis, counts, marks, v }) => {
   const channelUrl = channelUrlOf(source);
   const openTitle = source.kind === "youtube" ? "Watch the video on YouTube" : "Open the source";
   const complete = analysis?.status === "complete";
@@ -219,6 +219,17 @@ export const Chips: FC<PageData & { v: string }> = ({ source, analysis, counts, 
               <path d="M1.5 2h9v6.5H6L3.5 10.5v-2h-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
             AI prompt
+          </button>
+        </li>
+      )}
+      {complete && (
+        // Puts the whole video on the person's public profile (src/web/profile.ts); filled once it is there.
+        <li class="chip chip-heart" data-tip={marks?.video ? "On your public profile. Press to take it off." : "Add this video to your public profile."}>
+          <button type="button" class="chip-link chip-sub mark-video" data-mark="video" data-source={source.id} aria-pressed={marks?.video ? "true" : "false"}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={HEART_PATH} stroke-width="2.6" stroke-linejoin="round" />
+            </svg>
+            <span class="chip-heart-word">{marks?.video ? "Shared" : "Share"}</span>
           </button>
         </li>
       )}
@@ -344,7 +355,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                           </span>
                         )}
                         {/* Signed out, they are drawn the same, and a press offers an account (site.ts). */}
-                        <MarkButtons id={t.id} name={t.name} pinned={marks?.pin.has(t.id) ?? false} hidden={t.hidden ?? false} tips noun={def.section === "argument" ? "tip" : def.one} share />
+                        <MarkButtons id={t.id} name={t.name} pinned={marks?.pin.has(t.id) ?? false} hearted={marks?.heart.has(t.id) ?? false} hidden={t.hidden ?? false} tips noun={def.section === "argument" ? "tip" : def.one} share />
                       </div>
                   </div>
                 </li>

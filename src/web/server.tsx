@@ -31,6 +31,7 @@ import { reportRoutes } from "./routes/report.js";
 import { shareRoutes } from "./routes/shares.js";
 import { adminRoutes } from "./routes/admin.js";
 import { shuffleRoutes } from "./routes/shuffle.js";
+import { profileRoutes } from "./routes/profile.js";
 import { marksOn, recordView } from "./notebook.js";
 
 const app = new Hono();
@@ -63,6 +64,7 @@ app.route("/", analysesApi);
 app.route("/", authRoutes);
 app.route("/", notebookRoutes);
 app.route("/", shuffleRoutes);
+app.route("/", profileRoutes);
 app.route("/", adminRoutes);
 app.route("/", reportRoutes);
 app.route("/", shareRoutes);
@@ -147,7 +149,7 @@ app.get("/a/:id", async (c) => {
   // Signed in: the video goes into their Notebook, and each insight shows
   // whether they have pinned it.
   if (viewer) void recordView(viewer.id, data.source.id).catch((err) => console.warn("[notebook] view not recorded:", err));
-  const marks = viewer ? await marksOn(viewer.id, [...data.moments, ...data.hiddenItems].map((m) => m.id)) : null;
+  const marks = viewer ? await marksOn(viewer.id, [...data.moments, ...data.hiddenItems].map((m) => m.id), data.source.id) : null;
   return c.html(<AnalysisPage {...data} viewer={viewer} marks={marks} />);
 });
 

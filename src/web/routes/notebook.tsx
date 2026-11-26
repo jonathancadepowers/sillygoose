@@ -5,6 +5,7 @@ import { db } from "../../db/client.js";
 import { ITEM_MARK_KINDS, users, type ItemMarkKind } from "../../db/schema.js";
 import { loadNotebook, setHidden, setMark, unhide } from "../notebook.js";
 import { addDefault } from "../admin.js";
+import { profileCount } from "../profile.js";
 import { NotebookPage } from "../pages/site/NotebookPage.js";
 import { viewerFrom } from "./auth.js";
 
@@ -21,7 +22,7 @@ export const notebookRoutes = new Hono();
 notebookRoutes.get("/notebook", async (c) => {
   const viewer = await viewerFrom(c);
   c.header("Cache-Control", "private, no-store");
-  return c.html(<NotebookPage viewer={viewer} notebook={viewer ? await loadNotebook(viewer.id) : null} />);
+  return c.html(<NotebookPage viewer={viewer} notebook={viewer ? await loadNotebook(viewer.id) : null} onProfile={viewer ? await profileCount(viewer.id) : 0} />);
 });
 
 // Sent only by the site's own script: JSON, from this site, by someone signed in.

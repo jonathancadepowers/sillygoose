@@ -109,6 +109,13 @@ export const Navbar: FC<{ current?: SitePage; viewer?: Viewer | null }> = ({ cur
           <div class="nav-panel">
             <p class="acct-label">Signed in as</p>
             <p class="acct-name">{viewer.username}</p>
+            {/* Their public profile (/profile goes to their own address, making it if need be). */}
+            <a class="acct-profile" href="/profile">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 20.5s-8-4.8-8-10.4A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 8 2.7c0 5.6-8 10.4-8 10.4z" />
+              </svg>
+              My Public Profile
+            </a>
             <button type="button" class="acct-out acct-settings" aria-haspopup="dialog">
               Settings
             </button>

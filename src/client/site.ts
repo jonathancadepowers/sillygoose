@@ -10,9 +10,11 @@ import "./share.css";
 import "./home.css";
 import "./shuffle.css";
 import "./best.css";
+import "./profile.css";
 import { startHome } from "./home.js";
 import { shareInsight, startSharing } from "./share.js";
 import { startShuffle } from "./shuffle.js";
+import { startHearts, startProfile } from "./profile.js";
 import { startBestViewer } from "./best.js";
 
 // Modal titles are in title case: every word capitalised but the short
@@ -1031,6 +1033,8 @@ const live = analysisPage ? startLive(analysisPage, { rowsChanged: markShortRows
 // video is noted too, for the Notebook's "Played" list.
 const signedIn = !!document.querySelector(".nav-initial");
 startShuffle(signedIn);
+startHearts(signedIn);
+startProfile();
 startBestViewer();
 type HideScope = "me" | "all";
 const tellNotebook = (item: string, kind: "pin" | "played" | "hide", on: boolean, scope?: HideScope): Promise<boolean> =>

@@ -1,6 +1,7 @@
 import {
   pgTable, text, timestamp, uuid, integer, jsonb, boolean, real, uniqueIndex, index, primaryKey,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { newPublicId } from "./publicId.js";
 
 // A "source" is anything we can analyze. YouTube videos are the first kind;
@@ -292,9 +293,14 @@ export const users = pgTable(
     // Shuffle's filters as they last left them: which kinds, and how recent
     // (src/web/shuffle.ts). Null until they first change one.
     shufflePrefs: jsonb("shuffle_prefs").$type<{ kinds: string[]; range: string | null }>(),
+    // Their public profile (/@<handle>, src/web/profile.ts): the address, made
+    // from their name the first time they heart something, and a line about
+    // themselves. Both null until then.
+    handle: text("handle"),
+    bio: text("bio"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("users_email").on(t.email), uniqueIndex("users_username").on(t.username)],
+  (t) => [uniqueIndex("users_email").on(t.email), uniqueIndex("users_username").on(t.username), uniqueIndex("users_handle").on(t.handle)],
 );
 
 // The list of things hidden for everyone (set at /admin, or from the eye on an
@@ -547,4 +553,25 @@ export const bestMoments = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("best_moments_analysis_position").on(t.analysisId, t.position)],
+);
+
+// What a person has hearted for their public profile (/@<handle>): an insight
+// (`item_id`) or a whole video (`item_id` null). Hearting a video does not heart
+// its insights. `note`: their optional comment, shown under it (280 at most).
+export const profileItems = pgTable(
+  "profile_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"insight" | "video">().notNull(),
+    itemId: uuid("item_id").references(() => analysisItems.id, { onDelete: "cascade" }),
+    sourceId: uuid("source_id").notNull().references(() => sources.id, { onDelete: "cascade" }),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("profile_items_user_item").on(t.userId, t.itemId).where(sql`${t.kind} = 'insight'`),
+    uniqueIndex("profile_items_user_video").on(t.userId, t.sourceId).where(sql`${t.kind} = 'video'`),
+    index("profile_items_user_created").on(t.userId, t.createdAt),
+  ],
 );

@@ -1,0 +1,154 @@
+/* Public profiles (ProfilePage.tsx; Design: "Your public profile: hearted
+   insights and videos"), and the ways onto one: the heart on an insight, the
+   Share chip under a video's title, the account menu, the Notebook. */
+
+/* The heart beside the pin: a pale pink wash with an ink outline; set, filled
+   pink and a touch larger. */
+.mark-heart { --mark: var(--pink); }
+.mark-heart[aria-pressed="false"] .mark-shape, .item-acts .mark-heart[aria-pressed="false"] .mark-shape { fill: #fbe1eb; }
+.item-acts .mark-heart { color: var(--ink); }
+.item-acts .mark-heart[aria-pressed="false"] { background-color: #fdf1f5; }
+.mark-heart[aria-pressed="true"] svg { transform: scale(1.12); }
+
+/* The video's Share chip: outlined, an action beside the counts; on the profile, filled pink. */
+.chip.chip-heart { background-color: #fbf9f5; box-shadow: inset 0 0 0 1.5px var(--ink); }
+.chip-heart:has([aria-pressed="true"]) { background-color: var(--pink); }
+.chip-heart .mark-video { border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; }
+.chip-heart svg { width: 11px; height: 11px; }
+.chip-heart path { fill: none; stroke: currentColor; }
+.chip-heart [aria-pressed="true"] path { fill: currentColor; }
+.mark-video.mark-pop svg { animation: mark-pop 0.38s ease; }
+
+/* The account menu's first item, under the name. */
+.acct-profile { display: flex; align-items: center; gap: 9px; margin: -2px 0 12px; padding: 9px 12px; border: 1px solid #f3c6d8; border-radius: 6px; background: #fdf1f5; color: var(--ink); font-size: 14px; font-weight: 800; text-decoration: none; }
+.acct-profile svg { flex: none; width: 16px; height: 16px; }
+.acct-profile path, .nb-profile path, .pf-stats path, .hz-toast path { fill: var(--pink); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.hz-toast path { stroke: none; }
+@media (hover: hover) { .acct-profile:hover { background: #fbe1eb; } }
+.acct-profile:focus-visible { outline: 2px solid var(--block-head-ink); outline-offset: 2px; }
+
+/* The Notebook's way to the public page, at the right of its title. */
+.notebook .analysis-head { align-items: center; }
+.nb-profile { margin-left: auto; display: inline-flex; align-items: center; gap: 9px; height: 42px; padding: 0 16px; border: 1.5px solid var(--ink); border-radius: 6px; background: #fbf9f5; color: var(--ink); font-size: 15px; font-weight: 800; text-decoration: none; white-space: nowrap; }
+.nb-profile svg { width: 16px; height: 16px; }
+.nb-profile span { font-weight: 700; color: #8a857a; }
+@media (hover: hover) { .nb-profile:hover { background: #fdf1f5; } }
+@media (max-width: 600px) { .nb-profile { height: 36px; padding: 0 11px; font-size: 13px; } }
+
+/* A small toast, bottom centre, for a few seconds: what happened, and View or Undo. */
+.hz-toast { position: fixed; left: 50%; bottom: 22px; z-index: 60; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 10px 12px 10px 16px; border-radius: 999px; background: var(--block-head-bg); color: var(--block-head-ink); box-shadow: 0 10px 28px rgba(28, 28, 28, 0.25); font-size: 14px; font-weight: 700; transform: translate(-50%, 12px); opacity: 0; transition: opacity 0.2s ease, transform 0.2s ease; }
+.hz-toast.is-on { transform: translate(-50%, 0); opacity: 1; }
+.hz-toast svg { flex: none; width: 16px; height: 16px; }
+.hz-toast-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hz-toast a { color: inherit; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.hz-toast button { flex: none; height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--block-head-ink); color: var(--ink); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+
+/* The owner's bar under the header. */
+.pf-bar { display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--block-head-bg); color: var(--block-head-ink); font-size: 14px; line-height: 1.4; }
+.pf-bar svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--orange); stroke-width: 2; }
+.pf-bar p { flex: 1; margin: 0; }
+.pf-copy { flex: none; height: 32px; padding: 0 12px; border: 1px solid #6d685e; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+@media (hover: hover) { .pf-copy:hover { background: rgba(243, 240, 234, 0.1); } }
+
+/* The page: a narrow column. */
+.pf { max-width: 960px; margin: 0 auto; padding: 0 24px 80px; }
+.pf-about { display: flex; align-items: center; gap: 28px; padding: 48px 0 40px; }
+.pf-face { flex: none; display: grid; place-items: center; width: 108px; height: 108px; border-radius: 50%; background: var(--orange); font-size: 52px; font-weight: 900; line-height: 1; }
+.pf-about-words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.pf-name { margin: 0; font-size: 46px; font-weight: 900; font-stretch: 85%; line-height: 1; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.pf-at { margin: 0; font-size: 15px; font-weight: 700; color: #6d685e; }
+.pf-bio { margin: 4px 0 0; max-width: 620px; font-size: 17px; line-height: 1.45; color: #3a3833; }
+.pf-bio[hidden] { display: none; }
+.pf-stats { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; font-weight: 700; }
+.pf-stats svg { width: 13px; height: 13px; margin-right: 4px; vertical-align: -1px; }
+.pf-joined { color: #8a857a; }
+.pf-edit-open { align-self: flex-start; flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 6px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.pf-edit-open svg, .pf-own svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+@media (hover: hover) { .pf-edit-open:hover { background: #ebe6dc; } }
+
+.pf-empty { margin: 8px 0 0; padding: 28px; border: 1.5px dashed #cfc8bb; border-radius: 12px; font-size: 16px; line-height: 1.5; color: #3a3833; }
+.pf-empty a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+
+.pf-sec-wrap + .pf-sec-wrap { margin-top: 52px; }
+.pf-sec { display: flex; align-items: baseline; gap: 12px; margin: 0 0 18px; padding-bottom: 12px; border-bottom: 2px solid var(--ink); font-size: 24px; font-weight: 900; font-stretch: 88%; }
+.pf-n { font-size: 15px; font-weight: 700; color: #8a857a; }
+
+/* Videos: three across. */
+.pf-vgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 26px 22px; margin: 0; padding: 0; list-style: none; }
+.pf-video { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.pf-vthumb { background: #111; }
+.pf-vchan { margin: 0; font-size: 13px; font-weight: 700; color: #6d685e; }
+.pf-vtitle { display: block; margin-top: 3px; font-size: 17px; font-weight: 800; line-height: 1.25; color: var(--ink); text-decoration: none; }
+@media (hover: hover) { .pf-vtitle:hover, .pf-ititle a:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; } }
+
+/* Insights: a picture of the video, then the insight. */
+.pf-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 6px; }
+.pf-pill { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px; border: 1px solid #cfc8bb; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.pf-pill span { color: #8a857a; }
+.pf-pill[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--block-head-ink); }
+.pf-pill[aria-pressed="true"] span { color: #b9b3a7; }
+.pf-dot { width: 9px; height: 9px; border-radius: 2px; background-image: none; }
+.pf-list { margin: 0; padding: 0; list-style: none; }
+.pf-ins { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 22px; padding: 20px 0; border-bottom: 1px solid #ddd7cc; }
+.pf-ins[hidden] { display: none; }
+.pf-ithumb { display: block; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: #111; }
+.pf-ithumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pf-ibody { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+/* The kind chip in front of the title, the title's later lines hanging beside it (as on Shuffle). */
+.pf-ititle { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 20px; font-weight: 900; font-stretch: 90%; line-height: 1.22; }
+.pf-ititle .chip { flex: none; margin-top: 2px; padding: 3px 6px 2px; font-size: 10.5px; letter-spacing: 0.06em; }
+.pf-ititle a { color: var(--ink); text-decoration: none; }
+.pf-idesc { margin: 0; font-size: 15px; line-height: 1.45; color: #3a3833; }
+.pf-from { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 2px 0 0; font-size: 13px; color: #6d685e; }
+.pf-from b { flex: none; color: #3a3833; }
+.pf-from-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-play { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--block-head-bg); color: var(--block-head-ink); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; text-decoration: none; }
+.pf-play svg { width: 8px; height: 8px; fill: currentColor; }
+
+/* Their comment, and (for them) the buttons and the box to write it in. */
+.pf-note { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 0; padding: 10px 12px; border: 1px solid #f3c6d8; border-radius: 8px; background: #fdf1f5; font-size: 14px; line-height: 1.45; color: #3a3833; white-space: pre-line; overflow-wrap: anywhere; }
+.pf-note[hidden] { display: none; }
+.pf-mini { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--orange); color: var(--ink); font-size: 12px; font-weight: 900; }
+.pf-own { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 0 -10px; }
+.pf-own button { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #55514a; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.pf-own svg { width: 14px; height: 14px; }
+@media (hover: hover) { .pf-own button:hover { background: #ebe6dc; color: var(--ink); } }
+.pf-writer { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; padding: 12px; border: 2px solid var(--ink); border-radius: 8px; background: #fbf9f5; }
+.pf-writer textarea { width: 100%; min-height: 64px; box-sizing: border-box; padding: 0; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 14px; line-height: 1.45; resize: vertical; outline: none; }
+.pf-writer-foot { display: flex; align-items: center; gap: 8px; }
+.pf-writer-foot span { flex: 1; font-size: 12px; color: #8a857a; }
+.pf-writer-foot span.is-over { color: #b4441c; }
+.pf-writer-foot button { height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: #55514a; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.pf-writer-foot .pf-save { padding: 0 14px; background: var(--block-head-bg); color: var(--block-head-ink); font-weight: 800; }
+.pf-writer-foot .pf-save:disabled { opacity: 0.5; cursor: default; }
+
+/* For visitors: what Silly Goose is, and a way to make their own. */
+.pf-invite { display: flex; align-items: center; gap: 20px; margin-top: 48px; padding: 24px 28px; border: 1px solid #cfc8bb; border-radius: 12px; background: #f7f4ef; }
+.pf-invite p { flex: 1; margin: 0; font-size: 16px; line-height: 1.45; }
+.pf-goose { flex: none; width: 56px; height: auto; }
+.pf-make { flex: none; display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border: 0; border-radius: 6px; background: var(--block-head-bg); color: var(--block-head-ink); font: inherit; font-size: 14px; font-weight: 800; text-decoration: none; cursor: pointer; }
+
+/* The edit box. */
+.pf-edit-form { display: flex; flex-direction: column; gap: 6px; }
+.pf-label { margin-top: 10px; font-size: 13px; font-weight: 800; }
+.pf-label:first-child { margin-top: 0; }
+.pf-optional { font-weight: 500; color: #8a857a; }
+.pf-handle-row { display: flex; align-items: center; gap: 2px; font-size: 15px; font-weight: 700; color: #6d685e; }
+.pf-handle-row input { flex: 1; min-width: 0; }
+.pf-hint { margin: 0; font-size: 12px; line-height: 1.4; color: #8a857a; }
+.pf-edit-form .name-acts { margin-top: 14px; }
+
+@media (max-width: 760px) {
+  .pf { padding: 0 16px 60px; }
+  .pf-bar { flex-wrap: wrap; padding: 12px 16px; }
+  .pf-about { flex-direction: column; align-items: flex-start; gap: 16px; padding: 32px 0 28px; }
+  .pf-about-words { width: 100%; }
+  .pf-edit-open { align-self: flex-start; }
+  .pf-face { width: 72px; height: 72px; font-size: 34px; }
+  .pf-name { font-size: 34px; }
+  .pf-vgrid { grid-template-columns: 1fr; }
+  .pf-ins { grid-template-columns: 96px minmax(0, 1fr); gap: 14px; }
+  .pf-ititle { font-size: 17px; }
+  .pf-from-title { display: none; }
+  .pf-invite { flex-direction: column; align-items: flex-start; }
+}
