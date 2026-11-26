@@ -130,8 +130,12 @@
 .pf-label { margin-top: 10px; font-size: 13px; font-weight: 800; }
 .pf-label:first-child { margin-top: 0; }
 .pf-optional { font-weight: 500; color: #8a857a; }
-.pf-handle-row { display: flex; align-items: center; gap: 2px; font-size: 15px; font-weight: 700; color: #6d685e; }
-.pf-handle-row input { flex: 1; min-width: 0; }
+/* The three fields are one size: full width, 44px tall. (The shared input style
+   would let them shrink in this column.) The address's fixed start sits inside its box. */
+.pf-edit-form > .name-input { flex: none; width: 100%; box-sizing: border-box; font-weight: 400; }
+.pf-handle-row { display: flex; align-items: center; height: 44px; box-sizing: border-box; padding-left: 12px; border: 1px solid #cfc9bc; border-radius: 6px; background: #fff; font-size: 16px; color: #8a857a; }
+.pf-handle-row:focus-within { outline: 2px solid var(--orange); outline-offset: 1px; }
+.pf-handle-row input { flex: 1; min-width: 0; height: 100%; padding-left: 1px; border: 0; background: transparent; font-weight: 400; outline: none; }
 .pf-hint { margin: 0; font-size: 12px; line-height: 1.4; color: #8a857a; }
 .pf-edit-form .name-acts { margin-top: 14px; }
 
