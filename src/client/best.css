@@ -32,10 +32,21 @@
 .bv-close:hover { background: #ddd7cb; }
 .bv-player { position: relative; margin: 0 20px; aspect-ratio: 16 / 9; max-height: 56vh; border-radius: 10px; overflow: hidden; background: #111; }
 .bv-frames { position: absolute; inset: 0; }
+/* The countdown pill (Shuffle's), until the moment comes; then it fades. */
+.best-view .bv-count { z-index: 1; }
+.best-view[data-moment="after"] .bv-count, .best-view:not([data-moment]) .bv-count { opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0s linear 0.4s; }
 .bv-frames iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .bv-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 20px 0; padding: 0; list-style: none; }
 /* The three are one size: each fills its share of the row, as tall as the tallest. */
-.bv-cols > li { display: flex; min-width: 0; }
+.bv-cols > li { position: relative; display: flex; min-width: 0; }
+/* The moment's pin and heart, at its top right, beside the "Moment 1 · 6:28" line. */
+.bv-marks { position: absolute; top: 8px; right: 8px; }
+.bv-marks .mark { width: 30px; height: 30px; }
+.bv-marks .mark svg { width: 17px; height: 17px; }
+/* Off, plain outlines like the buttons on the page's rows. */
+.bv-marks .mark[aria-pressed="false"] { color: #4a4743; }
+.bv-marks .mark[aria-pressed="false"] .mark-shape { fill: none; }
+.bv-col .bv-n { padding-right: 64px; }
 .bv-cols > li > .bv-col { flex: 1; box-sizing: border-box; height: auto; }
 .bv-col { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px 14px; border: 2px solid transparent; border-radius: 8px; background: var(--block-bg); box-shadow: inset 0 0 0 1px var(--rule); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .bv-col:hover { box-shadow: inset 0 0 0 1px var(--ink); }

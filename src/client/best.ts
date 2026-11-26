@@ -4,7 +4,7 @@
 // Each moment starts a few seconds before it comes up.
 import { Player, type Card } from "./shuffle.js";
 
-const LEAD = 3; // seconds of the video before each moment
+const LEAD = 10; // seconds of the video before each moment, counted down as in Shuffle
 
 export function startBestViewer(): void {
   const view = document.querySelector<HTMLDialogElement>("dialog.best-view");
@@ -18,10 +18,29 @@ export function startBestViewer(): void {
   const times = cols.map((c) => Number(c.dataset.t) || 0);
   let player: Player | null = null;
   let at = 0;
+  let movedAt = 0;
+  const ring = view.querySelector<SVGCircleElement>(".sf-ring-left");
+  const countText = view.querySelector<HTMLElement>(".sf-count-text");
+  let ticker = 0;
+  // "Comes up in N" over the video until the moment, as in Shuffle; then it goes.
+  const tick = () => {
+    const p = player;
+    if (!p || !countText) return;
+    const start = Math.max(0, times[at]! - LEAD);
+    // Just after a jump, the player may still say where it was: count from the start.
+    const now = Date.now() - movedAt < 900 || !(p.ready && p.time > 0) ? start : p.time;
+    const left = times[at]! - now;
+    if (left > 0.25) {
+      view.dataset.moment = "before";
+      countText.textContent = `Comes up in ${Math.max(1, Math.ceil(left))}`;
+      ring?.setAttribute("stroke-dashoffset", String(62.8 * (1 - Math.min(1, left / Math.max(1, times[at]! - start)))));
+    } else view.dataset.moment = "after";
+  };
 
   const go = (i: number) => {
     if (i < 0 || i >= cols.length) return;
     at = i;
+    movedAt = Date.now();
     const start = Math.max(0, times[i]! - LEAD);
     player?.cmd("seekTo", start, true);
     player?.cmd("playVideo");
@@ -45,6 +64,9 @@ export function startBestViewer(): void {
     frames.append(player.frame);
     player.cmd("unMute");
     go(0);
+    window.clearInterval(ticker);
+    ticker = window.setInterval(tick, 250);
+    tick();
   });
   cols.forEach((c, i) => c.addEventListener("click", () => go(i)));
   prev.addEventListener("click", () => go(at - 1));
@@ -62,6 +84,8 @@ export function startBestViewer(): void {
   });
   // Closed, the video stops and goes.
   view.addEventListener("close", () => {
+    window.clearInterval(ticker);
+    delete view.dataset.moment;
     player?.drop();
     player = null;
   });

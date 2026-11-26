@@ -3,6 +3,8 @@ import type { sources } from "../../../db/schema.js";
 import { formatTime } from "../../../shared/timeline.js";
 import { momentUrl } from "./Timeline.js";
 import type { BestMoment } from "../../routes/analyses.js";
+import type { Marks } from "../../notebook.js";
+import { MarkButtons } from "./MarkButtons.js";
 
 // The Best Three Moments (src/analysis/best.ts), before the video's tools,
 // terms and tips: three cards, each with why it is worth the time and a press
@@ -82,10 +84,13 @@ export const BestMoments: FC<{
 );
 
 // The viewer, kept at the end of the page (between the sections it would break the line joining them).
+// Each moment has its pin and heart, the same buttons as on its row in the page
+// (site.ts and profile.ts keep every copy in step).
 export const BestViewer: FC<{
   best: BestMoment[];
   source: typeof sources.$inferSelect;
-}> = ({ best, source }) => (
+  marks: Marks | null;
+}> = ({ best, source, marks }) => (
   <dialog
     class="best-view"
     aria-labelledby="bv-title"
@@ -114,6 +119,14 @@ export const BestViewer: FC<{
     </div>
     <div class="bv-player">
       <div class="bv-frames" />
+      {/* Shuffle's countdown to the moment (src/client/best.ts runs it); it goes once the moment comes. */}
+      <span class="sf-count bv-count" aria-live="off">
+        <svg class="sf-ring" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <circle cx="13" cy="13" r="10" fill="none" stroke="rgba(243,240,234,0.25)" stroke-width="3" />
+          <circle class="sf-ring-left" cx="13" cy="13" r="10" fill="none" stroke="#f3743a" stroke-width="3" stroke-dasharray="62.8" stroke-dashoffset="0" transform="rotate(-90 13 13)" />
+        </svg>
+        <span class="sf-count-text"></span>
+      </span>
     </div>
     <ol class="bv-cols">
       {best.map((m, i) => (
@@ -131,6 +144,9 @@ export const BestViewer: FC<{
             <span class="bv-title">{m.title}</span>
             <span class="bv-why">{m.why}</span>
           </button>
+          <span class="bv-marks">
+            <MarkButtons id={m.itemId} name={m.title} pinned={marks?.pin.has(m.itemId) ?? false} hearted={marks?.heart.has(m.itemId) ?? false} tips />
+          </span>
         </li>
       ))}
     </ol>

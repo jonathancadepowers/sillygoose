@@ -62,7 +62,8 @@ export function toast(text: string, opts: { view?: string; undo?: () => void; he
     .map((el) => el.getBoundingClientRect())
     .filter((r) => r.height > 0 && r.left < 400 && r.bottom > window.innerHeight - 200);
   if (under.length) box.style.setProperty("--hz-bottom", `${Math.round(window.innerHeight - Math.min(...under.map((r) => r.top)) + 10)}px`);
-  document.body.append(box);
+  // Inside an open box (the Best Three Moments viewer), or it would be hidden under it.
+  (document.querySelector<HTMLDialogElement>("dialog[open]") ?? document.body).append(box);
   requestAnimationFrame(() => box.classList.add("is-on"));
   const wait = () => (toastTimer = window.setTimeout(gone, 5000));
   box.addEventListener("pointerenter", () => window.clearTimeout(toastTimer));

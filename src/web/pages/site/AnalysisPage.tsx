@@ -533,7 +533,7 @@ export const AnalysisPage: FC<Props> = (data) => {
         ))}
 
         {(progress.live || progress.failed) && <Pill progress={progress} />}
-        {data.best && data.best.length > 0 && playable && <BestViewer best={data.best} source={source} />}
+        {data.best && data.best.length > 0 && playable && <BestViewer best={data.best} source={source} marks={data.marks ?? null} />}
 
         {/* The AI prompt, opened by its chip above. site.ts fetches the text
             (it carries the whole transcript) the first time this opens. */}
