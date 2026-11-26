@@ -2,10 +2,9 @@
    insights and videos"), and the ways onto one: the heart on an insight, the
    Share chip under a video's title, the account menu, the Notebook. */
 
-/* The heart beside the pin: a pale pink wash with an ink outline; set, filled
-   pink and a touch larger. */
+/* The heart beside the pin: off, an outline like the others in its row; set,
+   filled pink and a touch larger. */
 .mark-heart { --mark: var(--pink); }
-.mark-heart[aria-pressed="false"] .mark-shape, .item-acts .mark-heart[aria-pressed="false"] .mark-shape { fill: #fbe1eb; }
 .mark-heart[aria-pressed="true"] svg { transform: scale(1.12); }
 
 /* The video's Share chip: outlined, an action beside the counts; on the profile, filled pink. */
