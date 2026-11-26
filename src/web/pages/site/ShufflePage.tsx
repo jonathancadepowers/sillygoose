@@ -16,6 +16,7 @@ const PATHS = {
   muted: "M4 9h4l5-4v14l-5-4H4zM17 9l4 6M21 9l-4 6",
   loud: "M4 9h4l5-4v14l-5-4H4zM17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12",
   pin: "M9 4h6l-1 6 3 3H7l3-3zM12 13v7",
+  heart: "M12 20.5s-8-4.8-8-10.4A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 8 2.7c0 5.6-8 10.4-8 10.4z",
   share: "M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v7h14v-7",
   open: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
   moment: "M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z",
@@ -160,6 +161,9 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
             <button type="button" class="mark sf-act" data-mark="pin" data-item={card?.id ?? ""} aria-pressed={card?.pinned ? "true" : "false"}>
               Pin
             </button>
+            <button type="button" class="mark mark-heart sf-act" data-mark="heart" data-item={card?.id ?? ""} aria-pressed={card?.hearted ? "true" : "false"}>
+              Heart
+            </button>
             <button type="button" class="mark sf-act" data-mark="share" data-item={card?.id ?? ""}>
               Share
             </button>
@@ -188,6 +192,12 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
           <button type="button" class="sf-rail-btn mark" data-mark="pin" data-item={card?.id ?? ""} aria-pressed={card?.pinned ? "true" : "false"} aria-label="Pin" data-tip="Pin (P)" data-tip-on="Pinned (P)">
             <span class="sf-disc">
               <Icon d={PATHS.pin} />
+            </span>
+          </button>
+          {/* Puts the insight on their public profile (src/client/profile.ts does the press). */}
+          <button type="button" class="sf-rail-btn mark mark-heart" data-mark="heart" data-item={card?.id ?? ""} aria-pressed={card?.hearted ? "true" : "false"} aria-label="Add to your profile" data-tip="Add to your profile (H)" data-tip-on="On your profile (H)">
+            <span class="sf-disc">
+              <Icon d={PATHS.heart} />
             </span>
           </button>
           <button type="button" class="sf-rail-btn mark" data-mark="share" data-item={card?.id ?? ""} aria-label="Share" data-tip="Share (S)">

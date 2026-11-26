@@ -28,6 +28,7 @@ export type Card = {
   tags: string[];
   link: { href: string; label: string; hint: string; site: boolean } | null;
   pinned: boolean;
+  hearted?: boolean;
 };
 
 const PLAYER = "https://www.youtube-nocookie.com";
@@ -288,6 +289,7 @@ export function startShuffle(signedIn: boolean): void {
     side.hidden = !c.link && !c.tags?.length;
     for (const b of $$<HTMLElement>(".mark[data-item]")) b.dataset.item = c.id;
     for (const b of $$<HTMLElement>('.mark[data-mark="pin"]')) b.setAttribute("aria-pressed", String(c.pinned));
+    for (const b of $$<HTMLElement>('.mark[data-mark="heart"]')) b.setAttribute("aria-pressed", String(!!c.hearted));
     for (const w of $$(".sf-pin-word")) w.textContent = c.pinned ? "Pinned" : "Pin";
     for (const a of $$<HTMLAnchorElement>(".sf-open")) a.href = c.page;
     document.title = `${c.title} · Shuffle · Silly Goose`;
@@ -551,6 +553,7 @@ export function startShuffle(signedIn: boolean): void {
     const d = (e as CustomEvent).detail as { item: string; kind: string; on: boolean };
     const c = seen.find((x) => x.id === d.item);
     if (c && d.kind === "pin") c.pinned = d.on;
+    if (c && d.kind === "heart") c.hearted = d.on;
     if (c === seen[at]) for (const w of $$(".sf-pin-word")) w.textContent = d.on ? "Pinned" : "Pin";
   });
   // Not signed in, Pin opens the sign-up box (site.ts); once signed in, the pin goes through.
@@ -577,6 +580,7 @@ export function startShuffle(signedIn: boolean): void {
     else if (key === "arrowup" || key === "k") prev();
     else if (key === "m") setSound(!sound);
     else if (key === "p") press('.sf-rail .mark[data-mark="pin"]');
+    else if (key === "h") press('.sf-rail .mark[data-mark="heart"]');
     else if (key === "s") press('.sf-rail .mark[data-mark="share"]');
     else if (key === "a") press(".sf-rail .sf-open");
     else if (key === "g") player?.moment();

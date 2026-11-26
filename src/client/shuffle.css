@@ -118,6 +118,8 @@
 .sf-disc { width: 52px; height: 52px; border-radius: 50%; background: var(--block-bg); border: 1px solid #cfc8bb; box-sizing: border-box; display: grid; place-items: center; transition: background 0.15s ease, border-color 0.15s ease; }
 .sf-rail-btn:hover .sf-disc { border-color: var(--ink); }
 .sf-rail .mark[aria-pressed="true"] .sf-disc { background: var(--yellow); border-color: var(--ink); }
+.sf-rail .mark-heart[aria-pressed="true"] .sf-disc { background: var(--pink); }
+.sf-rail .mark-heart[aria-pressed="true"] path { fill: var(--ink); }
 .sf[data-sound="on"] .sf-rail .sf-sound .sf-disc { background: var(--ink); color: #f3f0ea; border-color: var(--ink); }
 /* Each button's name and key, in a tooltip to its right. */
 .sf-rail-btn[data-tip] { position: relative; }
@@ -183,6 +185,7 @@
   .sf-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 6px 16px 2px; }
   .sf .sf-act { width: auto; display: flex; align-items: center; justify-content: center; height: 44px; padding: 0; border: 1px solid #cfc8bb; border-radius: 999px; background: var(--block-bg); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
   .sf .sf-act.mark[aria-pressed="true"] { background: var(--yellow); border-color: var(--ink); }
+  .sf .sf-act.mark-heart[aria-pressed="true"] { background: var(--pink); }
   .sf-next { margin: 4px 16px 0; height: 54px; font-size: 17px; }
   .sf-stage { padding-bottom: 16px; }
   .sf-end { margin: 30px auto; }

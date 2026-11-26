@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
-import { itemMarks, shuffleSeen, users, type ItemSection } from "../db/schema.js";
+import { itemMarks, profileItems, shuffleSeen, users, type ItemSection } from "../db/schema.js";
 import { defaultThings } from "./admin.js";
 import { hiddenThings } from "./notebook.js";
 import { KIND_OF } from "./shares.js";
@@ -60,6 +60,7 @@ export type ShuffleCard = {
   // As on a video's page: a tool's own site once found, else (and for a term) a web search for it; a tip has none.
   link: { href: string; label: string; hint: string; site: boolean } | null;
   pinned: boolean;
+  hearted: boolean; // on their public profile (src/web/profile.ts)
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -185,6 +186,7 @@ export async function loadCard(s: Shuffler | null, id: string): Promise<ShuffleC
   if (!r) return null;
   const section = r.section as ItemSection;
   const pinned = s?.userId ? !!(await db.query.itemMarks.findFirst({ where: and(eq(itemMarks.userId, s.userId), eq(itemMarks.itemId, id), eq(itemMarks.kind, "pin")), columns: { itemId: true } })) : false;
+  const hearted = s?.userId ? !!(await db.query.profileItems.findFirst({ where: and(eq(profileItems.userId, s.userId), eq(profileItems.itemId, id), eq(profileItems.kind, "insight")), columns: { id: true } })) : false;
   const seconds = Number(r.seconds);
   const tagRows = (await db.execute(sql`select t.name from item_tags it join tags t on t.id = it.tag_id where it.item_id = ${id}::uuid order by it.position`)).rows as { name: string }[];
   return {
@@ -206,6 +208,7 @@ export async function loadCard(s: Shuffler | null, id: string): Promise<ShuffleC
     tags: tagRows.map((t) => t.name),
     link: linkFor(section, r.site as string | null, { name: String(section === "argument" ? r.name : r.shown), novice: String(r.novice), tags: tagRows.map((t) => t.name), search: (r.search as string | null) ?? null }),
     pinned,
+    hearted,
   };
 }
 

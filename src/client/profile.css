@@ -6,8 +6,6 @@
    pink and a touch larger. */
 .mark-heart { --mark: var(--pink); }
 .mark-heart[aria-pressed="false"] .mark-shape, .item-acts .mark-heart[aria-pressed="false"] .mark-shape { fill: #fbe1eb; }
-.item-acts .mark-heart { color: var(--ink); }
-.item-acts .mark-heart[aria-pressed="false"] { background-color: #fdf1f5; }
 .mark-heart[aria-pressed="true"] svg { transform: scale(1.12); }
 
 /* The video's Share chip: outlined, an action beside the counts; on the profile, filled pink. */

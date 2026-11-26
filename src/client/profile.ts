@@ -66,6 +66,7 @@ export function toast(text: string, opts: { view?: string; undo?: () => void; he
 // Every copy of an insight's heart, or the video chip, drawn as on or off.
 function draw(what: Heart, on: boolean): void {
   if (what.kind === "insight") {
+    document.dispatchEvent(new CustomEvent("sg:mark", { detail: { item: what.item, kind: "heart", on } }));
     document.querySelectorAll<HTMLElement>(`.mark[data-mark="heart"][data-item="${CSS.escape(what.item)}"]`).forEach((b) => b.setAttribute("aria-pressed", String(on)));
     return;
   }
