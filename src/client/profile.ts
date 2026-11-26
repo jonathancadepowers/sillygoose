@@ -96,7 +96,7 @@ async function press(b: HTMLElement): Promise<void> {
     return;
   }
   const said = what.kind === "video" ? "Video" : "Insight";
-  toast(on ? (what.kind === "video" ? "Video added to your profile" : "Added to your profile") : `${said} taken off your profile`, { view: r.profile });
+  toast(on ? (what.kind === "video" ? "Video added to your profile." : "Added to your profile.") : `${said} taken off your profile.`, { view: r.profile });
 }
 
 export function startHearts(signedIn: boolean): void {
@@ -308,6 +308,6 @@ export function startProfile(): void {
       return;
     }
     const short = title.length > 48 ? `${title.slice(0, 46).trimEnd()}…` : title;
-    toast(`Removed “${short}” from your profile`, { heart: false });
+    toast(`Removed “${short}” from your profile.`, { heart: false });
   }
 }
