@@ -73,3 +73,43 @@
   .bv-nav { padding: 12px 14px 16px; }
   .bv-prev, .bv-next { padding: 0 12px; }
 }
+
+/* Each moment on the page is one big target: a press anywhere on it is a press on its ▶ time. */
+.best-one { position: relative; }
+.best-at::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
+.best-at:focus-visible { outline: none; }
+.best-one:has(.best-at:focus-visible) { box-shadow: inset 0 0 0 2px var(--ink); }
+
+/* A press on the video pauses or plays it. */
+.bv-hit { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; }
+
+/* On a phone the viewer fills the screen: the video stays at the top, and the
+   three moments sit side by side in a row that swipes, one to a screen, with
+   Previous and Next at the foot. */
+@media (max-width: 760px) {
+  .best-view[open] { display: flex; flex-direction: column; width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); border-radius: 0; overflow: hidden; }
+  .bv-top, .bv-player, .bv-nav { flex: none; }
+  .bv-top h2 { font-size: 20px; }
+  .bv-video { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+  .bv-close { width: 44px; height: 44px; }
+  .bv-cols { flex: 1 1 auto; min-height: 0; display: flex; gap: 12px; margin: 12px 0 0; padding: 0 14px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .bv-cols::-webkit-scrollbar { display: none; }
+  .bv-cols > li { flex: 0 0 100%; scroll-snap-align: center; overflow-y: auto; border-radius: 8px; }
+  .bv-cols > li > .bv-col { min-height: 100%; }
+  .bv-title { font-size: 19px; }
+  .bv-why { font-size: 15px; line-height: 1.5; }
+  .bv-marks .mark { width: 48px; height: 44px; }
+  .bv-cols > li > .bv-col { padding-bottom: 72px; }
+  .bv-word { display: none; }
+  .bv-prev, .bv-next { min-width: 112px; }
+}
+/* A phone on its side: the video on the left, the moments on the right. */
+@media (max-width: 960px) and (max-height: 500px) and (orientation: landscape) {
+  .best-view[open] { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; overflow: hidden; }
+  .bv-top { grid-column: 1 / -1; padding: 8px 14px 6px; }
+  .bv-top h2 { font-size: 18px; }
+  .bv-player { grid-column: 1; grid-row: 2 / 4; align-self: center; max-height: none; margin: 0 0 0 max(14px, env(safe-area-inset-left)); }
+  .bv-cols { grid-column: 2; grid-row: 2; display: block; margin: 0 14px; overflow-y: auto; }
+  .bv-cols > li + li { margin-top: 10px; }
+  .bv-nav { grid-column: 2; grid-row: 3; padding: 8px 14px; }
+}

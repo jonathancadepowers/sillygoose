@@ -342,7 +342,7 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
                         {/* Where in the video this came up; pressing the three dots opens the note. */}
                         {t.context && (
                           <span class="tip tip-press">
-                            <button type="button" class="act-btn chip-context" aria-label="Context" aria-describedby={contextId} aria-expanded="false" data-tip="Context">
+                            <button type="button" class="act-btn chip-context" data-word="Why" aria-label="Context" aria-describedby={contextId} aria-expanded="false" data-tip="Context">
                               <DotsIcon />
                               <span class="act-word">Context</span>
                             </button>

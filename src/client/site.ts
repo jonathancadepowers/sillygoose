@@ -14,7 +14,7 @@ import "./profile.css";
 import { startHome } from "./home.js";
 import { shareInsight, startSharing } from "./share.js";
 import { startShuffle } from "./shuffle.js";
-import { startHearts, startProfile } from "./profile.js";
+import { startHearts, startProfile, toast } from "./profile.js";
 import { startBestViewer } from "./best.js";
 
 // Modal titles are in title case: every word capitalised but the short
@@ -97,6 +97,47 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") document.querySelectorAll(".tip-press[data-open]").forEach(shutNote);
 });
+
+// On a phone: the summary starts at four lines with Read More, and once the
+// chips under the title scroll away, a bar of the sections (their count chips)
+// stays at the top of the screen.
+const phoneQuery = window.matchMedia("(max-width: 640px)");
+const summary = document.querySelector<HTMLElement>(".analysis-summary:not(.is-wait)");
+if (summary && phoneQuery.matches) {
+  summary.dataset.clamp = "";
+  if (summary.scrollHeight > summary.clientHeight + 2) {
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "summary-more";
+    more.textContent = "Read More";
+    more.setAttribute("aria-expanded", "false");
+    more.addEventListener("click", () => {
+      const open = summary.dataset.clamp !== undefined;
+      if (open) delete summary.dataset.clamp;
+      else summary.dataset.clamp = "";
+      more.textContent = open ? "Show Less" : "Read More";
+      more.setAttribute("aria-expanded", String(open));
+    });
+    summary.after(more);
+  } else delete summary.dataset.clamp;
+}
+const titleChips = document.querySelector<HTMLElement>(".analysis .chips");
+const sectionChips = titleChips ? Array.from(titleChips.querySelectorAll<HTMLAnchorElement>('.chip-link[href^="#"]')) : [];
+if (titleChips && sectionChips.length && "IntersectionObserver" in window) {
+  const bar = document.createElement("nav");
+  bar.className = "jump-bar";
+  bar.setAttribute("aria-label", "Sections");
+  for (const link of sectionChips) {
+    const a = link.cloneNode(true) as HTMLAnchorElement;
+    a.className = "";
+    a.removeAttribute("id");
+    a.style.background = getComputedStyle(link.closest(".chip") ?? link).backgroundColor;
+    a.addEventListener("click", () => bar.classList.remove("is-on"));
+    bar.append(a);
+  }
+  document.body.append(bar);
+  new IntersectionObserver(([seen]) => bar.classList.toggle("is-on", !!seen && !seen.isIntersecting && seen.boundingClientRect.top < 0)).observe(titleChips);
+}
 
 // A description that fits on one line leaves its row's second line free. Mark
 // those rows (the stylesheet then stacks their tags into the room), and look
@@ -227,7 +268,11 @@ const arrival = performance.getEntriesByType("navigation")[0] as PerformanceNavi
 if (arrival?.type !== "reload") openForHash(true);
 
 let rewrap = 0;
+let rowsWidth = window.innerWidth;
 window.addEventListener("resize", () => {
+  // A phone's toolbar coming and going changes only the height: nothing re-wraps.
+  if (window.innerWidth === rowsWidth) return;
+  rowsWidth = window.innerWidth;
   cancelAnimationFrame(rewrap);
   rewrap = requestAnimationFrame(markShortRows);
 });
@@ -295,6 +340,9 @@ if (pip && frame) {
   let everPlayed = false;
   const load = (from = 0) => {
     tv?.classList.add("tv-on");
+    // The docked bar on a phone names the video until a row names a moment.
+    const named = pip.querySelector<HTMLElement>(".pip-name");
+    if (named && !named.textContent) named.textContent = document.querySelector(".analysis-title")?.textContent ?? "";
     pip.classList.remove("pip-warm");
     pip.hidden = false;
     if (!everPlayed) {
@@ -439,8 +487,11 @@ if (pip && frame) {
     window.clearInterval(clock);
     aloudTry++; // an unfinished start with sound is called off
     if (quietNote) quietNote.hidden = true;
+    // On a phone the docked bar is too small to watch: the video pauses there, and Enlarge plays it again.
+    const phone = matchMedia("(max-width: 640px)").matches;
     whenReady(() => {
       tell("mute");
+      if (phone) tell("pauseVideo");
       captions(false);
     });
     opener?.focus();
@@ -1180,6 +1231,21 @@ if (signedIn) {
           button.closest(".trend-row")?.remove();
           live?.refresh();
           document.dispatchEvent(new CustomEvent("sg:hidden", { detail: { item, on: hide } }));
+          // Hiding reaches every video, so it can be taken back at once (not on Shuffle, which has moved on).
+          if (hide && !button.closest(".sf, .sf-menu, .sf-sheet"))
+            toast("Hidden from your pages.", {
+              heart: false,
+              action: {
+                label: "Undo",
+                run: () =>
+                  void tellNotebook(item, "hide", false, scope).then((ok) => {
+                    if (!ok) return;
+                    document.querySelectorAll<HTMLElement>(`.mark[data-mark="hide"][data-item="${CSS.escape(item)}"]`).forEach((b) => b.setAttribute("aria-pressed", "false"));
+                    live?.refresh();
+                    document.dispatchEvent(new CustomEvent("sg:hidden", { detail: { item, on: false } }));
+                  }),
+              },
+            });
         });
       };
       // An administrator hiding something is first asked for whom.

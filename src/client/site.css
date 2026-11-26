@@ -2463,3 +2463,88 @@ html:has(dialog[open]) { overflow: hidden; }
   :root { --nav-h: 54px; }
   .nav-logo { height: 32px; }
 }
+
+/* ===== The analysis page on a phone (docs/mobile-plan.md, Phase 2) ===== */
+
+/* The playing video docks along the bottom of a phone's screen as a slim bar:
+   the picture on the left, its name, then Enlarge and Close. The television
+   steps aside while it plays, so nothing covers the rows' buttons. */
+@media (max-width: 640px) {
+  .tv.tv-on { display: none; }
+  .pip:not(.pip-open) {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: calc(64px + env(safe-area-inset-bottom));
+    aspect-ratio: auto;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 0;
+    background: var(--block-head-bg);
+    box-shadow: 0 -4px 16px rgba(20, 20, 20, 0.18);
+  }
+  .pip:not(.pip-open) .pip-frame { width: 114px; height: 64px; border-radius: 0; }
+  .pip:not(.pip-open) .pip-wait { inset: 0 auto auto 0; width: 114px; height: 64px; border-radius: 0; }
+  .pip:not(.pip-open) .pip-knob { left: auto; top: 10px; width: 44px; height: 44px; border-width: 2.5px; }
+  .pip:not(.pip-open) .pip-knob svg { width: 14px; height: 14px; }
+  .pip:not(.pip-open) .pip-full { right: 62px; }
+  .pip:not(.pip-open) .pip-close { right: 12px; }
+  .pip:not(.pip-open) .pip-bar { position: absolute; left: 126px; right: 116px; top: 0; height: 64px; display: flex; align-items: center; padding: 0; background: none; }
+  .pip:not(.pip-open) .pip-bar > :not(.pip-what), .pip:not(.pip-open) .pip-what > :not(.pip-head), .pip:not(.pip-open) .pip-head > :not(.pip-name) { display: none; }
+  .pip:not(.pip-open) .pip-head { min-width: 0; line-height: 1.25; }
+  .pip:not(.pip-open) .pip-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 14px; line-height: 1.25; color: var(--block-head-ink); }
+  .analysis:has(.pip:not([hidden]):not(.pip-warm)) { padding-bottom: 120px; }
+  html:has(.pip:not([hidden]):not(.pip-warm):not(.pip-open)) { --bottom-inset: 64px; }
+  html:has(.pip:not([hidden]):not(.pip-warm):not(.pip-open)) .pill { bottom: calc(var(--corner-b) + 8px); }
+  /* Large on a phone: the whole width, under the band. */
+  .pip.pip-open { inset: 120px 0 0; margin: auto 0; width: 100%; border-radius: 0; }
+  .pip-open::after { inset: 0 0 -8px; border-radius: 0 0 12px 12px; }
+  .pip-open .pip-bar { left: 0; right: 0; padding: 12px 8px 10px 16px; }
+  .pip-open .pip-min { width: 44px; height: 44px; margin: -10px -4px -8px 0; }
+  /* The resting television leaves the toasts room beside it. */
+  html:has(.tv:not([hidden]):not(.tv-on)) .toast-stack { width: min(360px, calc(100vw - 128px)); }
+}
+
+/* A row's buttons on a touch screen: taller, each with its word under it,
+   since the labels that show on hover never appear there. */
+@media (hover: none) {
+  .item-acts { height: 52px; }
+  .item-acts .mark, .item-acts > .tip:not(:only-child) .act-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+  .item-acts .mark::before, .item-acts > .tip:not(:only-child) .act-btn::before { content: attr(data-word); order: 2; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; line-height: 1; color: #55514a; }
+  .item-acts .mark-pin[aria-pressed="true"]::before { content: "Pinned"; }
+  .item-acts .mark-heart[aria-pressed="true"]::before { content: "On profile"; }
+  .item-acts .mark-hide[aria-pressed="true"]::before { content: "Hidden"; }
+  .item-acts [data-tip]::after { display: none !important; }
+  .item-acts .mark svg { width: 18px; height: 18px; }
+}
+
+@media (max-width: 640px) {
+  /* A section's tabs and tags: one row that scrolls sideways, fading at its edge. */
+  .views-bar { gap: 16px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+  .views-bar::-webkit-scrollbar { display: none; }
+  .views-tab { min-height: 44px; }
+  .views-tab-hidden { margin-left: 0; padding-right: 24px; }
+  .views-tags { flex: none; flex-wrap: nowrap; height: auto; overflow: visible; }
+  .views-tag { height: 32px; }
+  /* The chips under the title are big enough to press. */
+  .chips > .chip, .chips .chip-link { min-height: 32px; display: flex; align-items: center; }
+  .chips > .chip:has(> .chip-link) { padding: 0; }
+  /* The summary starts at four lines, with Read More. */
+  .analysis-summary[data-clamp] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+  .summary-more { display: inline-flex; align-items: center; height: 36px; margin: 2px 0 0; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 800; color: var(--ink); text-decoration: underline; text-decoration-color: #b3ad9f; text-underline-offset: 3px; cursor: pointer; }
+}
+.summary-more[hidden] { display: none; }
+/* A bar of the sections (Tools 23 · Terms 9 · Tips 5) that stays at the top of
+   a phone's screen once the chips under the title have scrolled away. */
+.jump-bar { display: none; }
+@media (max-width: 640px) {
+  .jump-bar { position: fixed; z-index: 45; left: 0; right: 0; top: 0; display: flex; gap: 8px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; background: var(--paper); border-bottom: 1px solid var(--rule); overflow-x: auto; scrollbar-width: none; transform: translateY(-110%); transition: transform 0.2s ease; }
+  .jump-bar::-webkit-scrollbar { display: none; }
+  .jump-bar.is-on { transform: none; }
+  .jump-bar a { flex: none; display: inline-flex; align-items: center; height: 34px; padding: 0 11px; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink); text-decoration: none; }
+}
+/* The timeline on a touch screen: the first tap shows a caption, and the caption says what the second does. */
+@media (hover: none) {
+  .rp-name::after { content: " · Tap again to open"; font-weight: 500; color: var(--mute, #6d685e); }
+}
+@media (max-width: 640px) { .block, .item { scroll-margin-top: 64px; } }

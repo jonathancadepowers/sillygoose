@@ -119,6 +119,7 @@ export const BestViewer: FC<{
     </div>
     <div class="bv-player">
       <div class="bv-frames" />
+      <button type="button" class="bv-hit" aria-label="Pause or play the video" />
       {/* Shuffle's countdown to the moment (src/client/best.ts runs it); it goes once the moment comes. */}
       <span class="sf-count bv-count" aria-live="off">
         <svg class="sf-ring" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
@@ -152,11 +153,11 @@ export const BestViewer: FC<{
     </ol>
     <div class="bv-nav">
       <button type="button" class="bv-prev" disabled>
-        ← Previous Moment
+        ← Previous<span class="bv-word"> Moment</span>
       </button>
       <span class="bv-where">Moment 1 of {best.length}</span>
       <button type="button" class="bv-next">
-        Next Moment →
+        Next<span class="bv-word"> Moment</span> →
       </button>
     </div>
   </dialog>

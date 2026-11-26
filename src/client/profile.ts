@@ -27,7 +27,8 @@ const sendHeart = (what: Heart, on: boolean, note?: string | null) => post<Answe
 // The toast: one at a time, bottom left, about five seconds (longer while the pointer is on it).
 // Above the progress pill or the site's other toasts, when they are there.
 let toastTimer = 0;
-export function toast(text: string, opts: { view?: string; heart?: boolean } = {}): void {
+// `action`: a button in the toast (Undo after a hide), which also puts the toast away.
+export function toast(text: string, opts: { view?: string; heart?: boolean; action?: { label: string; run: () => void } } = {}): void {
   document.querySelector(".hz-toast")?.remove();
   window.clearTimeout(toastTimer);
   const box = document.createElement("div");
@@ -48,6 +49,18 @@ export function toast(text: string, opts: { view?: string; heart?: boolean } = {
     box.classList.remove("is-on");
     window.setTimeout(() => box.remove(), 250);
   };
+  if (opts.action) {
+    const act = document.createElement("button");
+    act.type = "button";
+    act.className = "hz-toast-act";
+    act.textContent = opts.action.label;
+    const run = opts.action.run;
+    act.addEventListener("click", () => {
+      gone();
+      run();
+    });
+    box.append(act);
+  }
   const under = Array.from(document.querySelectorAll<HTMLElement>("#live-pill, .toast-stack > *, .rp-toasts > *"))
     .map((el) => el.getBoundingClientRect())
     .filter((r) => r.height > 0 && r.left < 400 && r.bottom > window.innerHeight - 200);

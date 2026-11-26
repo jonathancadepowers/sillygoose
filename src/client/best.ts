@@ -48,7 +48,21 @@ export function startBestViewer(): void {
     prev.disabled = i === 0;
     next.disabled = i === cols.length - 1;
     where.textContent = `Moment ${i + 1} of ${cols.length}`;
+    // On a phone the moments are a row that swipes: bring this one into view.
+    const row = cols[i]!.parentElement!;
+    if (strip.scrollWidth > strip.clientWidth + 1) strip.scrollTo({ left: row.offsetLeft - strip.offsetLeft - parseFloat(getComputedStyle(strip).paddingLeft), behavior: "smooth" });
   };
+  // A swipe along the row of moments moves to the one that comes to rest in view.
+  const strip = view.querySelector<HTMLElement>(".bv-cols")!;
+  let settle = 0;
+  strip.addEventListener("scroll", () => {
+    window.clearTimeout(settle);
+    settle = window.setTimeout(() => {
+      if (strip.scrollWidth <= strip.clientWidth + 1) return;
+      const i = Math.round(strip.scrollLeft / strip.clientWidth);
+      if (i !== at && i >= 0 && i < cols.length) go(i);
+    }, 140);
+  });
 
   open.addEventListener("click", (e) => {
     // The button sits in the section's header, which would otherwise close the section.
@@ -69,6 +83,7 @@ export function startBestViewer(): void {
     tick();
   });
   cols.forEach((c, i) => c.addEventListener("click", () => go(i)));
+  view.querySelector(".bv-hit")?.addEventListener("click", () => player?.toggle());
   prev.addEventListener("click", () => go(at - 1));
   next.addEventListener("click", () => go(at + 1));
   view.addEventListener("keydown", (e) => {
