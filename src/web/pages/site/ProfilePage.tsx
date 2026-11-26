@@ -58,7 +58,7 @@ const Mine: FC<{ note: string | null; who: string; owner: boolean }> = ({ note, 
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d={PENCIL} />
           </svg>
-          <span>{note ? "Edit comment" : "Add a comment"}</span>
+          <span>{note ? "Edit comment" : "Add a public comment"}</span>
         </button>
         <button type="button" class="pf-unshare">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -73,13 +73,13 @@ const Mine: FC<{ note: string | null; who: string; owner: boolean }> = ({ note, 
 
 const Video: FC<{ v: ProfileVideo; who: string; owner: boolean }> = ({ v, who, owner }) => (
   <li class="pf-video" data-id={v.id} data-title={v.title}>
-    <a class="lib-thumb pf-vthumb" href={`/a/${v.publicId}`}>
+    <a class="lib-thumb pf-vthumb" href={`/a/${v.publicId}`} target="_blank" rel="noopener">
       {v.yt && <img src={`/thumb/${v.yt}.jpg`} alt="" width="320" height="180" loading="lazy" decoding="async" />}
       {v.seconds ? <span class="lib-len">{formatTime(v.seconds)}</span> : null}
     </a>
     <div>
       {v.channel && <p class="pf-vchan">{v.channel}</p>}
-      <a class="pf-vtitle" href={`/a/${v.publicId}`}>
+      <a class="pf-vtitle" href={`/a/${v.publicId}`} target="_blank" rel="noopener">
         {v.title}
       </a>
     </div>
@@ -92,17 +92,19 @@ const Insight: FC<{ it: ProfileInsight; who: string; owner: boolean }> = ({ it, 
   const at = moment(it.publicId, it.at);
   return (
     <li class="pf-ins" data-id={it.id} data-section={it.section} data-title={it.name}>
-      <a class="pf-ithumb" href={at} tabindex={-1} aria-hidden="true">
+      <a class="pf-ithumb" href={at} target="_blank" rel="noopener" tabindex={-1} aria-hidden="true">
         {it.yt && <img src={`/thumb/${it.yt}.jpg`} alt="" width="320" height="180" loading="lazy" decoding="async" />}
       </a>
       <div class="pf-ibody">
         <h3 class="pf-ititle">
           <span class={`chip chip-${k.color}`}>{k.word}</span>
-          <a href={at}>{it.name}</a>
+          <a href={at} target="_blank" rel="noopener">
+            {it.name}
+          </a>
         </h3>
         {it.novice && <p class="pf-idesc">{it.novice}</p>}
         <p class="pf-from">
-          <a class="pf-play" href={at}>
+          <a class="pf-play" href={at} target="_blank" rel="noopener">
             <svg viewBox="0 0 10 10" aria-hidden="true">
               <path d="M2 1l7 4-7 4z" />
             </svg>
@@ -110,7 +112,9 @@ const Insight: FC<{ it: ProfileInsight; who: string; owner: boolean }> = ({ it, 
             {formatTime(it.at)}
           </a>
           {it.channel && <b>{it.channel}</b>}
-          <span class="pf-from-title">{it.title}</span>
+          <a class="pf-from-title" href={`/a/${it.publicId}`} target="_blank" rel="noopener">
+            {it.title}
+          </a>
         </p>
         <Mine note={it.note} who={who} owner={owner} />
       </div>

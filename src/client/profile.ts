@@ -296,7 +296,7 @@ export function startProfile(): void {
           return;
         }
         text.textContent = r.note ?? "";
-        li.querySelector(".pf-comment span")!.textContent = r.note ? "Edit comment" : "Add a comment";
+        li.querySelector(".pf-comment span")!.textContent = r.note ? "Edit comment" : "Add a public comment";
         close();
       });
     }
