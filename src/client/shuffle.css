@@ -210,6 +210,10 @@
   .sf-filter-say { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sf-filter-btn svg { flex: none; }
   .sf-credit { height: auto; min-height: 36px; padding: 0 12px; font-size: 12.5px; cursor: pointer; }
+  /* A long channel name is cut short too, so the pill never runs off the screen. */
+  .sf-credit { overflow: hidden; }
+  .sf-channel { flex: 0 1 auto; min-width: 2.5em; overflow: hidden; text-overflow: ellipsis; }
+  .sf-credit[data-open] .sf-channel { overflow: visible; white-space: normal; }
   /* A tap on the credit shows the video's whole title. */
   .sf-credit[data-open] { flex-wrap: wrap; padding: 7px 12px; border-radius: 14px; white-space: normal; }
   .sf-credit[data-open] .sf-video-title { overflow: visible; white-space: normal; }
