@@ -39,14 +39,18 @@
 .bv-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 20px 0; padding: 0; list-style: none; }
 /* The three are one size: each fills its share of the row, as tall as the tallest. */
 .bv-cols > li { position: relative; display: flex; min-width: 0; }
-/* The moment's pin and heart, at its top right, beside the "Moment 1 · 6:28" line. */
-.bv-marks { position: absolute; top: 8px; right: 8px; }
-.bv-marks .mark { width: 30px; height: 30px; }
-.bv-marks .mark svg { width: 17px; height: 17px; }
+/* The moment's pin and heart: a small strip of buttons at the foot of its box,
+   drawn like the ones on the page's rows. The box leaves room for it. */
+.bv-marks { position: absolute; left: 16px; bottom: 14px; }
+.bv-marks .marks { gap: 0; border: 1px solid #cfc8bb; border-radius: 6px; background: #fbf9f5; overflow: hidden; }
+.bv-marks .mark { width: 38px; height: 30px; border-radius: 0; }
+.bv-marks .mark + .mark { border-left: 1px solid #e0dacf; }
+.bv-marks .mark svg { width: 16px; height: 16px; }
+@media (hover: hover) { .bv-marks .mark:hover { background-color: rgba(60, 45, 25, 0.05); } }
+.bv-cols > li > .bv-col { padding-bottom: 58px; }
 /* Off, plain outlines like the buttons on the page's rows. */
 .bv-marks .mark[aria-pressed="false"] { color: #4a4743; }
 .bv-marks .mark[aria-pressed="false"] .mark-shape { fill: none; }
-.bv-col .bv-n { padding-right: 64px; }
 .bv-cols > li > .bv-col { flex: 1; box-sizing: border-box; height: auto; }
 .bv-col { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 12px 14px 14px; border: 2px solid transparent; border-radius: 8px; background: var(--block-bg); box-shadow: inset 0 0 0 1px var(--rule); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .bv-col:hover { box-shadow: inset 0 0 0 1px var(--ink); }
