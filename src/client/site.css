@@ -2457,3 +2457,9 @@ html:has(dialog[open]) { overflow: hidden; }
    near miss on the menu or the account doesn't go home. */
 .nav-brand { pointer-events: none; }
 .nav-brand > * { pointer-events: auto; }
+
+/* Short screens (an iPhone SE, the Duo's outer screen, any phone on its side): a slimmer navbar. */
+@media (max-width: 760px) and (max-height: 700px), (max-height: 480px) {
+  :root { --nav-h: 54px; }
+  .nav-logo { height: 32px; }
+}

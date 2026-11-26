@@ -20,6 +20,10 @@ const PATHS = {
   share: "M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v7h14v-7",
   open: "M14 4h6v6M20 4l-9 9M18 14v6H4V6h6",
   moment: "M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z",
+  up: "M6 15l6-6 6 6",
+  down: "M6 9l6 6 6-6",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
+  filter: "M4 6h16M7 12h10M10 18h4",
 };
 
 // The link mark, as on a video's page.
@@ -57,7 +61,7 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
     <div class="sf" data-state={card ? "card" : "end"} data-loading="1" data-sound="off" data-named={viewer?.displayName ? "1" : undefined} data-lead={LEAD_SECONDS}>
       <script type="application/json" class="sf-data" dangerouslySetInnerHTML={{ __html: JSON.stringify({ card, prefs }).replace(/</g, "\\u003c") }} />
       <div class="sf-stage">
-        <article class="sf-col" aria-live="polite">
+        <article class="sf-col">
           {/* The filters: which kinds, and how recent. Signed in, they are kept on the account. */}
           <div class="sf-filters">
             <div class="sf-kinds" role="group" aria-label="Which insights to show">
@@ -87,6 +91,11 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
             </div>
           </div>
           <div class="sf-top">
+            {/* On a phone the filters fold into this one button, which opens them in a sheet. */}
+            <button type="button" class="sf-filter-btn" aria-haspopup="dialog" aria-label="Choose which insights to show">
+              <Icon d={PATHS.filter} size={16} />
+              <span class="sf-filter-say">All · Any Time</span>
+            </button>
             <p class="sf-credit" title={card ? `From ${card.channel ?? ""} · ${card.video ?? ""}` : undefined}>
               <span class="sf-from">From</span> <strong class="sf-channel">{card?.channel ?? ""}</strong> <span class="sf-video-title">· {card?.video ?? ""}</span>{" "}
               <span class="sf-posted">{card?.posted ? `· ${postedAgo(new Date(card.posted))}` : ""}</span>
@@ -103,6 +112,9 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
             <span class="sf-loading" aria-live="polite">
               <span class="sf-spin" aria-hidden="true" />
               <span class="sf-loading-text">Loading the video…</span>
+            </span>
+            <span class="sf-swipe-hint" aria-hidden="true" hidden>
+              Swipe up for the next insight
             </span>
             {/* Over the player, so a press, a swipe or a key stays with this page: a press pauses or plays. */}
             <button type="button" class="sf-hit" aria-label="Pause or play the video" />
@@ -130,7 +142,7 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
             <div class="sf-head">
               <h1 class="sf-title">
                 <span class={`chip chip-${card?.color ?? "blue"} sf-c sf-chip`}>{card?.kind ?? ""}</span>
-                <span class="sf-title-text">{card?.title ?? ""}</span>
+                <span class="sf-title-text" aria-live="polite">{card?.title ?? ""}</span>
               </h1>
               <ul class="sf-side" aria-label="Tags and link">
                 {(card?.tags ?? []).map((tag) => (
@@ -145,6 +157,9 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
               </ul>
             </div>
             <p class="sf-desc">{card?.description ?? ""}</p>
+            <button type="button" class="sf-more-text" aria-expanded="false" hidden>
+              More
+            </button>
             <p class="sf-why" hidden={!card?.context}>
               <strong>Why it came up:</strong> <span class="sf-why-text">{card?.context ?? ""}</span>
             </p>
@@ -153,23 +168,37 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
               <li class="chip sf-c sf-tag" />
             </template>
           </div>
-          {/* On a phone the card's actions sit in a row here instead of the rail. */}
+          {/* On a phone the card's actions sit in a bar at the bottom of the screen instead of the rail:
+              Previous, Pin, Heart, Share, More (a sheet with the rest), and Next, the biggest. */}
           <div class="sf-row">
-            <button type="button" class="sf-act sf-moment">
-              Moment
+            <button type="button" class="sf-act sf-back" aria-label="Previous insight" disabled>
+              <Icon d={PATHS.up} size={20} />
+              <span class="sf-act-word">Back</span>
             </button>
-            <button type="button" class="mark sf-act" data-mark="pin" data-item={card?.id ?? ""} aria-pressed={card?.pinned ? "true" : "false"}>
-              Pin
+            <button type="button" class="mark sf-act" data-mark="pin" data-item={card?.id ?? ""} aria-pressed={card?.pinned ? "true" : "false"} aria-label="Pin">
+              <Icon d={PATHS.pin} size={20} />
+              <span class="sf-act-word">Pin</span>
             </button>
-            <button type="button" class="mark mark-heart sf-act" data-mark="heart" data-item={card?.id ?? ""} aria-pressed={card?.hearted ? "true" : "false"}>
-              Heart
+            <button type="button" class="mark mark-heart sf-act" data-mark="heart" data-item={card?.id ?? ""} aria-pressed={card?.hearted ? "true" : "false"} aria-label="Add to your profile">
+              <Icon d={PATHS.heart} size={20} />
+              <span class="sf-act-word">Heart</span>
             </button>
-            <button type="button" class="mark sf-act" data-mark="share" data-item={card?.id ?? ""}>
-              Share
+            <button type="button" class="mark sf-act" data-mark="share" data-item={card?.id ?? ""} aria-label="Share">
+              <Icon d={PATHS.share} size={20} />
+              <span class="sf-act-word">Share</span>
             </button>
-            <a class="sf-act sf-open" href={card?.page ?? "/library"} target="_blank" rel="noopener">
-              Analysis
-            </a>
+            <button type="button" class="sf-act sf-more" aria-haspopup="dialog" aria-label="More for this insight">
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                <path d={PATHS.more} fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" />
+              </svg>
+              <span class="sf-act-word">More</span>
+            </button>
+            <button type="button" class="sf-act sf-go" aria-label="Next insight">
+              <span class="sf-go-word">Next</span>
+              <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+                <path d={PATHS.down} fill="none" stroke="#f3743a" stroke-width="2.8" stroke-linecap="square" />
+              </svg>
+            </button>
           </div>
           <button type="button" class="sf-next" aria-label="Next insight">
             Next Insight
@@ -179,39 +208,85 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
           </button>
         </article>
         <nav class="sf-rail" aria-label="Actions for this insight">
-          <button type="button" class="sf-rail-btn sf-sound" aria-label="Turn sound on" data-tip="Sound off (M)">
+          <button type="button" data-word="Sound" class="sf-rail-btn sf-sound" aria-label="Turn sound on" data-tip="Sound off (M)">
             <span class="sf-disc">
               <SoundIcons />
             </span>
           </button>
-          <button type="button" class="sf-rail-btn sf-moment" aria-label="Go to the moment it comes up" data-tip="Go to the moment (G)">
+          <button type="button" data-word="Moment" class="sf-rail-btn sf-moment" aria-label="Go to the moment it comes up" data-tip="Go to the moment (G)">
             <span class="sf-disc">
               <Icon d={PATHS.moment} />
             </span>
           </button>
-          <button type="button" class="sf-rail-btn mark" data-mark="pin" data-item={card?.id ?? ""} aria-pressed={card?.pinned ? "true" : "false"} aria-label="Pin" data-tip="Pin (P)" data-tip-on="Pinned (P)">
+          <button type="button" data-word="Pin" class="sf-rail-btn mark" data-mark="pin" data-item={card?.id ?? ""} aria-pressed={card?.pinned ? "true" : "false"} aria-label="Pin" data-tip="Pin (P)" data-tip-on="Pinned (P)">
             <span class="sf-disc">
               <Icon d={PATHS.pin} />
             </span>
           </button>
           {/* Puts the insight on their public profile (src/client/profile.ts does the press). */}
-          <button type="button" class="sf-rail-btn mark mark-heart" data-mark="heart" data-item={card?.id ?? ""} aria-pressed={card?.hearted ? "true" : "false"} aria-label="Add to your profile" data-tip="Add to your profile (H)" data-tip-on="On your profile (H)">
+          <button type="button" data-word="Heart" class="sf-rail-btn mark mark-heart" data-mark="heart" data-item={card?.id ?? ""} aria-pressed={card?.hearted ? "true" : "false"} aria-label="Add to your profile" data-tip="Add to your profile (H)" data-tip-on="On your profile (H)">
             <span class="sf-disc">
               <Icon d={PATHS.heart} />
             </span>
           </button>
-          <button type="button" class="sf-rail-btn mark" data-mark="share" data-item={card?.id ?? ""} aria-label="Share" data-tip="Share (S)">
+          <button type="button" data-word="Share" class="sf-rail-btn mark" data-mark="share" data-item={card?.id ?? ""} aria-label="Share" data-tip="Share (S)">
             <span class="sf-disc">
               <Icon d={PATHS.share} />
             </span>
           </button>
-          <a class="sf-rail-btn sf-open" href={card?.page ?? "/library"} target="_blank" rel="noopener" aria-label="Open the full analysis in a new tab" data-tip="Full analysis (A)">
+          <a data-word="Analysis" class="sf-rail-btn sf-open" href={card?.page ?? "/library"} target="_blank" rel="noopener" aria-label="Open the full analysis in a new tab" data-tip="Full analysis (A)">
             <span class="sf-disc">
               <Icon d={PATHS.open} />
             </span>
           </a>
         </nav>
       </div>
+      {/* A phone's sheets: the filters (moved in from the column while open, shuffle.ts) and More. */}
+      <dialog class="prompt about sf-sheet sf-filter-sheet" aria-labelledby="sf-filter-title">
+        <div class="prompt-head">
+          <h2 class="prompt-title" id="sf-filter-title">
+            Which Insights to Show
+          </h2>
+          <button type="button" class="pip-min prompt-close" aria-label="Close" title="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" />
+            </svg>
+          </button>
+        </div>
+        <div class="about-body sf-sheet-body" />
+      </dialog>
+      <dialog class="prompt about sf-sheet sf-more-sheet" aria-labelledby="sf-more-title">
+        <div class="prompt-head">
+          <h2 class="prompt-title" id="sf-more-title">
+            More for This Insight
+          </h2>
+          <button type="button" class="pip-min prompt-close" aria-label="Close" title="Close">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square" />
+            </svg>
+          </button>
+        </div>
+        <div class="about-body sf-sheet-body">
+          <button type="button" class="sf-sheet-row sf-moment">
+            <Icon d={PATHS.moment} size={20} />
+            Go to the moment it comes up
+          </button>
+          <button type="button" class="sf-sheet-row sf-back10">
+            <Icon d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" size={20} />
+            Back 10 seconds
+          </button>
+          <a class="sf-sheet-row sf-open" href={card?.page ?? "/library"}>
+            <Icon d={PATHS.open} size={20} />
+            Open the full analysis of the video
+          </a>
+          <button type="button" class="sf-sheet-row sf-copy">
+            <LinkIcon />
+            <span class="sf-copy-word">Copy the link to this insight</span>
+          </button>
+          {/* Hide: filled in for each card (shuffle.ts), the same choices as a right-click on the video. */}
+          <div class="sf-hide-slot" />
+        </div>
+      </dialog>
       <section class="sf-end" aria-labelledby="sf-end-title">
         <img src="/img/goose.svg" alt="" width="110" />
         <h1 id="sf-end-title">You’ve Seen Every Insight</h1>

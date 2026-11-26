@@ -160,34 +160,140 @@
 .sf-all[hidden] { display: none; }
 .sf-restart { border: 1px solid var(--ink); background: transparent; color: var(--ink); font-weight: 700; }
 
-/* A phone. */
-@media (max-width: 760px) {
-  .sf-top { padding: 0 16px; margin-bottom: 4px; }
-  .sf-filters { padding: 0 16px; justify-content: flex-start; }
-  .sf-stage { display: block; padding: 4px 0 40px; }
-  .sf-col { width: auto; gap: 8px; }
-  .sf-rail { display: none; }
-  .sf-video { border-radius: 0; }
-  .sf[data-moment="after"] .sf-video { box-shadow: inset 0 0 0 3px var(--orange); }
-  .sf-count { left: 10px; top: 10px; gap: 8px; padding: 6px 12px 6px 8px; font-size: 13px; }
+/* Phone-only pieces, hidden on a wide screen. */
+.sf-filter-btn, .sf-more-text, .sf-swipe-hint { display: none; }
+.sf-sheet .sf-sheet-body { display: grid; gap: 4px; padding-bottom: 18px; }
+/* The orange "here it is" ring is drawn over the player, where it can be seen. */
+.sf-video::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 0 var(--orange); pointer-events: none; transition: box-shadow 0.25s ease; }
+/* The countdown can be pressed: it skips straight to the moment. */
+.sf-count { z-index: 3; pointer-events: auto; cursor: pointer; }
+.sf-sound-pill { z-index: 3; }
+/* A video that will not start by itself: a big play mark to tap. */
+.sf[data-loading="tap"] .sf-loading { opacity: 1; visibility: visible; transition: none; }
+.sf[data-loading="tap"] .sf-spin { width: 64px; height: 64px; border: 0; border-radius: 50%; background: var(--orange); animation: none; clip-path: none; }
+.sf[data-loading="tap"] .sf-spin::after { content: ""; display: block; width: 0; height: 0; margin: 20px 0 0 25px; border-style: solid; border-width: 12px 0 12px 20px; border-color: transparent transparent transparent var(--ink); }
+/* Next, while the next card is on its way. */
+.sf[data-busy] .sf-next, .sf[data-busy] .sf-go { opacity: 0.6; }
+
+/* Touch screens wide enough for the rail: each button says what it is, since nothing hovers there. */
+@media (hover: none) and (min-width: 761px) {
+  .sf-rail { gap: 10px; }
+  .sf-rail-btn::before { content: attr(data-word); order: 2; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #55514a; }
+  .sf-rail-btn[data-tip]::after { display: none !important; }
+}
+
+/* A phone, the Duo's screens, and any short landscape touch screen: Shuffle
+   is exactly one screen tall and never scrolls. From the top: the sentence,
+   one bar (filters and the video's credit), the video, the insight (which
+   scrolls inside itself if it must), and a bar of actions with Next. */
+@media (max-width: 760px), (orientation: landscape) and (max-height: 720px) and (pointer: coarse), (orientation: landscape) and (max-height: 500px) {
+  html:has(.sf-page) { --bottom-inset: 68px; overscroll-behavior-y: none; }
+  /* The early-preview note would sit over the insight here; it shows on the other pages. */
+  html:has(.sf-page) .pv-toast { display: none; }
+  .sf-page { height: calc(100svh - var(--nav-h)); min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; overflow: hidden; }
+  .sf-page > .lib-switch-at { flex: none; padding: 5px 12px 3px; }
+  .sf-page .lib-say { font-size: 15px; line-height: 1.5; }
+  .sf-page .lib-say a { text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+  .sf-page .lib-say a[aria-current="page"] { padding: 0 5px; }
+  .sf { flex: 1 1 auto; min-height: 0; justify-content: flex-start; }
+  .sf[data-state="end"] { overflow-y: auto; }
+  .sf-stage { flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; padding: 0; gap: 0; }
+  .lib-switch-at + .sf .sf-stage { padding: 0; }
+  .sf-col { flex: 1 1 auto; min-height: 0; width: auto; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, auto) 1fr; gap: 0; }
+  /* The card takes the room it needs (up to what is left); any spare room goes above the bar. */
+  .sf-row { align-self: end; }
+  .sf-col .sf-filters, .sf-next, .sf-rail, .sf-prev { display: none; }
+
+  /* The bar: filters on the left, then who made the video. */
+  .sf-top { margin: 0; padding: 4px 12px 8px; gap: 8px; }
+  .sf-filter-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; max-width: 48%; padding: 0 12px 0 10px; border: 0; border-radius: 999px; background: var(--ink); color: #f3f0ea; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .sf-filter-say { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sf-filter-btn svg { flex: none; }
+  .sf-credit { height: auto; min-height: 36px; padding: 0 12px; font-size: 12.5px; cursor: pointer; }
+  /* A tap on the credit shows the video's whole title. */
+  .sf-credit[data-open] { flex-wrap: wrap; padding: 7px 12px; border-radius: 14px; white-space: normal; }
+  .sf-credit[data-open] .sf-video-title { overflow: visible; white-space: normal; }
+
+  .sf-video { border-radius: 0; touch-action: none; }
+  .sf[data-moment="after"] .sf-video { box-shadow: none; }
+  .sf[data-moment="after"] .sf-video::after { box-shadow: inset 0 0 0 3px var(--orange); }
+  .sf-count { left: 10px; top: 10px; gap: 8px; padding: 8px 12px 8px 8px; font-size: 13px; }
   .sf-ring { width: 20px; height: 20px; }
-  .sf-sound-pill { right: 10px; bottom: 12px; width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
+  .sf-sound-pill { right: 10px; bottom: 12px; width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
   .sf-sound-pill .sf-sound-word { display: none; }
-  .sf-card { margin: 4px 16px 0; padding: 14px 14px 16px; }
-  .sf-title { gap: 8px; font-size: 23px; line-height: 1.2; }
-  .sf-head { flex-direction: column; gap: 8px; }
-  .sf .sf-chip { margin-top: 4px; }
+  .sf-swipe-hint:not([hidden]) { position: absolute; z-index: 4; left: 50%; bottom: 14px; display: block; padding: 8px 14px; border-radius: 999px; background: rgba(28, 28, 28, 0.86); color: #f3f0ea; font-size: 13px; font-weight: 700; white-space: nowrap; transform: translateX(-50%); pointer-events: none; animation: sf-hint 3.2s ease both; }
+  @keyframes sf-hint { 0% { opacity: 0; transform: translate(-50%, 10px); } 12%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+
+  /* The insight: its kind on a line of its own over the title; the description
+     cut to three lines with More. It scrolls inside itself if it must. */
+  .sf-card { margin: 10px 12px 0; padding: 12px 14px 12px; gap: 6px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+  .sf-card > * { flex-shrink: 0; } /* when it is short of room the card scrolls; nothing in it is squashed */
+  .sf-head { flex-direction: column; gap: 6px; }
+  .sf-title { flex-direction: column; align-items: flex-start; gap: 6px; font-size: 21px; line-height: 1.18; }
+  .sf .sf-chip { margin-top: 0; }
   .sf-side { flex-wrap: wrap; margin: 0; }
-  .sf-desc { font-size: 15px; line-height: 1.5; }
-  .sf-why { font-size: 13px; }
-  .sf-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 6px 16px 2px; }
-  .sf .sf-act { width: auto; display: flex; align-items: center; justify-content: center; height: 44px; padding: 0; border: 1px solid #cfc8bb; border-radius: 999px; background: var(--block-bg); color: var(--ink); font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; }
-  .sf .sf-act.mark[aria-pressed="true"] { background: var(--yellow); border-color: var(--ink); }
-  .sf .sf-act.mark-heart[aria-pressed="true"] { background: var(--pink); }
-  .sf-next { margin: 4px 16px 0; height: 54px; font-size: 17px; }
-  .sf-stage { padding-bottom: 16px; }
-  .sf-end { margin: 30px auto; }
-  .sf-end h1 { font-size: 32px; }
+  .sf .sf-side .sf-link { height: 32px; padding: 0 10px; }
+  .sf-desc { font-size: 15px; line-height: 1.45; }
+  .sf-card:not([data-more]) .sf-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .sf-card:not([data-more]) .sf-why { display: none; }
+  .sf-more-text:not([hidden]) { display: block; align-self: flex-start; height: 32px; margin: -4px 0 -4px -2px; padding: 0 2px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 14px; font-weight: 800; text-decoration: underline; text-decoration-color: #b3ad9f; text-underline-offset: 3px; cursor: pointer; }
+  .sf-why { font-size: 13.5px; }
+
+  /* The bar of actions along the bottom: five equal buttons, each with its
+     word under it, and Next, the widest, at the right where a thumb rests. */
+  .sf-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.7fr); gap: 2px; padding: 6px 6px max(6px, env(safe-area-inset-bottom)); }
+  .sf .sf-act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; height: 54px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; text-decoration: none; cursor: pointer; }
+  .sf-act-word { font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }
+  .sf .sf-act:disabled { opacity: 0.35; }
+  .sf .sf-act.mark[aria-pressed="true"] svg { color: var(--ink); }
+  .sf .sf-act.mark[data-mark="pin"][aria-pressed="true"] svg path { fill: var(--yellow); }
+  .sf .sf-act.mark-heart[aria-pressed="true"] svg path { fill: var(--pink); }
+  .sf .sf-act.mark[aria-pressed="true"] .sf-act-word::after { content: "ned"; }
+  .sf .sf-act.mark-heart[aria-pressed="true"] .sf-act-word::after { content: "ed"; }
+  .sf .sf-go { flex-direction: row; gap: 6px; margin-left: 4px; background: var(--block-head-bg); color: #f3f0ea; font-size: 16px; font-weight: 800; }
+
+  /* The sheets: big rows to tap. */
+  .sf-sheet .sf-kinds { display: flex; flex-wrap: wrap; width: 100%; padding: 4px; border-radius: 14px; }
+  .sf-sheet .sf-kind, .sf-sheet .sf-range { flex: 1 1 auto; height: 44px; font-size: 14px; }
+  .sf-sheet .sf-filters { display: grid; justify-content: stretch; gap: 12px; }
+  .sf-sheet .sf-sheet-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 0 6px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; }
+  .sf-sheet-row svg { flex: none; width: 20px; height: 20px; }
+  .sf-hide-slot button { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 0 6px; border: 0; background: none; color: #a9431c; font: inherit; font-size: 16px; font-weight: 700; text-align: left; cursor: pointer; }
+  .sf-hide-slot button + button { border-top: 1px solid var(--rule); }
+
+  .sf-end { margin: 24px auto; padding: 24px 16px; }
+  .sf-end h1 { font-size: 30px; }
+}
+
+/* Very short phone screens (the Duo's outer screen in Safari): a smaller title, two lines of description. */
+@media (max-width: 760px) and (max-height: 620px) {
+  .sf-title { font-size: 19px; }
+  .sf-card { margin-top: 8px; padding: 10px 12px; }
+  .sf-card:not([data-more]) .sf-desc { -webkit-line-clamp: 2; }
+  .sf-top { padding-bottom: 6px; }
+}
+
+/* Taller phone screens (the Duo's inner screen upright): the description can run to five lines. */
+@media (max-width: 760px) and (min-height: 860px) {
+  .sf-card:not([data-more]) .sf-desc { -webkit-line-clamp: 5; }
+  .sf-title { font-size: 24px; }
+  .sf-card { padding: 16px 18px; }
+}
+
+/* Short landscape touch screens (a phone on its side, the Duo's inner screen
+   on its side): the video on the left, as large as the height allows; the
+   bar, the insight and the actions on the right. */
+@media (orientation: landscape) and (max-height: 720px) and (pointer: coarse), (orientation: landscape) and (max-height: 500px) {
+  .sf-page > .lib-switch-at { display: none; }
+  .sf-col { grid-template-columns: auto minmax(240px, 1fr); grid-template-rows: auto minmax(0, auto) 1fr; column-gap: 12px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+  .sf-video { grid-column: 1; grid-row: 1 / -1; align-self: center; width: min(62vw, calc((100svh - var(--nav-h) - 24px) * 16 / 9)); border-radius: 10px; }
+  .sf-top, .sf-card, .sf-row { grid-column: 2; }
+  .sf-top { padding: 8px 0 6px; }
+  .sf-card { margin: 0; }
+  .sf-row { padding-left: 0; padding-right: 0; }
+}
+@media (orientation: landscape) and (max-height: 720px) and (min-height: 501px) and (pointer: coarse) {
+  .sf-card:not([data-more]) .sf-desc { -webkit-line-clamp: 4; }
 }
 
 /* The video's right-click menu: Hide, in the style of the who-for menu. */

@@ -96,7 +96,9 @@ function askName(opts: { suggest: string; rename?: boolean }): Promise<string | 
 // (`named`), the tab is opened at once, while the press still allows it, and filled once the
 // share is made; otherwise it opens after the name is given, or this tab goes there if the
 // browser will not open one.
-export async function shareInsight(item: string, button: HTMLButtonElement, opts: { newTab?: boolean; named?: boolean } = {}): Promise<void> {
+// `native` (Shuffle on a phone): the phone's share sheet opens with the share's link; if the
+// browser will not open it now, this tab goes to the share page instead.
+export async function shareInsight(item: string, button: HTMLButtonElement, opts: { newTab?: boolean; named?: boolean; native?: boolean } = {}): Promise<void> {
   if (button.disabled) return;
   button.disabled = true;
   let tab: Window | null = opts.newTab && opts.named ? window.open("", "_blank") : null;
@@ -109,6 +111,14 @@ export async function shareInsight(item: string, button: HTMLButtonElement, opts
     }
     if (r.ok && typeof r.data.path === "string") {
       const path = r.data.path;
+      if (opts.native) {
+        try {
+          await navigator.share({ url: new URL(path, location.origin).href });
+        } catch (err) {
+          if ((err as Error).name !== "AbortError") location.assign(path);
+        }
+        return;
+      }
       if (tab) tab.location.href = path;
       else if (!opts.newTab || !window.open(path, "_blank")) location.assign(path);
       tab = null;
