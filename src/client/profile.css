@@ -17,19 +17,20 @@
 .mark-video.mark-pop svg { animation: mark-pop 0.38s ease; }
 
 /* The account menu's first item, under the name. */
-.acct-profile { display: flex; align-items: center; gap: 9px; margin: -2px 0 12px; padding: 9px 12px; border: 1px solid #f3c6d8; border-radius: 6px; background: #fdf1f5; color: var(--ink); font-size: 14px; font-weight: 800; text-decoration: none; }
+.acct-profile { display: flex; align-items: center; gap: 9px; margin: -2px 0 12px; padding: 9px 12px; border: 1px solid rgba(243, 240, 234, 0.3); border-radius: 6px; background: none; color: var(--block-head-ink); font-size: 14px; font-weight: 800; text-decoration: none; transition: background-color 0.15s ease; }
 .acct-profile svg { flex: none; width: 16px; height: 16px; }
-.acct-profile path, .nb-profile path, .pf-stats path, .hz-toast path { fill: var(--pink); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.acct-profile path { fill: var(--pink); stroke: none; }
+.nb-profile path, .pf-stats path, .hz-toast path { fill: var(--pink); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
 .hz-toast path { stroke: none; }
-@media (hover: hover) { .acct-profile:hover { background: #fbe1eb; } }
+@media (hover: hover) { .acct-profile:hover { background-color: rgba(243, 240, 234, 0.1); } }
 .acct-profile:focus-visible { outline: 2px solid var(--block-head-ink); outline-offset: 2px; }
 
 /* The Notebook's way to the public page, at the right of its title. */
 .notebook .analysis-head { align-items: center; }
-.nb-profile { margin-left: auto; display: inline-flex; align-items: center; gap: 9px; height: 42px; padding: 0 16px; border: 1.5px solid var(--ink); border-radius: 6px; background: #fbf9f5; color: var(--ink); font-size: 15px; font-weight: 800; text-decoration: none; white-space: nowrap; }
+.nb-profile { margin-left: auto; display: inline-flex; align-items: center; gap: 9px; height: 42px; padding: 0 16px; border: 1.5px solid var(--ink); border-radius: 6px; background: transparent; color: var(--ink); font-size: 15px; font-weight: 800; text-decoration: none; white-space: nowrap; }
 .nb-profile svg { width: 16px; height: 16px; }
 .nb-profile span { font-weight: 700; color: #8a857a; }
-@media (hover: hover) { .nb-profile:hover { background: #fdf1f5; } }
+@media (hover: hover) { .nb-profile:hover { background: #ebe6dc; } }
 @media (max-width: 600px) { .nb-profile { height: 36px; padding: 0 11px; font-size: 13px; } }
 
 /* A small toast, bottom left (where the site's other toasts are), for a few seconds: what happened, and View. */
@@ -41,9 +42,9 @@
 .hz-toast button { flex: none; height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--block-head-ink); color: var(--ink); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
 
 /* The owner's bar under the header. */
-.pf-bar { display: flex; align-items: center; gap: 14px; padding: 12px 20px; background: var(--block-head-bg); color: var(--block-head-ink); font-size: 14px; line-height: 1.4; }
+.pf-bar { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 12px 20px; background: var(--block-head-bg); color: var(--block-head-ink); font-size: 14px; line-height: 1.4; }
 .pf-bar svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--orange); stroke-width: 2; }
-.pf-bar p { flex: 1; margin: 0; }
+.pf-bar p { flex: 0 1 auto; margin: 0; }
 .pf-copy { flex: none; height: 32px; padding: 0 12px; border: 1px solid #6d685e; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 @media (hover: hover) { .pf-copy:hover { background: rgba(243, 240, 234, 0.1); } }
 
@@ -56,6 +57,8 @@
 .pf-at { margin: 0; font-size: 15px; font-weight: 700; color: #6d685e; }
 .pf-bio { margin: 4px 0 0; max-width: 620px; font-size: 17px; line-height: 1.45; color: #3a3833; }
 .pf-bio[hidden] { display: none; }
+.pf-bio a { color: inherit; text-decoration: underline; text-decoration-color: #b3ad9f; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+@media (hover: hover) { .pf-bio a:hover { text-decoration-color: var(--ink); } }
 .pf-stats { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; font-weight: 700; }
 .pf-stats svg { width: 13px; height: 13px; margin-right: 4px; vertical-align: -1px; }
 .pf-joined { color: #8a857a; }

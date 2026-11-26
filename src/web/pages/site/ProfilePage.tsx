@@ -4,6 +4,22 @@ import { formatTime } from "../../../shared/timeline.js";
 import { BIO_MAX, type Profile, type ProfileInsight, type ProfileVideo } from "../../profile.js";
 import { SiteLayout } from "./SiteLayout.js";
 import { Goose } from "./Goose.js";
+import { linkify } from "../../../shared/linkify.js";
+
+// The bio, with any web address in it a link (opened in a new tab, and not vouched for by the site).
+const Bio: FC<{ text: string }> = ({ text }) => (
+  <>
+    {linkify(text).map((p) =>
+      typeof p === "string" ? (
+        p
+      ) : (
+        <a href={p.href} target="_blank" rel="nofollow ugc noopener noreferrer">
+          {p.text}
+        </a>
+      ),
+    )}
+  </>
+);
 
 // A person's public profile (src/web/profile.ts; Design: "Your public profile:
 // hearted insights and videos"). At the top, a little about them; under it,
@@ -133,7 +149,7 @@ export const ProfilePage: FC<{ viewer: Viewer | null; profile: Profile; owner: b
             <p class="pf-at">sillygoose.tv/@{user.handle}</p>
             {(user.bio || owner) && (
               <p class="pf-bio" hidden={!user.bio}>
-                {user.bio ?? ""}
+                <Bio text={user.bio ?? ""} />
               </p>
             )}
             <p class="pf-stats">

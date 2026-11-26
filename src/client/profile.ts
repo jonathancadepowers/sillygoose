@@ -4,6 +4,8 @@
 // On the profile itself, for its owner: Copy link, Edit name and bio, a comment
 // under each thing, and Unshare (with Undo).
 
+import { linkify } from "../shared/linkify.js";
+
 const HEART = "M12 20.5s-8-4.8-8-10.4A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 8 2.7c0 5.6-8 10.4-8 10.4z";
 const LATER = "sg:heart-later"; // a heart pressed before signing in, to go through after
 const NOTE_MAX = 280;
@@ -223,7 +225,18 @@ export function startProfile(): void {
       page.querySelector(".pf-name")!.textContent = r.name;
       const bio = page.querySelector<HTMLElement>(".pf-bio");
       if (bio) {
-        bio.textContent = r.bio ?? "";
+        // As the server draws it: any web address a link.
+        bio.replaceChildren(
+          ...linkify(r.bio ?? "").map((p) => {
+            if (typeof p === "string") return document.createTextNode(p);
+            const a = document.createElement("a");
+            a.href = p.href;
+            a.target = "_blank";
+            a.rel = "nofollow ugc noopener noreferrer";
+            a.textContent = p.text;
+            return a;
+          }),
+        );
         bio.hidden = !r.bio;
       }
       document.title = `${r.name} · Silly Goose`;
