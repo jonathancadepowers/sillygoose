@@ -219,7 +219,9 @@
   .sf-credit[data-open] { flex-wrap: wrap; padding: 7px 12px; border-radius: 14px; white-space: normal; }
   .sf-credit[data-open] .sf-video-title { overflow: visible; white-space: normal; }
 
-  .sf-video { border-radius: 0; touch-action: none; }
+  /* An explicit height, not just the 16:9 ratio: Safari sizes the grid's row
+     from the ratio wrongly, and the video then lies over the top of the card. */
+  .sf-video { height: calc(100vw * 9 / 16); aspect-ratio: auto; border-radius: 0; touch-action: none; }
   .sf[data-moment="after"] .sf-video { box-shadow: none; }
   .sf[data-moment="after"] .sf-video::after { box-shadow: inset 0 0 0 3px var(--orange); }
   .sf-count { left: 10px; top: 10px; gap: 8px; padding: 8px 12px 8px 8px; font-size: 13px; }
@@ -291,7 +293,7 @@
 @media (orientation: landscape) and (max-height: 720px) and (pointer: coarse), (orientation: landscape) and (max-height: 500px) {
   .sf-page > .lib-switch-at { display: none; }
   .sf-col { grid-template-columns: auto minmax(240px, 1fr); grid-template-rows: auto minmax(0, auto) 1fr; column-gap: 12px; padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
-  .sf-video { grid-column: 1; grid-row: 1 / -1; align-self: center; width: min(62vw, calc((100svh - var(--nav-h) - 24px) * 16 / 9)); border-radius: 10px; }
+  .sf-video { grid-column: 1; grid-row: 1 / -1; align-self: center; width: min(62vw, calc((100svh - var(--nav-h) - 24px) * 16 / 9)); height: auto; aspect-ratio: 16 / 9; border-radius: 10px; }
   .sf-top, .sf-card, .sf-row { grid-column: 2; }
   .sf-top { padding: 8px 0 6px; }
   .sf-card { margin: 0; }
@@ -312,7 +314,7 @@
    in Safari for now; ignored everywhere else.) */
 @media (horizontal-viewport-segments: 2) {
   .sf-col { grid-template-columns: env(viewport-segment-width 0 0, 50vw) minmax(0, 1fr); grid-template-rows: auto minmax(0, auto) 1fr; column-gap: calc(env(viewport-segment-left 1 0, 50vw) - env(viewport-segment-right 0 0, 50vw)); }
-  .sf-video { grid-column: 1; grid-row: 1 / -1; align-self: center; width: 100%; }
+  .sf-video { grid-column: 1; grid-row: 1 / -1; align-self: center; width: 100%; height: auto; aspect-ratio: 16 / 9; }
   .sf-top, .sf-card, .sf-row { grid-column: 2; }
   .sf-card { margin: 0 12px 0 0; }
 }
