@@ -213,6 +213,7 @@
   /* A long channel name is cut short too, so the pill never runs off the screen. */
   .sf-credit { overflow: hidden; }
   .sf-channel { flex: 0 1 auto; min-width: 2.5em; overflow: hidden; text-overflow: ellipsis; }
+  .sf-video-title { flex: 1 1 0; } /* the video's title gives way first, then the channel's name */
   .sf-credit[data-open] .sf-channel { overflow: visible; white-space: normal; }
   /* A tap on the credit shows the video's whole title. */
   .sf-credit[data-open] { flex-wrap: wrap; padding: 7px 12px; border-radius: 14px; white-space: normal; }
