@@ -33,9 +33,9 @@
 @media (hover: hover) { .nb-profile:hover { background: #fdf1f5; } }
 @media (max-width: 600px) { .nb-profile { height: 36px; padding: 0 11px; font-size: 13px; } }
 
-/* A small toast, bottom centre, for a few seconds: what happened, and View or Undo. */
-.hz-toast { position: fixed; left: 50%; bottom: 22px; z-index: 60; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 10px 12px 10px 16px; border-radius: 999px; background: var(--block-head-bg); color: var(--block-head-ink); box-shadow: 0 10px 28px rgba(28, 28, 28, 0.25); font-size: 14px; font-weight: 700; transform: translate(-50%, 12px); opacity: 0; transition: opacity 0.2s ease, transform 0.2s ease; }
-.hz-toast.is-on { transform: translate(-50%, 0); opacity: 1; }
+/* A small toast, bottom left (where the site's other toasts are), for a few seconds: what happened, and View. */
+.hz-toast { position: fixed; left: 16px; bottom: var(--hz-bottom, 16px); z-index: 60; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 10px 12px 10px 16px; border-radius: 999px; background: var(--block-head-bg); color: var(--block-head-ink); box-shadow: 0 10px 28px rgba(28, 28, 28, 0.25); font-size: 14px; font-weight: 700; transform: translateY(12px); opacity: 0; transition: opacity 0.2s ease, transform 0.2s ease; }
+.hz-toast.is-on { transform: none; opacity: 1; }
 .hz-toast svg { flex: none; width: 16px; height: 16px; }
 .hz-toast-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hz-toast a { color: inherit; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }

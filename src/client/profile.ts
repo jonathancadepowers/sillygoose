@@ -22,7 +22,8 @@ const post = async <T>(url: string, body: unknown): Promise<T | { error: string 
 };
 const sendHeart = (what: Heart, on: boolean, note?: string | null) => post<Answer>("/me/hearts", { ...what, on, ...(note ? { note } : {}) });
 
-// The toast: one at a time, bottom centre, about five seconds (longer while the pointer is on it).
+// The toast: one at a time, bottom left, about five seconds (longer while the pointer is on it).
+// Above the progress pill or the site's other toasts, when they are there.
 let toastTimer = 0;
 export function toast(text: string, opts: { view?: string; undo?: () => void; heart?: boolean } = {}): void {
   document.querySelector(".hz-toast")?.remove();
@@ -55,6 +56,10 @@ export function toast(text: string, opts: { view?: string; undo?: () => void; he
     });
     box.append(b);
   }
+  const under = Array.from(document.querySelectorAll<HTMLElement>("#live-pill, .toast-stack > *, .rp-toasts > *"))
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.height > 0 && r.left < 400 && r.bottom > window.innerHeight - 200);
+  if (under.length) box.style.setProperty("--hz-bottom", `${Math.round(window.innerHeight - Math.min(...under.map((r) => r.top)) + 10)}px`);
   document.body.append(box);
   requestAnimationFrame(() => box.classList.add("is-on"));
   const wait = () => (toastTimer = window.setTimeout(gone, 5000));
@@ -98,22 +103,7 @@ async function press(b: HTMLElement): Promise<void> {
     return;
   }
   const said = what.kind === "video" ? "Video" : "Insight";
-  if (on)
-    toast(what.kind === "video" ? "Video added to your profile" : "Added to your profile", {
-      view: r.profile,
-      undo: () => {
-        draw(what, false);
-        void sendHeart(what, false).then((u) => "error" in u && draw(what, true));
-      },
-    });
-  else
-    toast(`${said} taken off your profile`, {
-      view: r.profile,
-      undo: () => {
-        draw(what, true);
-        void sendHeart(what, true, r.note).then((u) => "error" in u && draw(what, false));
-      },
-    });
+  toast(on ? (what.kind === "video" ? "Video added to your profile" : "Added to your profile") : `${said} taken off your profile`, { view: r.profile });
 }
 
 export function startHearts(signedIn: boolean): void {
