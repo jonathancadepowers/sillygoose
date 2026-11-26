@@ -36,7 +36,6 @@ const KIND: Record<string, { word: string; color: string; many: string }> = {
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const moment = (publicId: string, seconds: number) => `/a/${publicId}#t=${Math.floor(seconds)}`;
 const initial = (name: string) => (name.trim()[0] ?? "?").toUpperCase();
-const MONTH = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "America/Chicago" });
 
 export const HEART = "M12 20.5s-8-4.8-8-10.4A4.4 4.4 0 0 1 12 7.4a4.4 4.4 0 0 1 8 2.7c0 5.6-8 10.4-8 10.4z";
 const PENCIL = "M4 20h4L19 9l-4-4L4 16z";
@@ -165,7 +164,6 @@ export const ProfilePage: FC<{ viewer: Viewer | null; profile: Profile; owner: b
                   {plural(insights.length, "insight", "insights")} · {plural(videos.length, "video", "videos")}
                 </span>
               </span>
-              <span class="pf-joined">Joined {MONTH.format(user.joined)}</span>
             </p>
           </div>
           {owner && (

@@ -17,7 +17,7 @@
 .mark-video.mark-pop svg { animation: mark-pop 0.38s ease; }
 
 /* The account menu's first item, under the name. */
-.acct-profile { display: flex; align-items: center; gap: 9px; margin: -2px 0 12px; padding: 9px 12px; border: 1px solid rgba(243, 240, 234, 0.3); border-radius: 6px; background: none; color: var(--block-head-ink); font-size: 14px; font-weight: 800; text-decoration: none; transition: background-color 0.15s ease; }
+.acct-profile { display: flex; align-items: center; justify-content: center; gap: 9px; margin: -2px 0 12px; padding: 9px 12px; border: 1px solid rgba(243, 240, 234, 0.3); border-radius: 6px; background: none; color: var(--block-head-ink); font-size: 14px; font-weight: 800; text-decoration: none; transition: background-color 0.15s ease; }
 .acct-profile svg { flex: none; width: 16px; height: 16px; }
 .acct-profile path { fill: var(--pink); stroke: none; }
 .nb-profile path, .pf-stats path, .hz-toast path { fill: var(--pink); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
@@ -61,7 +61,6 @@
 @media (hover: hover) { .pf-bio a:hover { text-decoration-color: var(--ink); } }
 .pf-stats { margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; font-weight: 700; }
 .pf-stats svg { width: 13px; height: 13px; margin-right: 4px; vertical-align: -1px; }
-.pf-joined { color: #8a857a; }
 .pf-edit-open { align-self: flex-start; flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 6px; background: transparent; color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .pf-edit-open svg, .pf-own svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
 @media (hover: hover) { .pf-edit-open:hover { background: #ebe6dc; } }
