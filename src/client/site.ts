@@ -847,6 +847,35 @@ if (navMenus.length) {
   });
 }
 
+// Field Notes on a phone: a moment opens in this tab (new tabs pile up on a
+// phone), the Editor's Review comes before the long list of sources, and the
+// sources start folded.
+{
+  const report = document.querySelector<HTMLElement>("article.report");
+  if (report && window.matchMedia("(max-width: 760px)").matches) {
+    report.querySelectorAll<HTMLAnchorElement>("a.rp-moment[target]").forEach((a) => a.removeAttribute("target"));
+    const sources = report.querySelector<HTMLElement>(".rp-sources");
+    const review = report.querySelector<HTMLElement>(".rp-review");
+    if (sources && review) sources.before(review);
+    const cols = sources?.querySelector<HTMLElement>(".rp-source-cols");
+    if (sources && cols) {
+      cols.hidden = true;
+      const n = cols.querySelectorAll(".rp-source").length;
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "rp-sources-open";
+      open.textContent = `Show all ${n} channels`;
+      open.setAttribute("aria-expanded", "false");
+      open.addEventListener("click", () => {
+        cols.hidden = !cols.hidden;
+        open.textContent = cols.hidden ? `Show all ${n} channels` : "Hide the channels";
+        open.setAttribute("aria-expanded", String(!cols.hidden));
+      });
+      cols.before(open);
+    }
+  }
+}
+
 // The Library: a search over titles and channels, a choice of one channel,
 // and the videos 60 at a time with Show More (all of them while searching).
 {
@@ -1808,6 +1837,25 @@ if (noteBox) {
   // right button (or holds it, on a touch screen) and is offered the note in a small menu of its
   // own, in place of the browser's. Once there is a note its numbered bubble sits to the right of
   // the title, and the menu offers to open it instead.
+  // A touch screen has no right button and iOS sends no menu for a held title:
+  // each title the editor could note gets a small Note button instead.
+  if (form && window.matchMedia("(pointer: coarse)").matches)
+    document.querySelectorAll<HTMLElement>(".report h2[data-where], .report h3[data-where]").forEach((title) => {
+      if (title.querySelector(".rp-mark-n")) return;
+      const words = title.textContent?.trim() ?? "";
+      if (!words) return;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "rp-note-add";
+      b.textContent = "Note";
+      b.setAttribute("aria-label", `Add a note on: ${words}`);
+      b.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        begin(title.dataset.where ?? "", words);
+      });
+      title.append(b);
+    });
   if (form) {
     let menu: HTMLElement | null = null;
     const shutMenu = () => {

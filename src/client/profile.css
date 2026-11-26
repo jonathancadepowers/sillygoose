@@ -156,3 +156,16 @@
   .pf-from-title { display: none; }
   .pf-invite { flex-direction: column; align-items: flex-start; }
 }
+
+/* Phones and the Duo (docs/mobile-plan.md, Phase 4). Videos fill as many
+   columns as fit (two on the Duo's inner screen) rather than jumping from three to one. */
+@media (max-width: 760px) {
+  .pf-vgrid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+}
+/* Comment and Unshare: two clear, separate buttons a finger can hit. */
+@media (pointer: coarse) {
+  .pf-own { gap: 10px; margin-left: 0; }
+  .pf-own button { height: 44px; padding: 0 14px; border: 1px solid #d6d1c6; }
+  .pf-unshare { margin-left: auto; }
+  .pf-play { height: 36px; padding: 0 14px; font-size: 13px; }
+}

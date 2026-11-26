@@ -30,3 +30,9 @@
   .sh-big .sh-ball svg { width: 28px; height: 28px; }
   .sh-big .sh-quiet { display: none; }
 }
+/* On a phone the video starts muted; this puts the sound on. */
+.sh-loud { position: absolute; z-index: 2; right: 12px; bottom: 12px; height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: rgba(28, 28, 28, 0.86); color: #f3f0ea; font: inherit; font-size: 14px; font-weight: 800; cursor: pointer; }
+/* A phone on its side: the whole video fits the height of the screen. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .sh-big { width: min(100%, calc((100svh - 40px) * 16 / 9)); margin-left: auto; margin-right: auto; }
+}

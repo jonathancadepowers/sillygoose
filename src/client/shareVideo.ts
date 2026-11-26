@@ -15,13 +15,28 @@ export function wireShareVideos(root: ParentNode = document): void {
       const id = box.dataset.yt!;
       const start = Number(box.dataset.start) || 0;
       const frame = document.createElement("iframe");
-      frame.src = `${PLAYER}/embed/${encodeURIComponent(id)}?start=${start}&autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+      // A phone will not start a video with sound from a press outside its
+      // player: there it starts muted, with Tap for Sound over it.
+      const touch = window.matchMedia("(pointer: coarse)").matches;
+      frame.src = `${PLAYER}/embed/${encodeURIComponent(id)}?start=${start}&autoplay=1${touch ? "&mute=1" : ""}&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
       frame.title = "YouTube video player";
       frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
       frame.allowFullscreen = true;
       frame.referrerPolicy = "strict-origin-when-cross-origin";
       box.replaceChildren(frame);
       box.classList.add("is-playing");
+      if (touch) {
+        const loud = document.createElement("button");
+        loud.type = "button";
+        loud.className = "sh-loud";
+        loud.textContent = "Tap for Sound";
+        loud.addEventListener("click", () => {
+          for (const [func, args] of [["unMute", []], ["setVolume", [100]], ["playVideo", []]] as const)
+            frame.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), PLAYER);
+          loud.remove();
+        });
+        box.append(loud);
+      }
       let heard = false;
       frame.addEventListener("load", () => {
         let tries = 0;
