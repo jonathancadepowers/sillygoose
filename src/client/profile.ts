@@ -2,7 +2,7 @@
 // each insight's pin, and the Share chip under the title, each a single press
 // that puts the thing on the person's profile (or takes it off), with a toast.
 // On the profile itself, for its owner: Copy link, Edit name and bio, a comment
-// under each thing, and Unshare (with Undo).
+// under each thing, and Unshare.
 
 import { linkify } from "../shared/linkify.js";
 
@@ -27,7 +27,7 @@ const sendHeart = (what: Heart, on: boolean, note?: string | null) => post<Answe
 // The toast: one at a time, bottom left, about five seconds (longer while the pointer is on it).
 // Above the progress pill or the site's other toasts, when they are there.
 let toastTimer = 0;
-export function toast(text: string, opts: { view?: string; undo?: () => void; heart?: boolean } = {}): void {
+export function toast(text: string, opts: { view?: string; heart?: boolean } = {}): void {
   document.querySelector(".hz-toast")?.remove();
   window.clearTimeout(toastTimer);
   const box = document.createElement("div");
@@ -48,16 +48,6 @@ export function toast(text: string, opts: { view?: string; undo?: () => void; he
     box.classList.remove("is-on");
     window.setTimeout(() => box.remove(), 250);
   };
-  if (opts.undo) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = "Undo";
-    b.addEventListener("click", () => {
-      gone();
-      opts.undo!();
-    });
-    box.append(b);
-  }
   const under = Array.from(document.querySelectorAll<HTMLElement>("#live-pill, .toast-stack > *, .rp-toasts > *"))
     .map((el) => el.getBoundingClientRect())
     .filter((r) => r.height > 0 && r.left < 400 && r.bottom > window.innerHeight - 200);
@@ -250,7 +240,7 @@ export function startProfile(): void {
     const li = t?.closest<HTMLElement>(".pf-ins, .pf-video");
     if (!t || !li) return;
 
-    // Unshare: off at once, with Undo.
+    // Unshare: off at once.
     if (t.closest(".pf-unshare")) {
       void unshare(li);
       return;
@@ -303,14 +293,14 @@ export function startProfile(): void {
     }
   });
 
-  // Unshare: the row goes at once; Undo puts it back where it was.
+  // Unshare: the row goes at once, and a toast says so.
   async function unshare(li: HTMLElement): Promise<void> {
     const at = li.nextElementSibling;
     const parent = li.parentElement!;
     const title = li.dataset.title ?? "";
     li.remove();
     recount();
-    const r = await post<{ note: string | null; restore: Heart }>(`/me/hearts/${encodeURIComponent(li.dataset.id!)}/off`, {});
+    const r = await post<{ note: string | null }>(`/me/hearts/${encodeURIComponent(li.dataset.id!)}/off`, {});
     if ("error" in r) {
       parent.insertBefore(li, at);
       recount();
@@ -318,16 +308,6 @@ export function startProfile(): void {
       return;
     }
     const short = title.length > 48 ? `${title.slice(0, 46).trimEnd()}…` : title;
-    toast(`Removed “${short}” from your profile`, {
-      heart: false,
-      undo: async () => {
-        const back = await sendHeart(r.restore, true, r.note);
-        if ("error" in back) return toast(back.error, { heart: false });
-        // Back where it was, under the new id the server gave it.
-        if (back.id) li.dataset.id = back.id;
-        parent.insertBefore(li, at && at.parentElement === parent ? at : null);
-        recount();
-      },
-    });
+    toast(`Removed “${short}” from your profile`, { heart: false });
   }
 }

@@ -8,7 +8,7 @@ import { MarkButtons } from "./MarkButtons.js";
 
 // The Best Three Moments (src/analysis/best.ts), before the video's tools,
 // terms and tips: three cards, each with why it is worth the time and a press
-// to play it here. "Watch" opens the viewer below: the video
+// to play it here. "Watch All 3" opens the viewer below: the video
 // on this page with the three as columns under it, and the reader moves from
 // one to the next when they choose (src/client/best.ts).
 
@@ -49,7 +49,7 @@ export const BestMoments: FC<{
             <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
               <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
             </svg>
-            Watch
+            Watch All 3
           </button>
         )}
       </summary>
