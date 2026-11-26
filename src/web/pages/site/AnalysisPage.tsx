@@ -433,6 +433,8 @@ export const Section: FC<{ data: PageData; def: SectionDef; v: string; linkX?: n
           <ol class="items">
             {rows.map(row)}
           </ol>
+          {/* Finished, with every row hidden: say so, rather than leave the box blank. */}
+          {rows.length === 0 && piece === "done" && <p class="items-none">No {def.many} to list.</p>}
           {/* What the reader has hidden. Each row's Hide switch is on;
               pressing it brings the row back. */}
           {hidden.length > 0 && <ol class="hidden-items">{hidden.map(row)}</ol>}

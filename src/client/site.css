@@ -1812,6 +1812,9 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .models-mark { flex: none; width: 15px; height: auto; color: currentColor; }
 .block-body > .models-list, .block-body > .hidden-items { display: none; }
 .block-body[data-view="models"] > .items, .block-body[data-view="hidden"] > .items { display: none; }
+/* A finished section with nothing left to list (every row hidden) says so in the list's place. */
+.items-none { margin: 0; padding: 22px 24px 26px; font-size: 15px; line-height: 1.45; color: #6d685e; }
+.block-body[data-view="models"] > .items-none, .block-body[data-view="hidden"] > .items-none { display: none; }
 .block-body[data-view="models"] > .models-list, .block-body[data-view="hidden"] > .hidden-items { display: block; }
 .models-list { margin: 0; padding: 0; list-style: none; }
 .models-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: baseline; gap: 4px 16px; padding: 11px 16px 10px; scroll-margin-top: 16px; }
