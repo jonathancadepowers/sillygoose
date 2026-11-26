@@ -50,6 +50,8 @@ const SoundIcons: FC = () => (
 
 export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; prefs: ShufflePrefs | null; channels: number }> = ({ viewer, card, prefs, channels }) => (
   <SiteLayout title={card ? `${card.title} · Shuffle` : "Shuffle"} current="library" viewer={viewer}>
+    {/* The sentence and Shuffle share the window under the navbar, the spare height spread evenly above, between and below them. */}
+    <div class="sf-page">
     <LibrarySwitch on="shuffle" />
     <div class="sf" data-state={card ? "card" : "end"} data-loading="1" data-sound="off" data-named={viewer?.displayName ? "1" : undefined} data-lead={LEAD_SECONDS}>
       <script type="application/json" class="sf-data" dangerouslySetInnerHTML={{ __html: JSON.stringify({ card, prefs }).replace(/</g, "\\u003c") }} />
@@ -218,6 +220,7 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
           </button>
         </div>
       </section>
+    </div>
     </div>
   </SiteLayout>
 );

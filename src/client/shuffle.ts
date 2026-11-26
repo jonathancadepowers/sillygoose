@@ -183,8 +183,9 @@ export function startShuffle(signedIn: boolean): void {
   const $ = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
   const $$ = <T extends Element = HTMLElement>(sel: string) => Array.from(root.querySelectorAll<T>(sel));
   const frames = $(".sf-frames");
-  // How far down the page Shuffle starts (below the navbar), so the stylesheet can centre it in the rest of the window.
-  const measure = () => root.style.setProperty("--sf-top", `${Math.round(root.getBoundingClientRect().top + scrollY)}px`);
+  // How far down the page Shuffle (with the sentence above it) starts, below the navbar, so the stylesheet can centre it in the rest of the window.
+  const page = root.closest<HTMLElement>(".sf-page") ?? root;
+  const measure = () => page.style.setProperty("--sf-top", `${Math.round(page.getBoundingClientRect().top + scrollY)}px`);
   measure();
   window.addEventListener("resize", measure);
   const col = $(".sf-col");
