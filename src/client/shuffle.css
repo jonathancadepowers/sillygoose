@@ -301,3 +301,13 @@
 .sf-menu button { display: block; width: auto; height: auto; padding: 8px 10px; font: inherit; font-size: 13.5px; line-height: 18px; text-align: left; color: var(--ink); background: none; border: 0; border-radius: 5px; cursor: pointer; }
 .sf-menu button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 @media (hover: hover) { .sf-menu button:hover { background-color: rgba(60, 45, 25, 0.07); } }
+
+/* The Duo half open, like a book: the video on the left half, the insight
+   and its buttons on the right, with the hinge between them. (Behind a flag
+   in Safari for now; ignored everywhere else.) */
+@media (horizontal-viewport-segments: 2) {
+  .sf-col { grid-template-columns: env(viewport-segment-width 0 0, 50vw) minmax(0, 1fr); grid-template-rows: auto minmax(0, auto) 1fr; column-gap: calc(env(viewport-segment-left 1 0, 50vw) - env(viewport-segment-right 0 0, 50vw)); }
+  .sf-video { grid-column: 1; grid-row: 1 / -1; align-self: center; width: 100%; }
+  .sf-top, .sf-card, .sf-row { grid-column: 2; }
+  .sf-card { margin: 0 12px 0 0; }
+}

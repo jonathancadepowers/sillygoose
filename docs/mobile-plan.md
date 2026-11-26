@@ -22,6 +22,22 @@ The site was built at desktop width and then narrowed for phones. On a phone tha
 
 The plan has six phases. Phase 0 is a day of site-wide fixes that make every later phase easier to test. Phase 1 rebuilds Shuffle for phones, since that matters most to you. Phases 2–4 go page by page. Phase 5 replaces the breakpoints with a small set that includes height.
 
+## Status (2026-11-26)
+
+All five phases shipped to sillygoose.tv the same day, one deploy per phase. Checked in the browser pane at all eight sizes (no page wider than the screen; on Shuffle the video and Next are always on screen together) and in Safari on the iPhone Duo simulator.
+
+**Settled by testing:**
+- The Duo's outer screen gives Safari a **382 × 580** viewport (screen 466 × 678), with a touch pointer. The Viewport Segments API is not on by default.
+- In iOS Safari, turning sound on in Shuffle with `postMessage` works, and the sound carries over to the next card. So the single long-lived player in 1.4 was **not needed** and was not built.
+
+**Decisions taken (the four open questions):** a sticky navbar that hides while scrolling down; Shuffle stays reachable from the Library sentence only (your earlier choice); the sentence shrinks to one line on Shuffle phones; profile links keep opening a new tab.
+
+**Left out, on purpose:**
+- Replacing the 11 existing breakpoints with four tiers (Phase 5.1). It would shift layouts at widths that work today, page by page, without a design review. New rules use the tiers instead.
+- Splitting `site.js` per page (Phase 5.5): 33 kB gzipped, not worth the risk now.
+- The scrub strip under Shuffle's video (1.4): the countdown jumps to the moment, and More has Back 10 seconds.
+- Opening Field Notes moments in a docked player: they open in the same tab on a phone instead.
+
 ## Screens We Design For
 
 | Screen | CSS size (portrait) | Notes |

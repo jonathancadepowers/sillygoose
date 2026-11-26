@@ -918,6 +918,22 @@ if (navMenus.length) {
   }
 }
 
+// When the screen changes size (a phone turned, the Duo opened or closed),
+// small menus placed beside a press would be left floating in the wrong
+// place: they close.
+{
+  let w = window.innerWidth;
+  let h = window.innerHeight;
+  window.addEventListener("resize", () => {
+    const turned = window.innerWidth !== w || Math.abs(window.innerHeight - h) > 160;
+    w = window.innerWidth;
+    h = window.innerHeight;
+    if (!turned) return;
+    document.querySelectorAll(".sf-menu, .rp-menu, .hide-menu").forEach((m) => m.remove());
+    document.querySelectorAll<HTMLDetailsElement>(".nav-menu[open]").forEach((m) => (m.open = false));
+  });
+}
+
 // On a phone the navbar is sticky: it slides away while the page scrolls
 // down and comes back on the way up (or with a menu open, or near the top).
 {

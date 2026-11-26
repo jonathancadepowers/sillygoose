@@ -2623,3 +2623,9 @@ html:has(dialog[open]) { overflow: hidden; }
 .rp-note-add { display: inline-flex; align-items: center; height: 28px; margin-left: 10px; padding: 0 10px; border: 1px solid #cfc8bb; border-radius: 999px; background: var(--block-bg); color: #55514a; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; vertical-align: middle; cursor: pointer; }
 .rp-source-cols[hidden] { display: none; }
 .rp-sources-open { display: inline-flex; align-items: center; height: 44px; margin: 12px 0 0; padding: 0 18px; border: 1px solid var(--ink); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+
+/* ===== Phase 5 ===== */
+/* On a phone the navbar goose flaps for a few seconds and then rests, rather than all the time. */
+@media (max-width: 760px) {
+  .nav-logo .goose-near, .nav-logo .goose-far { animation-iteration-count: 6; }
+}
