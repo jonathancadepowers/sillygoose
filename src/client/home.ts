@@ -46,6 +46,26 @@ export function startHome(root: HTMLElement): void {
   const chipsEl = root.querySelector<HTMLElement>(".found-chips");
   if (!form || !input || !go || !stageEl || !clockEl || !errorEl || !titleEl || !chipsEl) return;
 
+  // A phone: the hero's button goes to the box, and Paste fills it from the clipboard.
+  root.querySelector(".hero-ask")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    form.scrollIntoView({ block: "center", behavior: "smooth" });
+    input.focus({ preventScroll: true });
+  });
+  const paste = root.querySelector<HTMLButtonElement>(".ask-paste");
+  if (paste && typeof navigator.clipboard?.readText === "function" && window.matchMedia("(pointer: coarse)").matches) {
+    paste.hidden = false;
+    paste.addEventListener("click", async () => {
+      try {
+        const text = (await navigator.clipboard.readText()).trim();
+        if (text) input.value = text;
+        input.focus();
+      } catch {
+        input.focus();
+      }
+    });
+  }
+
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Change the page inside a view transition where the browser has them, so
   // the goose and the box glide to their new places instead of jumping.

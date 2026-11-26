@@ -831,9 +831,12 @@ if (promptBox && promptText && promptCopy) {
 // anywhere else, or Escape, puts an open one away, so only one is ever open.
 const navMenus = Array.from(document.querySelectorAll<HTMLDetailsElement>(".nav-menu"));
 if (navMenus.length) {
-  document.addEventListener("click", (e) => {
+  // pointerdown as well as click: iOS sends no click for a tap on plain page.
+  const shutOthers = (e: Event) => {
     for (const menu of navMenus) if (menu.open && e.target instanceof Node && !menu.contains(e.target)) menu.open = false;
-  });
+  };
+  document.addEventListener("click", shutOthers);
+  document.addEventListener("pointerdown", shutOthers);
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     for (const menu of navMenus) {
@@ -842,6 +845,72 @@ if (navMenus.length) {
       menu.querySelector<HTMLElement>("summary")?.focus();
     }
   });
+}
+
+// The Library: a search over titles and channels, a choice of one channel,
+// and the videos 60 at a time with Show More (all of them while searching).
+{
+  const tools = document.querySelector<HTMLElement>(".lib-tools");
+  const cards = Array.from(document.querySelectorAll<HTMLElement>(".lib-card"));
+  if (tools && cards.length) {
+    tools.hidden = false;
+    const search = tools.querySelector<HTMLInputElement>(".lib-search")!;
+    const pick = tools.querySelector<HTMLSelectElement>(".lib-pick")!;
+    const more = document.querySelector<HTMLButtonElement>(".lib-more")!;
+    const none = document.querySelector<HTMLElement>(".lib-none")!;
+    const PAGE = 60;
+    let shown = PAGE;
+    const words = cards.map((c) => `${c.querySelector(".lib-title")?.textContent ?? ""} ${c.querySelector(".lib-chan")?.textContent ?? ""}`.toLowerCase());
+    const chans = cards.map((c) => c.querySelector(".lib-chan")?.textContent ?? "");
+    const draw = () => {
+      const q = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const ch = pick.value;
+      const filtering = q.length > 0 || !!ch;
+      let n = 0;
+      let matches = 0;
+      cards.forEach((card, i) => {
+        const fits = (!ch || chans[i] === ch) && q.every((w) => words[i]!.includes(w));
+        if (fits) matches++;
+        const on = fits && (filtering || n < shown);
+        if (on) n++;
+        card.hidden = !on;
+      });
+      document.querySelectorAll<HTMLElement>(".lib-day").forEach((day) => (day.hidden = !day.querySelector(".lib-card:not([hidden])")));
+      more.hidden = filtering || n >= matches;
+      none.hidden = matches > 0;
+    };
+    search.addEventListener("input", draw);
+    pick.addEventListener("change", draw);
+    more.addEventListener("click", () => {
+      shown += PAGE;
+      draw();
+    });
+    draw();
+  }
+}
+
+// On a phone the navbar is sticky: it slides away while the page scrolls
+// down and comes back on the way up (or with a menu open, or near the top).
+{
+  const phoneNav = window.matchMedia("(max-width: 760px)");
+  const html = document.documentElement;
+  let lastY = window.scrollY;
+  window.addEventListener(
+    "scroll",
+    () => {
+      const y = window.scrollY;
+      const dy = y - lastY;
+      lastY = y;
+      const navH = document.querySelector<HTMLElement>(".nav")?.offsetHeight ?? 68;
+      let away = html.classList.contains("nav-away");
+      if (!phoneNav.matches || y < navH || document.querySelector(".nav-menu[open]")) away = false;
+      else if (dy > 6) away = true;
+      else if (dy < -6) away = false;
+      html.classList.toggle("nav-away", away);
+      html.classList.toggle("nav-up", !away && y > navH);
+    },
+    { passive: true },
+  );
 }
 
 // Leaving a page, and coming Back to it. The browser animates from one page to the next (the

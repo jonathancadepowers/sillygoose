@@ -2548,3 +2548,44 @@ html:has(dialog[open]) { overflow: hidden; }
   .rp-name::after { content: " · Tap again to open"; font-weight: 500; color: var(--mute, #6d685e); }
 }
 @media (max-width: 640px) { .block, .item { scroll-margin-top: 64px; } }
+
+/* ===== Navigation on a phone (docs/mobile-plan.md, Phase 3) ===== */
+/* The navbar stays within reach: it slides away while you scroll down the
+   page and comes back as soon as you scroll up (site.ts sets nav-away). */
+@media (max-width: 760px) {
+  .nav { position: sticky; top: 0; z-index: 40; transition: transform 0.22s ease; }
+  html.nav-away .nav { transform: translateY(-100%); }
+  html.nav-up .jump-bar.is-on { top: var(--nav-h); }
+  /* Menu rows a finger can hit. */
+  .nav-drop a { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .nav { transition: none; } }
+/* The corners' targets reach 44px round their icons. */
+.nav-menu-btn { position: relative; } /* .nav-corner is already placed absolutely */
+.nav-corner::after, .nav-menu-btn::after { content: ""; position: absolute; inset: -3px -4px; }
+/* Signing in on a touch screen: 44px buttons and fields. */
+@media (pointer: coarse) {
+  .acct-with, .acct-input, .acct-send, .acct-out { height: 44px; }
+}
+
+/* The Library's search and channel choice, and Show More (Phase 3). */
+.lib-tools { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 28px; }
+.lib-tools[hidden], .lib-more[hidden], .lib-none[hidden], .lib-day[hidden], .lib-card[hidden] { display: none; }
+.lib-search { flex: 1 1 260px; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid #d6d1c6; border-radius: 8px; background: var(--block-bg); color: var(--ink); font: inherit; font-size: 16px; }
+.lib-pick { flex: 0 1 240px; min-width: 0; height: 44px; padding: 0 10px; border: 1px solid #d6d1c6; border-radius: 8px; background: var(--block-bg); color: var(--ink); font: inherit; font-size: 15px; }
+.lib-search:focus-visible, .lib-pick:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.lib-none { margin: 8px 0 0; font-size: 16px; color: #55514a; }
+.lib-more { display: block; margin: 28px auto 0; height: 48px; padding: 0 24px; border: 1px solid var(--ink); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+@media (hover: hover) { .lib-more:hover { background: rgba(60, 45, 25, 0.06); } }
+@media (max-width: 640px) { .lib-pick { flex: 1 1 100%; } }
+
+/* Trends on a phone (Phase 3): a whole row is the link, not just its words;
+   Watch buttons can be pressed; and on a thing's page, "Comes up with" and
+   "Start here" come before the long list of what the videos said. */
+.tr-lab li, .tr-with { position: relative; }
+.tr-lab li a::after, .tr-with a::after { content: ""; position: absolute; inset: 0; }
+@media (pointer: coarse) { .tr-moment { height: 40px; min-width: 72px; font-size: 13px; } }
+@media (max-width: 760px) {
+  .tr-thing-cols { display: flex; flex-direction: column; }
+  .tr-thing-side { order: -1; }
+}

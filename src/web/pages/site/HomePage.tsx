@@ -32,6 +32,13 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: 
             <br class="hero-br" /> turned into <span class="hero-hl">actionable notes.</span>
           </h1>
           <p class="hero-sub">We follow AI’s most thoughtful YouTube creators and pull out the tools, terms and tips they mention. No news, no hype: just what people are actually using and talking about. Jump right to the moment they said it. Share the best ones. Send your AI learning curve vertical.</p>
+          {/* On a phone the box to analyze a video is far below: this goes straight to it. */}
+          <a class="hero-ask" href="#ask-url">
+            Analyze any AI video
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M12 4v15M5.5 12.5L12 19l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
         </div>
         <div class="hero-art" aria-hidden="true">
           <span class="hero-streaks">
@@ -115,6 +122,10 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: 
             <span class="ask-stage"></span>
             <span class="ask-clock" aria-hidden="true"></span>
           </p>
+          {/* On a touch screen: fills the box from the clipboard (home.ts shows it where the browser can). */}
+          <button class="ask-paste" type="button" hidden>
+            Paste
+          </button>
           <button class="ask-go" type="submit" aria-label="Break this video down">
             <svg class="ask-arrow" viewBox="0 0 32 32" aria-hidden="true">
               <path d="M5 16h21M18 7.5l8.5 8.5-8.5 8.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
