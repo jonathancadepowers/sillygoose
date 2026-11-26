@@ -26,6 +26,9 @@
 
 * { box-sizing: border-box; }
 
+/* A tooltip or note fading in as it appears. */
+@keyframes tip-in { from { opacity: 0; } to { opacity: 1; } }
+
 html, body {
   margin: 0;
   background: var(--paper);
@@ -167,14 +170,13 @@ html, body {
   color: var(--block-head-ink);
   background: var(--block-head-bg);
   pointer-events: none;
-  visibility: hidden;
-  opacity: 0;
-  transition: opacity 0.15s ease, visibility 0s linear 0.15s;
+  display: none; /* not just invisible: a hidden one would still widen a phone's page */
 }
-.chips [data-tip]:has(:focus-visible)::after { visibility: visible; opacity: 1; transition-delay: 0s; }
-@media (hover: hover) { .chips [data-tip]:hover::after { visibility: visible; opacity: 1; transition-delay: 0.25s; } }
+.chips [data-tip]:has(:focus-visible)::after { display: block; animation: tip-in 0.15s ease both; }
+@media (hover: hover) { .chips [data-tip]:hover::after { display: block; animation: tip-in 0.15s ease 0.25s both; } }
 /* The chip being read stands over its neighbours, so a chip on the next line cannot cover the note. */
-.chips > li:hover, .chips > li:focus-within { z-index: 5; }
+.chips > li:focus-within { z-index: 5; }
+@media (hover: hover) { .chips > li:hover { z-index: 5; } }
 @media (max-width: 640px) { .chips [data-tip]::after { max-width: 200px; } }
 
 /* Trends (TrendsPage.tsx): a spotlight, then boxes each under a dark strip with its kind's colour
@@ -283,7 +285,7 @@ td.tr-c-ch { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-it
 .tr-back { display: inline-flex; align-items: center; min-height: 36px; font-size: 14px; font-weight: 700; text-decoration: none; }
 .tr-thing-head { margin-top: 10px; }
 .tr-thing-head .tr-visit { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; margin-top: 18px; padding: 0 22px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; }
-.tr-thing-head .tr-visit:hover { background: #3a3833; color: #fff; }
+@media (hover: hover) { .tr-thing-head .tr-visit:hover { background: #3a3833; color: #fff; } }
 .tr-visit span { font-size: 15px; }
 /* The kind chip sits on a line of its own, with room under it before the name. */
 .tr-thing-head .chip { display: table; margin-bottom: 14px; }
@@ -427,7 +429,7 @@ td.tr-c-ch { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-it
 /* The sign-up box: the account menu's "Continue with" buttons, on paper. */
 .join-with { display: grid; gap: 6px; margin-top: 16px; }
 .join .acct-with, .join .acct-with + .acct-with { width: 100%; height: 44px; margin: 0; border: 1px solid #cfc9bc; font-family: inherit; text-decoration: none; cursor: pointer; }
-.join .acct-with:hover { background: #f7f4ee; }
+@media (hover: hover) { .join .acct-with:hover { background: #f7f4ee; } }
 .join .acct-note { margin-top: 10px; color: #6d685e; }
 .join .acct-email { margin: 0; }
 .join .acct-msg { margin-top: 12px; }
@@ -741,16 +743,14 @@ td.tr-c-ch { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-it
   color: var(--block-head-ink);
   background: var(--block-head-bg);
   pointer-events: none;
-  visibility: hidden;
-  opacity: 0;
-  transition: opacity 0.12s ease, visibility 0s linear 0.12s;
+  display: none; /* not just invisible: a hidden one would still widen a phone's page */
 }
 .item-side [data-tip-on][aria-pressed="true"]::after, .tr-c-hide [data-tip-on][aria-pressed="true"]::after { content: attr(data-tip-on); }
-.item-side [data-tip]:focus-visible::after, .tr-c-hide [data-tip]:focus-visible::after { visibility: visible; opacity: 1; transition-delay: 0s; }
+.item-side [data-tip]:focus-visible::after, .tr-c-hide [data-tip]:focus-visible::after { display: block; animation: tip-in 0.15s ease both; }
 /* The last box on the right (Share, or Hide) has a long label: it lines up with the box's right edge. */
 .item-side .mark:last-child::after, .tr-c-hide .mark-hide::after { left: auto; right: 0; transform: none; }
 @media (hover: hover) {
-  .item-side [data-tip]:hover::after, .tr-c-hide [data-tip]:hover::after { visibility: visible; opacity: 1; transition-delay: 0.25s; }
+  .item-side [data-tip]:hover::after, .tr-c-hide [data-tip]:hover::after { display: block; animation: tip-in 0.15s ease 0.25s both; }
 }
 
 /* The strip under them: one box cut into equal cells. the three dots open the note on
@@ -843,7 +843,8 @@ td.tr-c-ch { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-it
    ends would leave each new row a layer of its own, and the next row's
    boxes would then cover a note opened from this one. */
 .item-new { animation: item-in 0.5s ease backwards; }
-.item:has(.tip-press[data-open]), .item:has(.tip:hover) { position: relative; z-index: 2; }
+.item:has(.tip-press[data-open]) { position: relative; z-index: 2; }
+@media (hover: hover) { .item:has(.tip:hover) { position: relative; z-index: 2; } }
 @keyframes item-in { from { opacity: 0; transform: translateY(4px); } }
 .chip-wait { color: #8a857a; border-style: dashed; }
 @keyframes wait-beat { 50% { opacity: 0.35; } }
@@ -870,9 +871,7 @@ td.tr-c-ch { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-it
   top: 100%;
   width: 340px;
   padding-top: 8px;
-  visibility: hidden;
-  opacity: 0;
-  transition: opacity 0.15s ease, visibility 0s linear 0.15s;
+  display: none; /* not just invisible: a hidden one would still widen a phone's page */
 }
 .pop-in {
   display: block;
@@ -891,13 +890,15 @@ td.tr-c-ch { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-it
   text-transform: uppercase;
   color: #b9b3a7;
 }
-.tip:hover .pop, .tip:focus-within .pop { visibility: visible; opacity: 1; transition-delay: 0s; }
-.tip[data-closed] .pop { visibility: hidden; opacity: 0; }
+.tip:focus-within .pop { display: block; animation: tip-in 0.15s ease both; }
+@media (hover: hover) { .tip:hover .pop { display: block; animation: tip-in 0.15s ease both; } }
+.tip[data-closed] .pop { display: none; }
 /* In a row, pointing at a box shows only its one-line label. The longer
    note behind the three dots opens on a
    press instead (site.ts), and the label steps aside while it is open. */
-.tip-press:hover .pop, .tip-press:focus-within .pop { visibility: hidden; opacity: 0; }
-.tip-press[data-open] .pop { visibility: visible; opacity: 1; transition-delay: 0s; }
+.tip-press:focus-within .pop { display: none; }
+@media (hover: hover) { .tip-press:hover .pop { display: none; } }
+.tip-press[data-open] .pop { display: block; animation: tip-in 0.15s ease both; }
 .item-side .tip-press[data-open] [data-tip]::after { display: none; }
 .tip-press > button { cursor: pointer; }
 
@@ -1130,7 +1131,8 @@ summary.block-head:focus-visible { outline: 2px solid var(--ink); outline-offset
 }
 .pip-site[hidden] { display: none; }
 .pip-site svg { width: 15px; height: 15px; }
-.pip-site:hover, .pip-site:focus-visible { opacity: 1; }
+.pip-site:focus-visible { opacity: 1; }
+@media (hover: hover) { .pip-site:hover { opacity: 1; } }
 .pip-site:focus-visible { outline: 2px solid var(--ink); outline-offset: 0; }
 .pip-at:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .pip-text { grid-column: 1 / -1; grid-row: 2; margin: 3px 0 0; font-size: 14px; line-height: 1.45; color: #4f4b44; }
@@ -1157,7 +1159,8 @@ summary.block-head:focus-visible { outline: 2px solid var(--ink); outline-offset
   transition: opacity 0.15s ease;
 }
 .pip-min svg { width: 12px; height: 12px; }
-.pip-min:hover, .pip-min:focus-visible { opacity: 1; }
+.pip-min:focus-visible { opacity: 1; }
+@media (hover: hover) { .pip-min:hover { opacity: 1; } }
 .pip-open .pip-close { display: none; }
 /* Keyboard focus shows as a soft plate behind the X, not a border. */
 .pip-min:focus-visible { outline: 0; background: rgba(28, 28, 28, 0.1); }
@@ -1180,7 +1183,7 @@ summary.block-head:focus-visible { outline: 2px solid var(--ink); outline-offset
   cursor: pointer;
   transition: color 0.15s ease;
 }
-.pip-knob:hover { color: var(--block-head-ink); }
+@media (hover: hover) { .pip-knob:hover { color: var(--block-head-ink); } }
 .pip-knob svg { width: 11px; height: 11px; }
 .pip-knob:focus-visible { outline: 2px solid var(--block-head-ink); outline-offset: 1px; }
 .pip-full { top: 2px; }
@@ -1314,7 +1317,7 @@ summary.block-head:focus-visible { outline: 2px solid var(--ink); outline-offset
 .acct-name { margin: -4px 0 14px; font-size: 14px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .acct-note { margin: 10px 0 0; font-size: 12px; line-height: 1.4; color: #b9b3a7; }
 .acct-note a { color: #e7e2d8; text-decoration: underline; text-underline-offset: 2px; }
-.acct-note a:hover { color: #fff; }
+@media (hover: hover) { .acct-note a:hover { color: #fff; } }
 /* A provider's button: its own mark, on white. One under another. */
 .acct-with + .acct-with { margin-top: 8px; }
 .acct-with { display: flex; align-items: center; justify-content: center; gap: 10px; height: 40px; border-radius: 4px; font-size: 14px; font-weight: 600; text-decoration: none; color: #1f1f1f; background: #fff; transition: background-color 0.15s ease; }
@@ -1382,8 +1385,8 @@ button.acct-with { width: 100%; border: 0; font: inherit; font-size: 14px; font-
 @media (prefers-reduced-motion: no-preference) { .nav-menu[open] .nav-drop, .nav-menu[open] .nav-panel { animation: drop-in 0.16s ease both; } }
 .nav-corner img { display: block; height: 100%; width: auto; }
 .nav-question, .nav-bars { display: block; height: 100%; width: auto; padding: 3px; color: var(--ink); }
-.nav-menu-btn:hover { transform: scale(1.08); }
-.nav-help:hover { transform: scale(1.08); }
+@media (hover: hover) { .nav-menu-btn:hover { transform: scale(1.08); } }
+@media (hover: hover) { .nav-help:hover { transform: scale(1.08); } }
 .nav-corner:active { transform: scale(0.96); }
 .nav-corner:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
@@ -1516,7 +1519,7 @@ button.acct-with { width: 100%; border: 0; font: inherit; font-size: 14px; font-
 .nb-what { flex: 1 1 260px; margin: 0; font-size: 15px; line-height: 22px; color: #5d584f; }
 .notebook[data-tab="pin"] .nb-what:not([data-for="pin"]), .notebook[data-tab="hidden"] .nb-what:not([data-for="hidden"]), .notebook[data-tab="shared"] .nb-what:not([data-for="shared"]) { display: none; }
 .note-shared .note-name a { color: inherit; text-decoration: none; }
-.note-shared .note-name a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .note-shared .note-name a:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .note-col-n { width: 70px; text-align: right; font-variant-numeric: tabular-nums; }
 .note-shared .note-share-row { cursor: pointer; }
 .nb-panel {
@@ -1733,7 +1736,7 @@ th[aria-sort="ascending"] .nb-sort::after { transform: rotate(180deg); }
 .adm-follow select { height: 34px; padding: 0 8px; border: 1px solid #c9c3b7; border-radius: 6px; font: inherit; font-size: 14px; color: var(--ink); background: #fff; }
 .adm-follow select:focus { outline: 0; border-color: var(--ink); }
 .adm-channels .note-name a { color: inherit; text-decoration: none; }
-.adm-channels .note-name a:hover { text-decoration: underline; }
+@media (hover: hover) { .adm-channels .note-name a:hover { text-decoration: underline; } }
 .adm-channels .adm-col-since { width: 88px; }
 .adm-channels .adm-col-n { width: 160px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .adm-channels .adm-col-acts { width: 130px; }
@@ -1786,7 +1789,8 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 @media (hover: hover) { button.side-box:hover { border-color: var(--ink); } }
 
 .adm-link { color: inherit; text-decoration: none; }
-.adm-link:hover, .adm-link:focus-visible { text-decoration: underline; }
+.adm-link:focus-visible { text-decoration: underline; }
+@media (hover: hover) { .adm-link:hover { text-decoration: underline; } }
 
 /* A section's tabs, across the top of its list: the list, the frontier
    labs' models (tools only), and what the reader has hidden. The one showing
@@ -1820,7 +1824,8 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .models-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: baseline; gap: 4px 16px; padding: 11px 16px 10px; scroll-margin-top: 16px; }
 .models-row + .models-row { border-top: 1px solid var(--rule); }
 .models-lab { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #8a857a; text-decoration: none; }
-.models-lab:hover, .models-lab:focus-visible { color: var(--ink); text-decoration: underline; }
+.models-lab:focus-visible { color: var(--ink); text-decoration: underline; }
+@media (hover: hover) { .models-lab:hover { color: var(--ink); text-decoration: underline; } }
 .models-name { display: block; font-size: 15px; font-weight: 800; font-stretch: 90%; line-height: 20px; }
 .models-why { display: block; margin-top: 1px; font-size: 14px; line-height: 20px; color: #5c5952; }
 .models-at { display: inline-flex; align-items: center; gap: 7px; align-self: center; padding: 5px 10px 4px; border: 1px solid #d6d1c6; border-radius: 6px; background: var(--block-bg); font-size: 13px; font-weight: 700; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: var(--ink); text-decoration: none; }
@@ -1845,13 +1850,14 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .nm-name, .nm-nick, .nm-add { margin: 0; }
 .nm-name input, .nm-add input { width: 100%; height: 30px; padding: 0 6px; border: 1px solid transparent; border-radius: 5px; background: transparent; font: inherit; color: var(--ink); }
 .nm-name input { font-size: 15px; font-weight: 800; font-stretch: 90%; }
-.nm-name input:hover, .nm-add input:hover { border-color: #d6d1c6; }
+@media (hover: hover) { .nm-name input:hover, .nm-add input:hover { border-color: #d6d1c6; } }
 .nm-name input:focus, .nm-add input:focus { outline: 0; border-color: var(--ink); background: var(--block-bg); }
 .nm-also { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .nm-nick { display: inline-flex; align-items: center; height: 26px; padding-left: 9px; border: 1px solid #d6d1c6; border-radius: 5px; background: var(--block-bg); font-size: 13px; line-height: 1; white-space: nowrap; }
 .nm-nick button { display: grid; place-items: center; width: 24px; height: 24px; margin-left: 2px; padding: 0; border: 0; background: none; color: #8a857a; cursor: pointer; }
 .nm-nick button svg { width: 9px; height: 9px; }
-.nm-nick button:hover, .nm-nick button:focus-visible { color: var(--ink); }
+.nm-nick button:focus-visible { color: var(--ink); }
+@media (hover: hover) { .nm-nick button:hover { color: var(--ink); } }
 .nm-add { flex: 0 0 96px; }
 .nm-add input { font-size: 13px; }
 .nm-add input::placeholder { color: #a39d91; }
@@ -1869,7 +1875,7 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
    and the rule over its rail, and nowhere else. */
 .report { --rp-kicker-gap: 4px; --rp-section-gap: 54px; max-width: 1080px; margin: 0 auto; padding: 44px 40px 112px; }
 .report a { color: inherit; text-decoration: underline; text-decoration-color: #b9b3a6; text-decoration-thickness: 1px; text-underline-offset: 3px; transition: text-decoration-color 0.15s ease; }
-.report a:hover { text-decoration-color: currentColor; }
+@media (hover: hover) { .report a:hover { text-decoration-color: currentColor; } }
 .report a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 /* Chips that link are chips, not text links: no underline, hovered or not. */
 .report .chip-link { text-decoration: none; }
@@ -2015,7 +2021,7 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .rp-from summary::-webkit-details-marker { display: none; }
 .rp-from summary::before { content: "+"; display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid #b9b3a6; border-radius: 4px; font-size: 13px; line-height: 1; letter-spacing: 0; color: var(--ink); }
 .rp-from[open] summary::before { content: "\2212"; }
-.rp-from summary:hover { color: var(--ink); }
+@media (hover: hover) { .rp-from summary:hover { color: var(--ink); } }
 .rp-from ul { margin: 0 0 6px; padding: 0; list-style: none; }
 .rp-from li { padding: 5px 0; font-size: 15px; line-height: 22px; }
 
@@ -2042,7 +2048,7 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .rp-who { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 7px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #6d685e; }
 .report .rp-moment { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px 2px; border-radius: 4px; text-decoration: none; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; color: #2f5a86; background: #d5e8fb; }
 .rp-moment svg { width: 7px; height: 7px; }
-.rp-moment:hover { background: #c2dcf7; }
+@media (hover: hover) { .rp-moment:hover { background: #c2dcf7; } }
 
 /* Editor's notes. A phrase the editor took issue with is run through with a
    highlighter and followed by a small numbered button. Pressing either opens
@@ -2050,7 +2056,8 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
    editor's set plain and the model's on the site's graph paper. The draft's
    words are never changed; this is the argument about them. */
 .rp-mark { padding: 1px 0; color: inherit; background: linear-gradient(transparent 0 52%, color-mix(in srgb, var(--yellow) 62%, transparent) 52% 94%, transparent 94%); cursor: pointer; transition: background-color 0.15s ease; }
-.rp-mark:hover, .rp-mark.is-open { background-color: color-mix(in srgb, var(--yellow) 34%, transparent); }
+.rp-mark.is-open { background-color: color-mix(in srgb, var(--yellow) 34%, transparent); }
+@media (hover: hover) { .rp-mark:hover { background-color: color-mix(in srgb, var(--yellow) 34%, transparent); } }
 .rp-mark-n { display: inline-grid; place-items: center; min-width: 17px; height: 17px; margin: 0 1px 0 3px; padding: 0 4px; border: 0; border-radius: 9px; font: inherit; font-size: 10px; font-weight: 800; font-stretch: 100%; line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums; vertical-align: 0.42em; color: var(--ink); background: var(--yellow); cursor: pointer; }
 .rp-mark-n:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .rp-mark-n.is-open { color: var(--yellow); background: var(--ink); }
@@ -2061,7 +2068,8 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 /* The editor's menu on a tool's or tip's title (a right press): one or two plain choices. */
 .rp-menu { position: fixed; z-index: 60; display: grid; min-width: 180px; padding: 4px; border: 1.5px solid var(--ink); border-radius: 7px; background: #f7f4ee; box-shadow: 0 8px 22px rgba(28, 28, 28, 0.2); }
 .rp-menu button { padding: 8px 10px 7px; border: 0; border-radius: 4px; background: none; font: inherit; font-size: 13px; font-weight: 700; line-height: 18px; color: var(--ink); text-align: left; cursor: pointer; }
-.rp-menu button:hover, .rp-menu button:focus-visible { background: var(--yellow); outline: 0; }
+.rp-menu button:focus-visible { background: var(--yellow); outline: 0; }
+@media (hover: hover) { .rp-menu button:hover { background: var(--yellow); outline: 0; } }
 /* The exchange is written into the page beside its paragraph and never shown
    there; the dialog shows a copy. */
 .rp-noted[hidden] { display: none; }
@@ -2073,7 +2081,7 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .rp-note-steps[hidden], .rp-note-foot[hidden] { display: none; }
 .rp-note-step { padding: 7px 12px 6px; border: 1px solid #b9b3a6; border-radius: 5px; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink); background: none; cursor: pointer; }
 .rp-note-step:disabled { opacity: 0.35; cursor: default; }
-.rp-note-step:not(:disabled):hover { border-color: var(--ink); }
+@media (hover: hover) { .rp-note-step:not(:disabled):hover { border-color: var(--ink); } }
 .rp-note-step:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .rp-noted-quote { margin: 12px 0 0; padding: 10px 14px 9px; border-left: 4px solid var(--yellow); font-size: 16px; font-style: italic; line-height: 24px; color: var(--ink); background: color-mix(in srgb, var(--yellow) 16%, transparent); }
 /* With no kicker above it, the quote sits right under the note's title: pulled up so the gap
@@ -2097,7 +2105,8 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .report .rp-noted .rp-noted-turns p { margin: 0; font-size: 16px; line-height: 24px; color: var(--ink); }
 /* Jonathan's side of a note is in his hand, like everything else a human wrote here. */
 .report .rp-noted .rp-noted-turns .is-editor p { font-family: var(--hand); font-size: 22px; font-weight: 400; line-height: 26px; }
-.rp-opinion .rp-mark:hover, .rp-opinion .rp-mark.is-open { background-color: color-mix(in srgb, var(--yellow) 30%, transparent); }
+.rp-opinion .rp-mark.is-open { background-color: color-mix(in srgb, var(--yellow) 30%, transparent); }
+@media (hover: hover) { .rp-opinion .rp-mark:hover { background-color: color-mix(in srgb, var(--yellow) 30%, transparent); } }
 .rp-notes-chip { background-color: var(--yellow); }
 .rp-notes-chip button { border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
 .rp-noted-fixes { grid-column: 2; margin-top: 4px; font-size: 11px; line-height: 16px; color: #8a857a; }
@@ -2128,7 +2137,7 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .name-input:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
 .name-again, .name-save { flex: none; display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 12px; border: 1px solid #cfc9bc; border-radius: 6px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); background: #fff; cursor: pointer; }
 .name-again svg { width: 20px; height: 20px; }
-.name-again:hover, .name-save:hover { background: #f7f4ee; }
+@media (hover: hover) { .name-again:hover, .name-save:hover { background: #f7f4ee; } }
 .name-small { font-size: 13px; color: #6d685e; }
 .about-body .name-msg { font-size: 14px; color: #a9431c; }
 .about-body .name-msg[data-kind="ok"] { color: #3f7a32; }
@@ -2142,9 +2151,9 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .pv-toast-words strong { display: block; font-size: 14px; font-weight: 800; line-height: 19px; color: var(--ink); }
 .pv-toast-words p { margin: 4px 0 0; font-size: 13px; line-height: 18px; color: #5e594f; }
 .pv-toast-feedback { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--ink); text-decoration: underline; text-decoration-color: #b9b2a3; text-underline-offset: 3px; cursor: pointer; }
-.pv-toast-feedback:hover { text-decoration-color: var(--ink); }
+@media (hover: hover) { .pv-toast-feedback:hover { text-decoration-color: var(--ink); } }
 .pv-toast-shut { flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin-top: -4px; padding: 0; border: 0; border-radius: 6px; background: none; color: #55514a; cursor: pointer; }
-.pv-toast-shut:hover { color: var(--ink); background: rgba(60, 45, 25, 0.08); }
+@media (hover: hover) { .pv-toast-shut:hover { color: var(--ink); background: rgba(60, 45, 25, 0.08); } }
 .pv-toast-shut:focus-visible, .pv-toast-feedback:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .rp-toasts { position: fixed; left: 16px; bottom: 16px; z-index: 40; display: flex; flex-direction: column; gap: 8px; width: min(340px, calc(100vw - 32px)); pointer-events: none; }
 .rp-toast { pointer-events: auto; display: flex; align-items: stretch; border: 1.5px solid var(--ink); border-radius: 8px; background: #f7f4ee; box-shadow: 0 6px 18px rgba(28, 28, 28, 0.16); overflow: hidden; animation: rp-toast-in 0.22s ease-out; }
@@ -2170,7 +2179,7 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .rp-note-error { flex: 1 1 auto; min-width: 0; font-size: 13px; line-height: 18px; color: #a3260f; }
 .rp-note-remove { padding: 7px 4px 6px; border: 0; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #8a857a; background: none; cursor: pointer; }
 .rp-note-remove[hidden] { display: none; }
-.rp-note-remove:hover { color: #a3260f; }
+@media (hover: hover) { .rp-note-remove:hover { color: #a3260f; } }
 .rp-note-send { padding: 8px 16px 7px; border: 0; border-radius: 5px; font: inherit; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink); background: var(--yellow); cursor: pointer; }
 .rp-note-send:disabled { opacity: 0.45; cursor: default; }
 .rp-note-send:focus-visible, .rp-note-remove:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -2243,7 +2252,7 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .rp-radar-grid li { padding: 16px 0 18px; border-top: 1px solid var(--rule); }
 .rp-radar-grid h3 { margin: 0; font-size: 18px; font-weight: 800; font-stretch: 88%; line-height: 22px; }
 .report .rp-radar-grid h3 a, .report .rp-source li a, .report .rp-brief-row { text-decoration-color: transparent; }
-.report .rp-radar-grid h3 a:hover, .report .rp-source li a:hover { text-decoration-color: currentColor; }
+@media (hover: hover) { .report .rp-radar-grid h3 a:hover, .report .rp-source li a:hover { text-decoration-color: currentColor; } }
 .rp-radar-grid p { margin: 6px 0 0; font-size: 15px; line-height: 22px; }
 
 /* The sources: every video, by channel, and how the edition was made. */
@@ -2316,7 +2325,7 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .lib-switch-at + .library .lib-days, .lib-switch-at + .library .lib-day:first-child { margin-top: 0; }
 .lib-say { font-size: 22px; font-weight: 700; font-stretch: 88%; line-height: 1.5; letter-spacing: -0.005em; color: var(--ink); }
 .lib-say a { color: inherit; text-decoration: underline; text-decoration-color: #8f897e; text-decoration-thickness: 2px; text-underline-offset: 6px; white-space: nowrap; transition: color 0.15s ease, text-decoration-color 0.15s ease; }
-.lib-say a:hover { text-decoration-color: var(--ink); }
+@media (hover: hover) { .lib-say a:hover { text-decoration-color: var(--ink); } }
 .lib-say a[aria-current="page"] { padding: 0 9px; font-weight: 800; text-decoration: none; background: var(--yellow); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .lib-say a:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
 /* On Shuffle the sentence's own 40px is the space above the filters. */
@@ -2342,7 +2351,7 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .ts-kicker { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
 .ts-spot-name { margin: 10px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .ts .ts-spot-name a { font-size: 52px; font-weight: 900; font-stretch: 85%; line-height: 1; color: #f3f0ea; text-decoration: none; }
-.ts .ts-spot-name a:hover { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 3px; }
+@media (hover: hover) { .ts .ts-spot-name a:hover { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 3px; } }
 .ts-spot-name .chip { display: inline-flex; align-items: center; height: 22px; padding: 0 6px; line-height: 1; }
 .ts-spot-what { margin: 12px 0 0; max-width: 560px; font-size: 17px; line-height: 1.45; color: #d9d4ca; }
 .ts-spot-side { display: flex; flex-direction: column; gap: 12px; }
@@ -2352,7 +2361,7 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .ts-dots i { height: 14px; border-radius: 2px; background: #4a4844; }
 .ts-dots i.is-on { background: var(--orange); }
 .ts .ts-spot-go { margin-top: 6px; font-size: 15px; font-weight: 800; color: #f3f0ea; text-decoration: none; }
-.ts .ts-spot-go:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .ts .ts-spot-go:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .ts-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px; margin-top: 56px; }
 .ts-note { grid-column: span 2; margin: 0; align-self: start; padding: 16px 18px; border-radius: 8px; background: var(--block-bg); box-shadow: inset 0 0 0 1px var(--rule); font-size: 15px; line-height: 1.45; color: #55514a; }
 .ts-h { margin: 0; display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 2px solid var(--ink); font-size: 20px; font-weight: 900; font-stretch: 88%; }
@@ -2360,7 +2369,7 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .ts-list { margin: 0; padding: 0; list-style: none; }
 .ts-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 13px 0; border-bottom: 1px solid #ddd7cc; font-size: 17px; font-weight: 700; }
 .ts-list a { color: var(--ink); text-decoration: none; min-width: 0; }
-.ts-list a:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .ts-list a:hover { text-decoration: underline; text-underline-offset: 3px; } }
 .ts-n { flex: none; font-size: 14px; font-weight: 600; color: #6d685e; white-space: nowrap; }
 .ts-ideas { margin-top: 60px; }
 .ts-ideas li { justify-content: flex-start; align-items: center; gap: 16px; font-size: 18px; }
@@ -2385,3 +2394,66 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
   .ts-title { font-size: 40px; }
   .ts-top { padding-bottom: 22px; }
 }
+
+/* ===== Phones and touch screens (docs/mobile-plan.md, Phase 0) ===== */
+
+/* iOS keeps its own text size; nothing may make the page wider than the
+   screen (a stray wide element is clipped rather than letting the phone zoom out). */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { overflow-x: clip; }
+/* No grey flash on a tap, and no wait for a double-tap zoom. */
+a, button, summary, label, input, select, textarea, [role="button"], [data-tip] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+/* A press shows, on screens with no pointer to hover with. */
+@media (hover: none) {
+  button:not(:disabled):active, summary:active, a.chip-link:active, [role="button"]:active { opacity: 0.7; }
+}
+
+/* The bottom corners: toasts on the left and the progress pill share one
+   offset, which a page with its own bottom bar can raise (--bottom-inset). */
+:root { --bottom-inset: 0px; --corner-b: calc(var(--bottom-inset) + max(16px, env(safe-area-inset-bottom))); }
+.toast-stack { left: max(16px, env(safe-area-inset-left)); bottom: var(--corner-b); }
+.pill { bottom: var(--corner-b); }
+html:has(.pill:not(.is-leaving)) .toast-stack { bottom: calc(var(--corner-b) + 64px); }
+/* Signed out, the early-preview note says less on a phone: one line and the feedback link. */
+@media (max-width: 640px) {
+  .pv-toast { padding: 8px 4px 8px 12px; align-items: center; }
+  .pv-toast-words strong { display: inline; font-size: 13px; }
+  .pv-toast-words p { display: inline; margin: 0; font-size: 0; }
+  .pv-toast-feedback { margin-left: 4px; font-size: 13px; }
+  .pill { left: max(12px, env(safe-area-inset-left)); }
+}
+
+/* Dialogs fit the screen that is actually showing (the toolbar and keyboard
+   come and go on a phone) and scroll inside when they are taller. The page
+   behind them stays still. */
+.prompt { max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); overflow: auto; overscroll-behavior: contain; }
+html:has(dialog[open]) { overflow: hidden; }
+/* On a phone, a dialog is a sheet that rises from the bottom, its buttons
+   near the thumb. */
+@media (max-width: 640px) {
+  html dialog.prompt {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    max-height: calc(100dvh - 24px);
+    border-radius: 16px 16px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: sheet-up 0.22s ease-out;
+  }
+  html dialog.prompt .about-body { max-height: none; }
+}
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { html dialog.prompt { animation: none; } }
+/* Every dialog's X can be hit with a finger: a 44px target round the same small mark. */
+.prompt .prompt-close { width: 44px; height: 44px; margin: -10px -12px -8px 0; }
+@media (hover: none) { .prompt .prompt-close, .pip-min { opacity: 0.85; } }
+
+/* Text fields are at least 16px on touch screens: smaller ones make iOS zoom the page in when tapped. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select { font-size: max(16px, 1em) !important; }
+}
+
+/* The navbar's home link is the wordmark itself, not the whole bar, so a
+   near miss on the menu or the account doesn't go home. */
+.nav-brand { pointer-events: none; }
+.nav-brand > * { pointer-events: auto; }

@@ -79,7 +79,7 @@ export const NotebookPage: FC<{ viewer: Viewer | null; notebook: Notebook | null
             <p class="nb-what" data-for="shared">
               Insights you shared. Open one to change its note or where it starts, or to share it again.
             </p>
-            <input class="nb-search" type="search" placeholder="Search" aria-label="Search your notebook" autocomplete="off" spellcheck={false} />
+            <input class="nb-search" type="search" enterkeyhint="search" placeholder="Search" aria-label="Search your notebook" autocomplete="off" spellcheck={false} />
           </div>
           <div class="nb-panel">
             <table class="note-table nb-insights">

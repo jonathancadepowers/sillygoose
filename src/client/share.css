@@ -6,7 +6,7 @@
 /* The sharer's own view: the line can be clicked and reworded. */
 .sh-who-own { display: flex; flex-direction: column; gap: 6px; }
 .sh-intro-in { border-radius: 4px; outline: 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; text-decoration: underline dashed #b9b2a3 1px; text-underline-offset: 6px; cursor: text; }
-.sh-intro-in:hover { background: rgba(247, 185, 40, 0.18); }
+@media (hover: hover) { .sh-intro-in:hover { background: rgba(247, 185, 40, 0.18); } }
 .sh-intro-in:focus { background: rgba(247, 185, 40, 0.28); text-decoration: none; box-shadow: 0 0 0 3px rgba(247, 185, 40, 0.28); }
 .sh-who-cap:not(:has(.sh-intro-reset:not([hidden]), .sh-saved:not(:empty))) { display: none; }
 .sh-who-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 0; font-size: 13px; color: #6d685e; }
@@ -19,7 +19,7 @@
 .sh-under { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
 .sh-vtitle { margin: 0; font-size: 15px; line-height: 1.4; }
 .sh-vtitle a { color: inherit; text-decoration: none; }
-.sh-vtitle a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .sh-vtitle a:hover strong { text-decoration: underline; text-underline-offset: 3px; } }
 .sh-vtitle span { color: #6d685e; }
 .sh-said, .sh-label { font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #6d685e; white-space: nowrap; }
 .sh-insight { display: flex; flex-direction: column; gap: 12px; padding: 28px 28px 30px; border: 1px solid #e0dacf; border-radius: 8px; background: #f7f4ef; }
@@ -47,7 +47,7 @@
 /* Where the video starts, for the sharer. */
 .sh-start { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .sh-nudge { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid #cfc8bb; border-radius: 6px; font: inherit; font-size: 18px; font-weight: 700; line-height: 1; color: var(--ink); background: #f7f4ef; cursor: pointer; }
-.sh-nudge:hover { background: #efe9de; }
+@media (hover: hover) { .sh-nudge:hover { background: #efe9de; } }
 .sh-start-in { width: 76px; height: 32px; padding: 0 8px; border: 1px solid #cfc8bb; border-radius: 6px; font: inherit; font-size: 15px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; color: var(--ink); background: #fff; }
 .sh-start-in:focus-visible, .sh-nudge:focus-visible, .sh-here:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
 .sh-here { height: 32px; padding: 0 12px; border: 0; border-radius: 6px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink); background: var(--orange); cursor: pointer; }
@@ -58,9 +58,10 @@
 .sh-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px; border: 0; border-radius: 6px; font: inherit; font-size: 15px; font-weight: 700; white-space: nowrap; text-decoration: none; cursor: pointer; transition: background-color 0.15s ease, color 0.15s ease; }
 .sh-btn svg { flex: none; width: 18px; height: 18px; }
 .sh-btn-ink { color: var(--paper); background: var(--block-head-bg); }
-.sh-btn-ink:hover { color: var(--paper); background: #111; }
+@media (hover: hover) { .sh-btn-ink:hover { color: var(--paper); background: #111; } }
 .sh-btn-line { border: 1px solid var(--block-head-bg); color: var(--ink); background: transparent; }
-.sh-btn-line:hover, .sh-btn-line[aria-expanded="true"] { background: #efe9de; }
+.sh-btn-line[aria-expanded="true"] { background: #efe9de; }
+@media (hover: hover) { .sh-btn-line:hover { background: #efe9de; } }
 .sh-btn-orange { height: 48px; font-size: 16px; font-weight: 800; color: var(--ink); background: var(--orange); }
 .sh-btn-red { color: #fff; background: #a9431c; }
 .sh-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
@@ -96,7 +97,7 @@
 .sh-own-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .sh-own .sh-btn { height: 40px; padding: 0 14px; font-size: 14px; }
 .sh-own .sh-btn-line { border-color: var(--ink); }
-.sh-own .sh-btn-line:hover { background: rgba(255, 255, 255, 0.35); }
+@media (hover: hover) { .sh-own .sh-btn-line:hover { background: rgba(255, 255, 255, 0.35); } }
 .sh-confirm { background: #f7f4ef; border: 2px solid #a9431c; border-radius: 8px; margin: 10px auto; max-width: 912px; }
 .sh-confirm-h { margin: 0; font-size: 16px; font-weight: 800; }
 .sh-confirm-p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: #3a3833; }
@@ -122,7 +123,7 @@
 
 /* Trends: the line saying what's hidden, and its read-only box. */
 .tr-hidden-open { color: inherit; text-decoration: underline; text-decoration-color: #b3ad9f; text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: pointer; }
-.tr-hidden-open:hover { text-decoration-color: currentColor; }
+@media (hover: hover) { .tr-hidden-open:hover { text-decoration-color: currentColor; } }
 .tr-hidden-open:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 2px; }
 .tr-hidden-box { width: min(560px, calc(100vw - 32px)); }
 .tr-hidden-box .about-body { max-height: min(72vh, 680px); overflow-y: auto; }

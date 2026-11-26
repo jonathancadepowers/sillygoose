@@ -1792,7 +1792,7 @@ if (preview) {
     document.querySelector<HTMLDialogElement>(".about:not(.settings)")?.showModal();
   });
   preview.querySelector(".pv-toast-shut")?.addEventListener("click", () => {
-    document.cookie = `sg_preview=shut; path=/; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+    document.cookie = `sg_preview=shut; path=/; max-age=31536000; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
     document.documentElement.classList.add("preview-shut");
     preview.remove();
     if (preview.dataset.signedIn) {

@@ -187,7 +187,7 @@ export const SharePage: FC<{ share: Share; viewer: Viewer | null; origin: string
                 <button type="button" class="sh-nudge" data-by="-1" aria-label="One second earlier">
                   −
                 </button>
-                <input id="sh-start-in" class="sh-start-in" type="text" inputmode="numeric" autocomplete="off" spellcheck={false} value={formatTime(startOf(share))} />
+                <input id="sh-start-in" class="sh-start-in" type="text" inputmode="text" enterkeyhint="done" autocomplete="off" spellcheck={false} value={formatTime(startOf(share))} />
                 <button type="button" class="sh-nudge" data-by="1" aria-label="One second later">
                   +
                 </button>

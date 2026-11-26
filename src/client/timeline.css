@@ -231,11 +231,14 @@
 }
 
 /* ---- states -------------------------------------------------------------- */
-.rp-item[data-on] .rp-ring,
-.rp:not(.rp-js) .rp-ring:hover {
+.rp-item[data-on] .rp-ring {
   z-index: 99998;
   box-shadow: 0 0 0 1px var(--c);
 }
+@media (hover: hover) { .rp:not(.rp-js) .rp-ring:hover {
+  z-index: 99998;
+  box-shadow: 0 0 0 1px var(--c);
+} }
 .rp-item[data-on] .rp-ring::after { animation: rp-echo 0.9s cubic-bezier(0.22, 0.61, 0.36, 1); }
 .rp .rp-item .rp-ring:focus-visible {
   z-index: 99999;
@@ -252,14 +255,12 @@
 /* One caption at a time. The lit item shows its caption; a focused ring shows
    its own only while nothing else is lit (the script lights the focused ring
    itself, so this second rule matters mainly without script). */
-.rp-item[data-on] .rp-cap, .rp-item[data-on] .rp-stem,
-.rp:not([data-on]) .rp-ring:focus-visible ~ .rp-cap, .rp:not([data-on]) .rp-ring:focus-visible ~ .rp-stem,
-.rp:not(.rp-js) .rp-ring:hover ~ .rp-cap, .rp:not(.rp-js) .rp-ring:hover ~ .rp-stem { opacity: 1; }
+.rp-item[data-on] .rp-cap, .rp-item[data-on] .rp-stem, .rp:not([data-on]) .rp-ring:focus-visible ~ .rp-cap, .rp:not([data-on]) .rp-ring:focus-visible ~ .rp-stem { opacity: 1; }
+@media (hover: hover) { .rp:not(.rp-js) .rp-ring:hover ~ .rp-cap, .rp:not(.rp-js) .rp-ring:hover ~ .rp-stem { opacity: 1; } }
 .rp-item[data-on] .rp-cap-in { pointer-events: auto; cursor: pointer; }
 .rp[data-on] { cursor: pointer; }
-.rp[data-on] .rp-ends,
-.rp:has(.rp-ring:focus-visible) .rp-ends,
-.rp:not(.rp-js):has(.rp-ring:hover) .rp-ends { opacity: 0; }
+.rp[data-on] .rp-ends, .rp:has(.rp-ring:focus-visible) .rp-ends { opacity: 0; }
+@media (hover: hover) { .rp:not(.rp-js):has(.rp-ring:hover) .rp-ends { opacity: 0; } }
 /* After Escape the focused ring keeps its focus ring, its caption is put
    away, and the end labels come back. */
 .rp[data-quiet] .rp-ring:focus-visible ~ .rp-cap, .rp[data-quiet] .rp-ring:focus-visible ~ .rp-stem { opacity: 0; }

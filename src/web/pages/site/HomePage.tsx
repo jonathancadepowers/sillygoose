@@ -109,7 +109,7 @@ export const HomePage: FC<{ viewer?: Viewer | null; channels: number; followed: 
           <label class="sr-only" for="ask-url">
             YouTube link
           </label>
-          <input class="ask-input" id="ask-url" name="url" type="text" inputmode="url" placeholder="Paste YouTube link..." autocomplete="off" autocapitalize="off" spellcheck={false} required />
+          <input class="ask-input" id="ask-url" name="url" type="text" inputmode="url" enterkeyhint="go" placeholder="Paste YouTube link..." autocomplete="off" autocapitalize="off" spellcheck={false} required />
           {/* While working, the box reads out what is being done. */}
           <p class="ask-status" aria-live="polite">
             <span class="ask-stage"></span>

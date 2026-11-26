@@ -172,7 +172,8 @@
   cursor: pointer;
 }
 .ask-go svg { width: 20px; height: 20px; transition: transform 0.18s ease; }
-.ask-go:hover .ask-arrow, .ask-go:focus-visible .ask-arrow { transform: translateX(3px); }
+.ask-go:focus-visible .ask-arrow { transform: translateX(3px); }
+@media (hover: hover) { .ask-go:hover .ask-arrow { transform: translateX(3px); } }
 .ask-go:focus-visible { outline: 2px solid var(--block-head-bg); outline-offset: -5px; }
 .ask-go:disabled { cursor: default; }
 .ask-spin, .ask-check { display: none; }
@@ -274,7 +275,7 @@
 
 /* "26 AI channels" under the headline opens the list of channels we follow. */
 .hero-channels { padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: pointer; }
-.hero-channels:hover { color: #a9431c; }
+@media (hover: hover) { .hero-channels:hover { color: #a9431c; } }
 .hero-channels:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 2px; }
 .channels-box { width: min(560px, calc(100vw - 32px)); }
 .channels-box .about-body { max-height: min(70vh, 640px); overflow-y: auto; }
@@ -285,10 +286,11 @@
 .ch-table td.ch-n { font-size: 14px; color: #6d685e; }
 .ch-table .ch-sub { width: 1%; text-align: center; white-space: nowrap; }
 .about-body .ch-name { font-weight: 700; text-decoration: none; }
-.about-body .ch-name:hover { text-decoration: underline; }
+@media (hover: hover) { .about-body .ch-name:hover { text-decoration: underline; } }
 .about-body .ch-bell { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #8a857a; text-decoration: none; transition: color 0.15s ease, background-color 0.15s ease; }
 .ch-bell svg { width: 18px; height: 18px; }
-.about-body .ch-bell:hover, .about-body .ch-bell:focus-visible { color: #cc0000; background: rgba(204, 0, 0, 0.08); }
+.about-body .ch-bell:focus-visible { color: #cc0000; background: rgba(204, 0, 0, 0.08); }
+@media (hover: hover) { .about-body .ch-bell:hover { color: #cc0000; background: rgba(204, 0, 0, 0.08); } }
 .ch-bell:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
 .about-body .ch-disclaimer { margin-top: 18px; padding: 14px 16px; border-left: 4px solid var(--orange); border-radius: 4px; font-size: 15px; line-height: 1.5; color: var(--ink); background: #efe9de; }
 @media (max-width: 520px) { .ch-table .ch-n { padding-right: 12px; } }
@@ -303,9 +305,9 @@
 .hs-when { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #2f7a3c; }
 .hs-when .hero-dot { width: 8px; height: 8px; }
 .hs-title { font-size: 16px; font-weight: 800; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.hs-card:hover .hs-title { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .hs-card:hover .hs-title { text-decoration: underline; text-underline-offset: 3px; } }
 .hs-from { font-size: 16px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
-.hs-card:hover .hs-from { text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: hover) { .hs-card:hover .hs-from { text-decoration: underline; text-underline-offset: 3px; } }
 /* The sentence beside the card, in the hand of the report's notes, with an arrow back to the card. */
 .hs-text { position: relative; margin: 0; font-family: var(--hand); font-size: 23px; line-height: 1.15; color: #6d685e; }
 .hs-text .hero-channels { font-family: inherit; font-weight: 600; letter-spacing: 0; text-transform: none; color: #3a3833; text-decoration-thickness: 1px; }

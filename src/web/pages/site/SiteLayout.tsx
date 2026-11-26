@@ -11,7 +11,11 @@ export const SiteLayout: FC<PropsWithChildren<{ title?: string; current?: SitePa
   <html lang="en">
     <head>
       <meta charset="utf-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+      <meta name="theme-color" content="#f3f0ea" />
+      <link rel="icon" type="image/svg+xml" href="/img/goose.svg" />
+      <link rel="apple-touch-icon" href="/img/icon-180.png" />
+      <link rel="manifest" href="/img/manifest.json" />
       {/* Marks that scripts run here, before first paint, so the stylesheet can
           hold the timeline's entrance until the client script has fitted it to
           the real column width. If that script has not arrived after four

@@ -52,6 +52,17 @@ app.use("*", async (c, next) => {
     if (!c.res.headers.has("Content-Security-Policy")) c.header("Content-Security-Policy", "frame-ancestors 'self'");
   }
 });
+// Every page goes out with a doctype, so browsers render it in standards
+// mode rather than quirks mode (the JSX pages begin at <html>).
+app.use("*", async (c, next) => {
+  await next();
+  if (!(c.res.headers.get("Content-Type") ?? "").startsWith("text/html")) return;
+  const body = await c.res.clone().text();
+  if (!/^\s*<html/i.test(body)) return;
+  const headers = new Headers(c.res.headers);
+  headers.delete("Content-Length");
+  c.res = new Response(`<!doctype html>${body}`, { status: c.res.status, headers });
+});
 app.use("/assets/*", serveStatic({ root: "./public" }));
 app.use("/img/*", serveStatic({ root: "./public" })); // hand-placed images; Vite empties /assets on build
 // The dev-only endpoints: open in development, closed in production unless
