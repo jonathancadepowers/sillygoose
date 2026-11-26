@@ -270,7 +270,7 @@ export function startProfile(): void {
       area.value = text.textContent ?? "";
       const tally = () => {
         const n = area.value.trim().length;
-        count.textContent = `Optional. Shows under the ${li.classList.contains("pf-video") ? "video" : "insight"}. ${n} / ${NOTE_MAX}`;
+        count.textContent = `Optional. ${n} / ${NOTE_MAX}`;
         count.classList.toggle("is-over", n > NOTE_MAX);
         save.disabled = n > NOTE_MAX;
       };
