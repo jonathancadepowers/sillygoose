@@ -251,6 +251,9 @@ export function startShuffle(signedIn: boolean): void {
     // Until the video is playing, a loading screen over it; if it has not started after
     // a while (a phone that will not play by itself), a play mark: a tap on it starts it.
     root.dataset.loading = p.started ? "0" : Date.now() - shownAt > 6000 ? "tap" : "1";
+    // Paused by a press: a phone covers YouTube's paused screen with its own.
+    if (p.started && p.state === 2) root.dataset.paused = "";
+    else delete root.dataset.paused;
     if (!p.started) loadingText.textContent = Date.now() - shownAt > 6000 ? "Tap the video to play it" : "Loading the video…";
     // Until the player answers, it is where it was asked to start.
     const now = p.ready && p.time > 0 ? p.time : c.start;
@@ -466,6 +469,8 @@ export function startShuffle(signedIn: boolean): void {
     const which = kinds.length ? kinds.map((k) => ({ tool: "Tools", term: "Terms", argument: "Tips" })[k]).join(", ") : "All";
     const when = range ? { day: "Past Day", week: "Past Week", month: "Past Month" }[range] : "Any Time";
     $(".sf-filter-say").textContent = `${which} · ${when}`;
+    // A phone shows only the button: a dot on it when a filter is on.
+    $(".sf-filter-btn").toggleAttribute("data-on", kinds.length > 0 || !!range);
   };
   const setFilters = (chosen: string[], within: string | null) => {
     let k = KINDS.filter((x) => chosen.includes(x));
@@ -761,6 +766,8 @@ export function startShuffle(signedIn: boolean): void {
   hideSlot.addEventListener("click", () => {
     if (!signedIn) moreSheet.close();
   });
+  // Back, from the sheet: the sheet goes as the card changes.
+  moreSheet.querySelector(".sf-back")?.addEventListener("click", () => moreSheet.close());
   $(".sf-back10").addEventListener("click", () => {
     moreSheet.close();
     player?.back(10);

@@ -116,6 +116,12 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
             <span class="sf-swipe-hint" aria-hidden="true" hidden>
               Swipe up for the next insight
             </span>
+            {/* On a phone, paused: a plain cover with a play mark, in place of YouTube's own busy paused screen. */}
+            <span class="sf-paused" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24">
+                <path d="M8 5.5v13l11-6.5z" fill="currentColor" />
+              </svg>
+            </span>
             {/* Over the player, so a press, a swipe or a key stays with this page: a press pauses or plays. */}
             <button type="button" class="sf-hit" aria-label="Pause or play the video" />
             <span class="sf-count" aria-live="off">
@@ -245,7 +251,7 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
       <dialog class="prompt about sf-sheet sf-filter-sheet" aria-labelledby="sf-filter-title">
         <div class="prompt-head">
           <h2 class="prompt-title" id="sf-filter-title">
-            Which Insights to Show
+            What to Show
           </h2>
           <button type="button" class="pip-min prompt-close" aria-label="Close" title="Close">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -253,7 +259,10 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
             </svg>
           </button>
         </div>
-        <div class="about-body sf-sheet-body" />
+        <div class="about-body sf-sheet-body">
+          {/* On a phone the sentence above Shuffle moves in here. */}
+          <LibrarySwitch on="shuffle" />
+        </div>
       </dialog>
       <dialog class="prompt about sf-sheet sf-more-sheet" aria-labelledby="sf-more-title">
         <div class="prompt-head">
@@ -267,6 +276,10 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
           </button>
         </div>
         <div class="about-body sf-sheet-body">
+          <button type="button" class="sf-sheet-row sf-back" disabled>
+            <Icon d={PATHS.up} size={20} />
+            Back to the previous insight
+          </button>
           <button type="button" class="sf-sheet-row sf-moment">
             <Icon d={PATHS.moment} size={20} />
             Go to the moment it comes up

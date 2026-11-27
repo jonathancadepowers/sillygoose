@@ -272,11 +272,11 @@
   .sf-end h1 { font-size: 30px; }
 }
 
-/* Very short phone screens (the Duo's outer screen in Safari): a smaller title, two lines of description. */
+/* Very short phone screens (the Duo's outer screen in Safari): a smaller title, three lines of description. */
 @media (max-width: 760px) and (max-height: 620px) {
   .sf-title { font-size: 19px; }
   .sf-card { margin-top: 8px; padding: 10px 12px; }
-  .sf-card:not([data-more]) .sf-desc { -webkit-line-clamp: 2; }
+  .sf-card:not([data-more]) .sf-desc { -webkit-line-clamp: 3; }
   .sf-top { padding-bottom: 6px; }
 }
 
@@ -317,4 +317,52 @@
   .sf-video { grid-column: 1; grid-row: 1 / -1; align-self: center; width: 100%; height: auto; aspect-ratio: 16 / 9; }
   .sf-top, .sf-card, .sf-row { grid-column: 2; }
   .sf-card { margin: 0 12px 0 0; }
+}
+
+/* A calmer Shuffle on phones (2026-11-26): only what is needed at a glance
+   shows; the rest is one press away. The sentence moves into the filter
+   sheet, the filters fold into one round button with a dot when any is on,
+   the credit is plain text, Back moves into More, and YouTube's own titles
+   and paused screen are kept off the video. */
+.sf-paused { display: none; }
+@media (max-width: 760px), (orientation: landscape) and (max-height: 720px) and (pointer: coarse), (orientation: landscape) and (max-height: 500px) {
+  .sf-page > .lib-switch-at { display: none; }
+
+  /* The top line: who made the video, plain, and the filter button at its right. */
+  .sf-top { padding: 4px 8px 4px 12px; gap: 6px; }
+  .sf-credit { order: 1; background: none; min-height: 36px; padding: 0 2px; border-radius: 6px; font-size: 13px; color: #6d685e; }
+  .sf-credit[data-open] { padding: 6px 2px; background: none; }
+  .sf-filter-btn { order: 2; position: relative; justify-content: center; width: 36px; height: 36px; max-width: none; padding: 0; border-radius: 50%; background: #e7e2d8; color: var(--ink); }
+  .sf-filter-btn svg { width: 18px; height: 18px; }
+  .sf-filter-say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sf-filter-btn[data-on] { background: var(--ink); color: #f3f0ea; }
+  .sf-filter-btn[data-on]::after { content: ""; position: absolute; top: 1px; right: 1px; width: 9px; height: 9px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 2px var(--paper); }
+
+  /* The video: YouTube's player is made taller than the box and centred in it,
+     so its title bar along the top and its logo and buttons along the bottom
+     fall outside and are cut off; the picture itself fills the box exactly. */
+  .sf-frames { inset: -28% 0; }
+  /* Sound sits top right, across from the countdown: YouTube puts the channel's own mark in the bottom corner. */
+  .sf-sound-pill { top: 6px; bottom: auto; right: 8px; }
+  /* Paused: our own plain cover and play mark over YouTube's paused screen. */
+  .sf[data-paused] .sf-paused { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; background: rgba(20, 19, 17, 0.9); color: #f3f0ea; pointer-events: none; }
+  .sf-paused svg { box-sizing: content-box; padding: 14px 13px 14px 15px; border-radius: 50%; background: var(--orange); color: var(--ink); }
+
+  /* The insight: its kind, tags and link on one line of small chips, the title under them. */
+  .sf-head { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .sf-head .sf-title { display: contents; }
+  .sf .sf-chip { order: 0; }
+  .sf-side { order: 1; flex: 0 1 auto; gap: 6px; }
+  .sf .sf-side .sf-link { height: 26px; padding: 0 9px; }
+  .sf-title-text { order: 2; flex: 1 0 100%; font-size: inherit; }
+  .sf-card { gap: 6px; }
+
+  /* The bar: Pin, Heart, Share, More, and Next. Back is in More (and a swipe down). */
+  .sf-row .sf-back { display: none; }
+  .sf-row { grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.6fr); }
+
+  /* The sheets: the sentence at the top of the filters, a Back row that is off on the first card. */
+  .sf-sheet .lib-switch-at { justify-content: flex-start; padding: 2px 0 12px; text-align: left; }
+  .sf-sheet .lib-say { font-size: 16px; line-height: 1.6; }
+  .sf-sheet .sf-sheet-row:disabled { opacity: 0.4; cursor: default; }
 }
