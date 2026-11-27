@@ -150,6 +150,11 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
                 <span class={`chip chip-${card?.color ?? "blue"} sf-c sf-chip`}>{card?.kind ?? ""}</span>
                 <span class="sf-title-text" aria-live="polite">{card?.title ?? ""}</span>
               </h1>
+              {/* On a phone the credit sits here, in the card, instead of a line of its own. */}
+              <span class="sf-by">
+                {card?.channel ?? ""}
+                {card?.posted ? ` · ${postedAgo(new Date(card.posted))}` : ""}
+              </span>
               <ul class="sf-side" aria-label="Tags and link">
                 {(card?.tags ?? []).map((tag) => (
                   <li class="chip sf-c sf-tag">{tag}</li>
@@ -276,6 +281,11 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
           </button>
         </div>
         <div class="about-body sf-sheet-body">
+          {/* The video this came from, and the insight's tags. */}
+          <p class="sf-sheet-from">
+            From <strong class="sf-from-channel">{card?.channel ?? ""}</strong>: <span class="sf-from-video">{card?.video ?? ""}</span>
+            <span class="sf-from-tags">{card?.tags?.length ? ` · Tagged ${card.tags.join(", ")}` : ""}</span>
+          </p>
           <button type="button" class="sf-sheet-row sf-back" disabled>
             <Icon d={PATHS.up} size={20} />
             Back to the previous insight
@@ -295,6 +305,12 @@ export const ShufflePage: FC<{ viewer: Viewer | null; card: ShuffleCard | null; 
           <button type="button" class="sf-sheet-row sf-copy">
             <LinkIcon />
             <span class="sf-copy-word">Copy the link to this insight</span>
+          </button>
+          <button type="button" class="sf-sheet-row sf-filter-open">
+            <Icon d={PATHS.filter} size={20} />
+            <span>
+              What to show: <span class="sf-filter-now">All · Any Time</span>
+            </span>
           </button>
           {/* Hide: filled in for each card (shuffle.ts), the same choices as a right-click on the video. */}
           <div class="sf-hide-slot" />

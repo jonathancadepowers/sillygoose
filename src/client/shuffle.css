@@ -366,3 +366,39 @@
   .sf-sheet .lib-say { font-size: 16px; line-height: 1.6; }
   .sf-sheet .sf-sheet-row:disabled { opacity: 0.4; cursor: default; }
 }
+
+/* Leaner still (2026-11-26): on a phone the video sits right under the navbar.
+   Who made it and when is a line in the insight; the video's title, the tags
+   and the filters are in More (a dot on More when a filter is on). The
+   insight is plain text on the page, and the bar is icons only. */
+.sf-by, .sf-sheet-from, .sf-filter-open { display: none; }
+@media (max-width: 760px), (orientation: landscape) and (max-height: 720px) and (pointer: coarse), (orientation: landscape) and (max-height: 500px) {
+  .sf-top { display: none; }
+  .sf-col { grid-template-rows: auto minmax(0, auto) 1fr; }
+
+  /* The insight: no box. Kind, who made it and when, and the link on one line; the title; the description. */
+  .sf-card, .sf[data-moment="after"] .sf-card { margin: 0; padding: 12px 16px 8px; border: 0; border-radius: 0; background: none; }
+  .sf-by { order: 1; display: block; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; color: #6d685e; }
+  .sf-side { order: 2; }
+  .sf-side .sf-tag { display: none; }
+  .sf-title-text { order: 3; }
+
+  /* The bar: icons only (each keeps its name for screen readers), and Next. */
+  .sf-row .sf-act-word { display: none; }
+  .sf .sf-act { height: 48px; }
+  .sf .sf-act svg { width: 24px; height: 24px; }
+  .sf .sf-go { height: 52px; }
+  .sf-more { position: relative; }
+  .sf-more[data-on]::after { content: ""; position: absolute; top: 8px; right: calc(50% - 18px); width: 8px; height: 8px; border-radius: 50%; background: var(--orange); }
+
+  /* More: the video and tags at the top, What to Show near the end. */
+  .sf-sheet-from { display: block; margin: 0 0 6px; padding: 0 6px 10px; border-bottom: 1px solid var(--rule); font-size: 14px; line-height: 1.45; color: #55514a; }
+  .sf-sheet-from strong { color: var(--ink); }
+  .sf-sheet .sf-filter-open { display: flex; }
+  .sf-filter-now { font-weight: 800; }
+}
+/* Landscape: no top line now, so the insight starts at the top of its column. */
+@media (orientation: landscape) and (max-height: 720px) and (pointer: coarse), (orientation: landscape) and (max-height: 500px) {
+  .sf-col { grid-template-rows: minmax(0, auto) 1fr; }
+  .sf-card { padding-top: 10px; padding-left: 4px; }
+}

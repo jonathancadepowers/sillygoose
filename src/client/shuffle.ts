@@ -280,6 +280,10 @@ export function startShuffle(signedIn: boolean): void {
     $(".sf-credit").title = `From ${c.channel ?? ""} · ${c.video ?? ""}`;
     $(".sf-video-title").textContent = c.video ? `· ${c.video}` : "";
     $(".sf-posted").textContent = c.posted ? `· ${postedAgo(new Date(c.posted))}` : "";
+    $(".sf-by").textContent = (c.channel ?? "") + (c.posted ? ` · ${postedAgo(new Date(c.posted))}` : "");
+    $(".sf-from-channel").textContent = c.channel ?? "";
+    $(".sf-from-video").textContent = c.video ?? "";
+    $(".sf-from-tags").textContent = c.tags?.length ? ` · Tagged ${c.tags.join(", ")}` : "";
     const chip = $(".sf-chip");
     chip.className = `chip chip-${c.color} sf-c sf-chip`;
     chip.textContent = c.kind;
@@ -471,6 +475,9 @@ export function startShuffle(signedIn: boolean): void {
     $(".sf-filter-say").textContent = `${which} · ${when}`;
     // A phone shows only the button: a dot on it when a filter is on.
     $(".sf-filter-btn").toggleAttribute("data-on", kinds.length > 0 || !!range);
+    $(".sf-filter-now").textContent = `${which} · ${when}`;
+    // On a phone the filters are inside More: a dot on More says one is on.
+    $(".sf-more").toggleAttribute("data-on", kinds.length > 0 || !!range);
   };
   const setFilters = (chosen: string[], within: string | null) => {
     let k = KINDS.filter((x) => chosen.includes(x));
@@ -749,10 +756,13 @@ export function startShuffle(signedIn: boolean): void {
   const filterSheet = document.querySelector<HTMLDialogElement>(".sf-filter-sheet")!;
   const filters = $(".sf-filters");
   const filtersHome = filters.nextElementSibling;
-  $(".sf-filter-btn").addEventListener("click", () => {
+  const openFilters = () => {
+    moreSheet.close();
     filterSheet.querySelector(".sf-sheet-body")!.append(filters);
     filterSheet.showModal();
-  });
+  };
+  $(".sf-filter-btn").addEventListener("click", openFilters);
+  $(".sf-filter-open").addEventListener("click", openFilters);
   filterSheet.addEventListener("close", () => filtersHome?.before(filters));
   $(".sf-more").addEventListener("click", () => moreSheet.showModal());
   for (const sheet of [filterSheet, moreSheet]) {
