@@ -331,15 +331,10 @@
   .hs-from { font-size: 15px; }
 }
 
-/* Phones (docs/mobile-plan.md, Phase 3). The hero's button to the analyze box, phones only. */
-.hero-ask { display: none; }
-@media (max-width: 760px) {
-  .hero-ask { display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border-radius: 999px; background: var(--block-head-bg); color: var(--block-head-ink); font-size: 16px; font-weight: 800; text-decoration: none; }
-}
 /* Short phone screens: less empty room round the hero. */
 @media (max-width: 760px) and (max-height: 700px) {
   .home { min-height: 0; padding-top: 20px; }
-  /* The goose is already in the navbar: here its big drawing would push the Analyze button under the preview note. */
+  /* The goose is already in the navbar: its big drawing here would only push the page down. */
   .home[data-state="idle"] .hero-art { display: none; }
 }
 /* Paste, inside the box beside the arrow. */

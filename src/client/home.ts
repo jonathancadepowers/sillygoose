@@ -46,12 +46,7 @@ export function startHome(root: HTMLElement): void {
   const chipsEl = root.querySelector<HTMLElement>(".found-chips");
   if (!form || !input || !go || !stageEl || !clockEl || !errorEl || !titleEl || !chipsEl) return;
 
-  // A phone: the hero's button goes to the box, and Paste fills it from the clipboard.
-  root.querySelector(".hero-ask")?.addEventListener("click", (e) => {
-    e.preventDefault();
-    form.scrollIntoView({ block: "center", behavior: "smooth" });
-    input.focus({ preventScroll: true });
-  });
+  // A phone: Paste fills the box from the clipboard.
   const paste = root.querySelector<HTMLButtonElement>(".ask-paste");
   if (paste && typeof navigator.clipboard?.readText === "function" && window.matchMedia("(pointer: coarse)").matches) {
     paste.hidden = false;
