@@ -2510,7 +2510,7 @@ html:has(dialog[open]) { overflow: hidden; }
 @media (hover: none) {
   .item-acts { height: 52px; }
   .item-acts .mark, .item-acts > .tip:not(:only-child) .act-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
-  .item-acts .mark::before, .item-acts > .tip:not(:only-child) .act-btn::before { content: attr(data-word); order: 2; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; line-height: 1; color: #55514a; }
+  .item-acts .mark::before, .item-acts > .tip:not(:only-child) .act-btn::before { content: attr(data-word); order: 2; font-size: 10px; font-weight: 700; letter-spacing: 0; line-height: 1; color: #55514a; }
   .item-acts .mark-pin[aria-pressed="true"]::before { content: "Pinned"; }
   .item-acts .mark-heart[aria-pressed="true"]::before { content: "On profile"; }
   .item-acts .mark-hide[aria-pressed="true"]::before { content: "Hidden"; }
@@ -2545,7 +2545,7 @@ html:has(dialog[open]) { overflow: hidden; }
 }
 /* The timeline on a touch screen: the first tap shows a caption, and the caption says what the second does. */
 @media (hover: none) {
-  .rp-name::after { content: " · Tap again to open"; font-weight: 500; color: var(--mute, #6d685e); }
+  .rp-cap .rp-name::after { content: " · Tap again to open"; font-weight: 500; color: var(--mute, #6d685e); } /* the timeline's captions only, not the Field Notes masthead */
 }
 @media (max-width: 640px) { .block, .item { scroll-margin-top: 64px; } }
 
@@ -2628,4 +2628,24 @@ html:has(dialog[open]) { overflow: hidden; }
 /* On a phone the navbar goose flaps for a few seconds and then rests, rather than all the time. */
 @media (max-width: 760px) {
   .nav-logo .goose-near, .nav-logo .goose-far { animation-iteration-count: 6; }
+}
+
+/* Duo QA fixes (2026-11-26). */
+/* On a touch screen a dialog's X gets no grey focus plate when the dialog opens (Safari focuses it). */
+@media (hover: none) { .prompt .prompt-close:focus-visible, .pip-min:focus-visible { background: none; } }
+/* On a phone the early-preview note is one slim line, and it slides out of the
+   way while the page scrolls down (with the navbar), back again on the way up. */
+@media (max-width: 640px) {
+  .pv-toast { padding: 4px 2px 4px 12px; gap: 2px; border-left-width: 5px; transition: transform 0.22s ease, opacity 0.22s ease; }
+  .pv-toast-words { display: flex; align-items: center; flex-wrap: nowrap; min-width: 0; }
+  .pv-toast-words strong { font-size: 0; line-height: 0; }
+  .pv-toast-words strong::before { content: "Early research preview."; font-size: 13px; line-height: 18px; white-space: nowrap; }
+  .pv-toast-words p { flex: none; white-space: nowrap; }
+  .pv-toast-shut { width: 36px; height: 36px; margin-top: 0; }
+  html.nav-away .pv-toast { transform: translateY(calc(100% + 24px)); opacity: 0; pointer-events: none; }
+  .toast-stack { width: auto; max-width: calc(100vw - 32px); }
+  /* Field Notes' topics: the title gets the whole width, its count under it. */
+  .report .rp-brief-row { display: grid; grid-template-columns: 30px minmax(0, 1fr); column-gap: 12px; row-gap: 4px; align-items: start; }
+  .rp-brief-n { grid-row: 1 / 3; padding-top: 4px; }
+  .rp-brief-count { grid-column: 2; width: auto; text-align: left; }
 }
