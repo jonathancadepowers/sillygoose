@@ -2569,15 +2569,9 @@ html:has(dialog[open]) { overflow: hidden; }
 }
 
 /* The Library's search and channel choice, and Show More (Phase 3). */
-.lib-tools { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 28px; }
-.lib-tools[hidden], .lib-more[hidden], .lib-none[hidden], .lib-day[hidden], .lib-card[hidden] { display: none; }
-.lib-search { flex: 1 1 260px; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid #d6d1c6; border-radius: 8px; background: var(--block-bg); color: var(--ink); font: inherit; font-size: 16px; }
-.lib-pick { flex: 0 1 240px; min-width: 0; height: 44px; padding: 0 10px; border: 1px solid #d6d1c6; border-radius: 8px; background: var(--block-bg); color: var(--ink); font: inherit; font-size: 15px; }
-.lib-search:focus-visible, .lib-pick:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-.lib-none { margin: 8px 0 0; font-size: 16px; color: #55514a; }
+.lib-more[hidden], .lib-day[hidden], .lib-card[hidden] { display: none; }
 .lib-more { display: block; margin: 28px auto 0; height: 48px; padding: 0 24px; border: 1px solid var(--ink); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
 @media (hover: hover) { .lib-more:hover { background: rgba(60, 45, 25, 0.06); } }
-@media (max-width: 640px) { .lib-pick { flex: 1 1 100%; } }
 
 /* Trends on a phone (Phase 3): a whole row is the link, not just its words;
    Watch buttons can be pressed; and on a thing's page, "Comes up with" and

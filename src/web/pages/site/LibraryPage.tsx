@@ -46,20 +46,6 @@ export const LibraryPage: FC<{ rows: LibraryRow[]; channels: Followed[]; viewer?
         {/* No title or introduction on the page itself; the switch to Shuffle sits at the top right. */}
         <h1 class="sr-only">Library</h1>
         {rows.length === 0 && <p class="analysis-summary">No videos have been analysed yet.</p>}
-        {/* Find a video: words from its title or channel, or one channel. site.ts runs these, and shows the videos 60 at a time. */}
-        {rows.length > 0 && (
-          <div class="lib-tools" hidden>
-            <input class="lib-search" type="search" placeholder="Search the Library" aria-label="Search the Library by title or channel" enterkeyhint="search" autocomplete="off" spellcheck={false} />
-            <select class="lib-pick" aria-label="Show one channel">
-              <option value="">All channels</option>
-              {[...new Set(rows.map((r) => r.channel).filter((c): c is string => !!c))]
-                .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }))
-                .map((c) => (
-                  <option value={c}>{c}</option>
-                ))}
-            </select>
-          </div>
-        )}
         <div class="lib-days">
           {days.map((d) => (
             <section class="lib-day">
@@ -75,9 +61,7 @@ export const LibraryPage: FC<{ rows: LibraryRow[]; channels: Followed[]; viewer?
             </section>
           ))}
         </div>
-        <p class="lib-none" hidden>
-          No videos match that.
-        </p>
+        {/* The videos 60 at a time (site.ts). */}
         <button type="button" class="lib-more" hidden>
           Show More Videos
         </button>

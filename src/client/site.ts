@@ -876,40 +876,18 @@ if (navMenus.length) {
   }
 }
 
-// The Library: a search over titles and channels, a choice of one channel,
-// and the videos 60 at a time with Show More (all of them while searching).
+// The Library: the videos 60 at a time, with Show More.
 {
-  const tools = document.querySelector<HTMLElement>(".lib-tools");
   const cards = Array.from(document.querySelectorAll<HTMLElement>(".lib-card"));
-  if (tools && cards.length) {
-    tools.hidden = false;
-    const search = tools.querySelector<HTMLInputElement>(".lib-search")!;
-    const pick = tools.querySelector<HTMLSelectElement>(".lib-pick")!;
-    const more = document.querySelector<HTMLButtonElement>(".lib-more")!;
-    const none = document.querySelector<HTMLElement>(".lib-none")!;
+  const more = document.querySelector<HTMLButtonElement>(".lib-more");
+  if (more && cards.length) {
     const PAGE = 60;
     let shown = PAGE;
-    const words = cards.map((c) => `${c.querySelector(".lib-title")?.textContent ?? ""} ${c.querySelector(".lib-chan")?.textContent ?? ""}`.toLowerCase());
-    const chans = cards.map((c) => c.querySelector(".lib-chan")?.textContent ?? "");
     const draw = () => {
-      const q = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      const ch = pick.value;
-      const filtering = q.length > 0 || !!ch;
-      let n = 0;
-      let matches = 0;
-      cards.forEach((card, i) => {
-        const fits = (!ch || chans[i] === ch) && q.every((w) => words[i]!.includes(w));
-        if (fits) matches++;
-        const on = fits && (filtering || n < shown);
-        if (on) n++;
-        card.hidden = !on;
-      });
+      cards.forEach((card, i) => (card.hidden = i >= shown));
       document.querySelectorAll<HTMLElement>(".lib-day").forEach((day) => (day.hidden = !day.querySelector(".lib-card:not([hidden])")));
-      more.hidden = filtering || n >= matches;
-      none.hidden = matches > 0;
+      more.hidden = shown >= cards.length;
     };
-    search.addEventListener("input", draw);
-    pick.addEventListener("change", draw);
     more.addEventListener("click", () => {
       shown += PAGE;
       draw();
