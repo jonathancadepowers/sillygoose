@@ -854,12 +854,10 @@ td.tr-c-ch { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-it
 @media (prefers-reduced-motion: reduce) { .item-new { animation: none; } }
 
 /* Arguments and tips are sentences, not names: the sentence sits a little
-   smaller and may take two lines, and there are no tags. */
+   smaller and is shown in full however many lines it takes (cutting it off
+   left no way to read the rest). */
 .item-claim .item-name { font-size: 17px; }
 .item-claim .item-novice { margin-top: 6px; }
-@media (min-width: 640.02px) {
-  .item-claim .item-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-}
 
 /* A note that opens from its icon while the icon is pointed at or has focus,
    and stays while the pointer is on the note itself. Escape puts it away
