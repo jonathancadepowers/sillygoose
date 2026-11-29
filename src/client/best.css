@@ -16,7 +16,7 @@
 .best-at { margin-left: auto; text-decoration: none; background-color: var(--chip-plain); color: var(--ink); }
 @media (hover: hover) { .best-at:hover { background-color: #ddd7cb; } }
 .best-title { margin: 2px 0 0; font-size: 19px; font-weight: 900; font-stretch: 88%; line-height: 1.2; }
-.best-why { margin: 0; font-size: 14.5px; line-height: 1.5; color: #3a3833; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.best-why { margin: 0; font-size: 14.5px; line-height: 1.5; color: #3a3833; }
 @media (max-width: 760px) {
   .best-watch { margin-right: 12px; }
   .best-list { grid-template-columns: minmax(0, 1fr); }
