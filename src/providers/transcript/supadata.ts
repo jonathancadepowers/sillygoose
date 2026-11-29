@@ -56,7 +56,8 @@ export class SupadataProvider implements TranscriptProvider {
     return {
       title: typeof raw.title === "string" ? raw.title : null,
       channelName: channel?.name ?? null,
-      durationSeconds: typeof raw.duration === "number" ? raw.duration : null,
+      // A live stream that has only just ended reports a length of 0 for a while: that is "not known yet", not a length.
+      durationSeconds: typeof raw.duration === "number" && raw.duration > 0 ? raw.duration : null,
       raw,
     };
   }

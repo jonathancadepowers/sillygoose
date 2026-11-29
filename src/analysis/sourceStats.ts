@@ -42,6 +42,8 @@ export async function refreshSourceStats(source: SourceRow): Promise<void> {
     ]);
     const fresh: Partial<typeof sources.$inferInsert> = {};
     if (meta?.raw) fresh.metadata = meta.raw;
+    // The length too: a live stream's is only known some time after it ends.
+    if (meta?.durationSeconds) fresh.durationSeconds = meta.durationSeconds;
     if (embeddable !== null) fresh.embeddable = embeddable;
     if (Object.keys(fresh).length > 0) await db.update(sources).set({ ...fresh, updatedAt: new Date() }).where(eq(sources.id, source.id));
   } catch (err) {

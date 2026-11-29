@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import type { ZodType } from "zod";
 import { fetchBasics } from "./youtube.js";
 import { db } from "../db/client.js";
@@ -143,7 +143,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
           return !!found.title;
         });
     const details =
-      source.metadataCheckedAt && source.durationSeconds != null
+      source.metadataCheckedAt && source.durationSeconds
         ? Promise.resolve()
         : // A moment's head start for the transcript: the provider takes only so many requests a second, and that one matters more.
           new Promise((r) => setTimeout(r, 1500)).then(() => provider.fetchMetadata(source.externalId)).then(async (meta) => {
@@ -197,15 +197,17 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     if (basicsDone.status === "rejected" || !basicsDone.value) await details;
     if (readingDone.status === "rejected") throw readingDone.reason;
     const transcript = readingDone.value;
-    // Until the exact length arrives, the end of the transcript stands in for it.
+    // Until the exact length arrives, the end of the transcript stands in for it. A stored 0
+    // (a live stream that had only just ended, before this was guarded) counts as not known:
+    // the timestamps are checked against this length, and 0 put every one of them at 0:00.
     const last = transcript.segments[transcript.segments.length - 1];
     const spoken = last ? Math.ceil(last.start + last.duration) : 0;
-    if (source.durationSeconds == null && spoken > 0) {
+    if (!source.durationSeconds && spoken > 0) {
       source.durationSeconds = spoken;
       await db
         .update(sources)
         .set({ durationSeconds: spoken })
-        .where(and(eq(sources.id, source.id), isNull(sources.durationSeconds)));
+        .where(and(eq(sources.id, source.id), or(isNull(sources.durationSeconds), lte(sources.durationSeconds, 0))));
     }
     if (source.durationSeconds && source.durationSeconds > config.MAX_VIDEO_SECONDS) {
       throw new PermanentFailure(`Video is ${Math.round(source.durationSeconds / 60)} minutes; the limit is ${config.MAX_VIDEO_SECONDS / 60}.`);
