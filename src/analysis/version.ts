@@ -6,4 +6,5 @@
 //   2026-11-22.1  key/mention/sponsor roles, product/model/company kinds, one-tag rule, fresh tags per video
 //   2026-11-24.1  governments and their agencies, schools, charities, news outlets and people are never tools
 //   2026-11-25.1  the Best Three Moments, chosen after tagging (best.ts)
-export const PIPELINE_VERSION = "2026-11-25.1";
+//   2026-11-30.1  the whole description, its links followed to where they lead; things shown but not said are tools
+export const PIPELINE_VERSION = "2026-11-30.1";

@@ -131,3 +131,49 @@ export async function readPage(url: string): Promise<string | null> {
     return null;
   }
 }
+
+// A video's description, with each link written as the page it leads to. Makers often link
+// through their own short or tracking addresses (go.example.com/17-insane-github-3), which say
+// nothing; the page at the end (github.com/os6/nospeaker) names the thing. Each link is
+// followed the same safe way as any other (public addresses only, checked at every hop), all
+// at once, and the whole lookup gives up after `budgetMs`, keeping whatever it has by then.
+// A link that cannot be followed, or that lands where it started, is left as written.
+export async function describeLinks(text: string, budgetMs = 10_000): Promise<string> {
+  const found = [...new Set(text.match(LINK) ?? [])].slice(0, 40);
+  if (!found.length) return text;
+  const landed = new Map<string, string>();
+  await Promise.race([
+    Promise.all(
+      found.map(async (url) => {
+        const end = await verifyLink(url).catch(() => null);
+        if (end) landed.set(url, end);
+      }),
+    ),
+    new Promise((r) => setTimeout(r, budgetMs)),
+  ]);
+  return rewriteLinks(text, landed);
+}
+
+const LINK = /https?:\/\/[^\s<>"'()]+[^\s<>"'().,;:!?]/g;
+
+// The tracking parameters a link picks up on its way (utm_source and the like), which only
+// lengthen it.
+export function withoutTracking(url: string): string {
+  try {
+    const u = new URL(url);
+    for (const k of [...u.searchParams.keys()]) if (/^(utm_|fbclid$|gclid$|ref$|si$)/i.test(k)) u.searchParams.delete(k);
+    return u.toString().replace(/\?$/, "");
+  } catch {
+    return url;
+  }
+}
+
+// The text with each link that leads somewhere else written as where it leads.
+export function rewriteLinks(text: string, landed: Map<string, string>): string {
+  return text.replace(LINK, (url) => {
+    const end = landed.get(url);
+    if (!end) return url;
+    const clean = withoutTracking(end);
+    return clean === withoutTracking(url) ? url : clean;
+  });
+}
