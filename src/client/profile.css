@@ -78,7 +78,7 @@
 .pf-vthumb { background: #111; }
 .pf-vchan { margin: 0; font-size: 13px; font-weight: 700; color: #6d685e; }
 .pf-vtitle { display: block; margin-top: 3px; font-size: 17px; font-weight: 800; line-height: 1.25; color: var(--ink); text-decoration: none; }
-@media (hover: hover) { .pf-vtitle:hover, .pf-ititle a:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; } }
+@media (hover: hover) { .pf-vtitle:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; } .pf-ititle a:hover { text-decoration-color: currentColor; } }
 
 /* Insights: a picture of the video, then the insight. */
 .pf-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 6px; }
@@ -96,7 +96,8 @@
 /* The kind chip in front of the title, the title's later lines hanging beside it (as on Shuffle). */
 .pf-ititle { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-size: 20px; font-weight: 900; font-stretch: 90%; line-height: 1.22; }
 .pf-ititle .chip { flex: none; margin-top: 2px; padding: 3px 6px 2px; font-size: 10.5px; letter-spacing: 0.06em; }
-.pf-ititle a { color: var(--ink); text-decoration: none; }
+/* The name is the link to the insight, and looks like one. */
+.pf-ititle a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1.5px; text-decoration-color: #c9c3b8; text-underline-offset: 4px; }
 .pf-idesc { margin: 0; font-size: 15px; line-height: 1.45; color: #3a3833; }
 .pf-from { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 2px 0 0; font-size: 13px; color: #6d685e; }
 .pf-from b { flex: none; color: #3a3833; }
@@ -153,7 +154,8 @@
   .pf-vgrid { grid-template-columns: 1fr; }
   .pf-ins { grid-template-columns: 96px minmax(0, 1fr); gap: 14px; }
   .pf-ititle { font-size: 17px; }
-  .pf-from-title { display: none; }
+  .pf-from { flex-wrap: wrap; row-gap: 6px; }
+  .pf-from-title { flex-basis: 100%; }
   .pf-invite { flex-direction: column; align-items: flex-start; }
 }
 

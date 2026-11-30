@@ -167,7 +167,8 @@ export async function heartsOn(userId: string, itemIds: string[], sourceId: stri
 }
 
 export type ProfileVideo = { id: string; note: string | null; publicId: string; yt: string | null; title: string; channel: string | null; seconds: number | null };
-export type ProfileInsight = ProfileVideo & { section: ItemSection; name: string; novice: string; at: number };
+// item: the insight's own id, for a link to its row on the video's page.
+export type ProfileInsight = ProfileVideo & { item: string; section: ItemSection; name: string; novice: string; at: number };
 export type Profile = {
   user: { id: string; name: string; handle: string; bio: string | null; joined: Date };
   videos: ProfileVideo[];
@@ -190,6 +191,7 @@ export async function loadProfile(handle: string): Promise<Profile | null> {
       title: sources.title,
       channel: sources.channelName,
       seconds: sources.durationSeconds,
+      item: analysisItems.id,
       section: analysisItems.section,
       name: analysisItems.name,
       novice: analysisItems.novice,
@@ -205,7 +207,7 @@ export async function loadProfile(handle: string): Promise<Profile | null> {
   for (const r of rows) {
     const v = { id: r.id, note: r.note, publicId: r.publicId, yt: r.sourceKind === "youtube" ? r.externalId : null, title: r.title ?? "Untitled video", channel: r.channel, seconds: r.seconds };
     if (r.kind === "video") videos.push(v);
-    else if (r.section && r.name) insights.push({ ...v, section: r.section, name: r.name, novice: r.novice ?? "", at: r.at ?? 0 });
+    else if (r.item && r.section && r.name) insights.push({ ...v, item: r.item, section: r.section, name: r.name, novice: r.novice ?? "", at: r.at ?? 0 });
   }
   return { user: { id: u.id, name: u.name ?? "A Silly Goose", handle: u.handle, bio: u.bio, joined: u.joined }, videos, insights };
 }

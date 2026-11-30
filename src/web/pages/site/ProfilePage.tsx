@@ -5,6 +5,7 @@ import { BIO_MAX, type Profile, type ProfileInsight, type ProfileVideo } from ".
 import { SiteLayout } from "./SiteLayout.js";
 import { Goose } from "./Goose.js";
 import { linkify } from "../../../shared/linkify.js";
+import { itemAnchor } from "./Timeline.js";
 
 // The bio, with any web address in it a link (opened in a new tab, and not vouched for by the site).
 const Bio: FC<{ text: string }> = ({ text }) => (
@@ -89,15 +90,17 @@ const Video: FC<{ v: ProfileVideo; who: string; owner: boolean }> = ({ v, who, o
 const Insight: FC<{ it: ProfileInsight; who: string; owner: boolean }> = ({ it, who, owner }) => {
   const k = KIND[it.section] ?? KIND.tool!;
   const at = moment(it.publicId, it.at);
+  // The insight itself: its row on the video's page, opened, put in the middle and lit (site.ts).
+  const row = `/a/${it.publicId}#${itemAnchor(it.item)}`;
   return (
     <li class="pf-ins" data-id={it.id} data-section={it.section} data-title={it.name}>
-      <a class="pf-ithumb" href={at} target="_blank" rel="noopener" tabindex={-1} aria-hidden="true">
+      <a class="pf-ithumb" href={row} target="_blank" rel="noopener" tabindex={-1} aria-hidden="true">
         {it.yt && <img src={`/thumb/${it.yt}.jpg`} alt="" width="320" height="180" loading="lazy" decoding="async" />}
       </a>
       <div class="pf-ibody">
         <h3 class="pf-ititle">
           <span class={`chip chip-${k.color}`}>{k.word}</span>
-          <a href={at} target="_blank" rel="noopener">
+          <a href={row} target="_blank" rel="noopener">
             {it.name}
           </a>
         </h3>
