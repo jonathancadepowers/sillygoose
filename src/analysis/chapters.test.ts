@@ -57,8 +57,8 @@ test("a list YouTube would not show as chapters is not used", () => {
   assert.equal(descriptionChapters("0:00 Intro\n2:00 End", 600), null);
   // A chapter under ten seconds.
   assert.equal(descriptionChapters("0:00 Intro\n0:05 Oops\n5:00 End", 600), null);
-  // Too few left once those past the end are dropped.
-  assert.equal(descriptionChapters("0:00 Intro\n2:00 Middle\n9:55 End", 600), null);
+  // The last one under ten seconds long, as YouTube would refuse it.
+  assert.equal(descriptionChapters("0:00 Intro\n2:00 Middle\n4:00 More\n9:55 End", 600), null);
   // No times at all.
   assert.equal(descriptionChapters("Just a description.\nhttps://example.com", 600), null);
   assert.equal(descriptionChapters(null, 600), null);

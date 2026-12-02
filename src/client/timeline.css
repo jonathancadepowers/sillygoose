@@ -459,3 +459,11 @@
 .rp:not(.rp-js) .rp-ch-item:has(.rp-ch:focus-visible) .rp-ch-cap { opacity: 1; }
 .rp:not(.rp-js):has(.rp-ch:focus-visible) .rp-ends { opacity: 0; }
 .rp-still .rp-ch-bar { animation: none; }
+
+/* On a phone a chapter's caption may take three lines, so that a long name
+   (up to 100 characters) can be read whole; a strip with chapters keeps room
+   for them below the waterline. */
+@media (max-width: 640px) {
+  .rp:has(.rp-chs) { --below: 60px; }
+  .rp-ch-cap .rp-cap-in { -webkit-line-clamp: 3; }
+}

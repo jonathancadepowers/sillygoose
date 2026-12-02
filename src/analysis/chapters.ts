@@ -70,8 +70,9 @@ export function descriptionChapters(description: string | null | undefined, dura
     list.push({ seconds: c.seconds, title: c.title.slice(0, TITLE_MAX) });
   }
   // The length we know can fall short of the real one (it is the end of the captions until the
-  // video's details arrive), so chapters past it are dropped rather than the whole list.
-  const within = list.filter((c) => duration - c.seconds >= MIN_CHAPTER_SECONDS);
+  // video's details arrive), so chapters that start past it are dropped rather than the whole
+  // list. One that starts inside the video is held to YouTube's rules like the rest.
+  const within = list.filter((c) => c.seconds < duration);
   return validChapters(within, duration) ? within : null;
 }
 
