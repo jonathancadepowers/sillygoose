@@ -54,6 +54,7 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
   let chapter = -1; // the lit chapter
   let chArmed = -1; // on touch: the chapter a second tap will open
   let chByKeyboard = false; // the lit chapter was lit by keyboard focus, and goes out with it
+  let ringByKeyboard = false; // the lit ring was lit by keyboard focus
 
   function setChapter(k: number): void {
     if (k === chapter) return;
@@ -73,6 +74,11 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
       li.toggleAttribute("data-out", !(t >= s && (t < e || k === chItems.length - 1)));
     });
   }
+  // True when a point is under the waterline of a strip with chapters: the chapters' ground.
+  function onChapters(clientY: number): boolean {
+    if (!chItems.length) return false;
+    return clientY - root.getBoundingClientRect().top > layout().rise;
+  }
   // The chapter whose stretch of the time axis is under a point, or -1.
   function chapterAt(clientX: number): number {
     if (!chItems.length) return -1;
@@ -88,6 +94,7 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
   function setActive(i: number): void {
     if (i >= 0) setChapter(-1);
     if (i === active) return;
+    ringByKeyboard = false;
     if (active >= 0) items[active]!.removeAttribute("data-on");
     active = i;
     if (i >= 0) {
@@ -122,16 +129,17 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
   root.addEventListener("pointermove", (e) => {
     lastPointer = e.pointerType || "mouse";
     if (lastPointer === "touch") return;
+    if (onChapters(e.clientY)) {
+      // Below the waterline: the chapter there, if any.
+      setActive(-1);
+      setChapter(chapterAt(e.clientX));
+      return;
+    }
     const i = pick(e.clientX, e.clientY, 14);
     if (i !== undefined) {
       // Above the waterline: a ring, or nothing (and then no chapter either).
       setActive(i);
       setChapter(-1);
-    } else if (chItems.length) {
-      // Below the waterline: the chapter there, if any.
-      const k = chapterAt(e.clientX);
-      setActive(-1);
-      setChapter(k);
     }
   });
   root.addEventListener("pointerleave", (e) => {
@@ -145,21 +153,22 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
     lastPointer = e.pointerType || "mouse";
     downAt = performance.now();
     if (lastPointer !== "touch") return;
-    const i = pick(e.clientX, e.clientY, 26);
-    // Below the waterline of a video with chapters, a tap goes to the chapter under the finger,
-    // whatever caption is showing over it: a first tap lights it, a second plays it. (So a lit
-    // caption never stands in the way of the next chapter.)
-    const k = i === undefined ? chapterAt(e.clientX) : -1;
+    // A lit caption opens what it names: a ripple's its entry, a chapter's plays the chapter.
+    if (e.target instanceof Element && e.target.closest(".rp-cap-in")) {
+      armed = active;
+      chArmed = chapter;
+      return;
+    }
+    // Anywhere else below the waterline of a video with chapters (the cut line, and the strip
+    // under it where no caption is showing), a tap goes to the chapter under the finger: a first
+    // tap lights it, a second plays it.
+    const k = onChapters(e.clientY) ? chapterAt(e.clientX) : -1;
+    const i = k >= 0 ? undefined : pick(e.clientX, e.clientY, 26);
     if (k >= 0) {
       chArmed = k === chapter ? k : -1;
       armed = -1;
       setActive(-1);
       setChapter(k);
-      return;
-    }
-    if (e.target instanceof Element && e.target.closest(".rp-cap-in")) {
-      armed = active; // tapping the caption opens it
-      chArmed = chapter;
       return;
     }
     if (i === undefined) return;
@@ -225,7 +234,10 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
   root.addEventListener("focusin", (e) => {
     root.removeAttribute("data-quiet");
     const i = e.target instanceof HTMLAnchorElement ? rings.indexOf(e.target) : -1;
-    if (i >= 0 && rings[i]!.matches(":focus-visible")) setActive(i);
+    if (i >= 0 && rings[i]!.matches(":focus-visible")) {
+      setActive(i);
+      ringByKeyboard = true;
+    }
     const k = e.target instanceof HTMLAnchorElement ? chLinks.indexOf(e.target) : -1;
     if (k >= 0 && chLinks[k]!.matches(":focus-visible")) {
       setActive(-1);
@@ -235,7 +247,9 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
   });
   root.addEventListener("focusout", () => {
     root.removeAttribute("data-quiet");
-    setActive(-1);
+    // Likewise a ring: a tap focuses the link it lands on, and the next tap (on
+    // its caption, say) moves focus away; only a ring lit by the keyboard goes out with it.
+    if (ringByKeyboard || lastPointer !== "touch") setActive(-1);
     // A chapter lit by a pointer or a tap stays lit when focus moves (a tap
     // focuses whatever it lands on); one lit by the keyboard goes out with it.
     if (chByKeyboard) setChapter(-1);
