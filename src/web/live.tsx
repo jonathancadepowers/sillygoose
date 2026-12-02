@@ -1,5 +1,5 @@
 import { loadPublicAnalysis } from "./routes/analyses.js";
-import { Chips, partVersions, SECTIONS, Section, Summary, type PartName } from "./pages/site/AnalysisPage.js";
+import { Chips, partVersions, playableOf, SECTIONS, Section, Summary, type PartName } from "./pages/site/AnalysisPage.js";
 import { Timeline } from "./pages/site/Timeline.js";
 import type { Progress } from "./progress.js";
 import { parseReplay } from "./replay.js";
@@ -54,7 +54,7 @@ async function render(part: PartName, data: Data, v: string): Promise<string> {
     ) : part === "summary" ? (
       <Summary {...data} v={v} />
     ) : part === "timeline" ? (
-      <Timeline source={data.source} moments={data.moments} live={data.progress.live} still v={v} />
+      <Timeline source={data.source} moments={data.moments} chapters={data.analysis?.chapters ?? null} playable={playableOf(data)} live={data.progress.live} still v={v} />
     ) : (
       <Section data={data} def={SECTIONS.find((def) => def.id === part)!} v={v} />
     );

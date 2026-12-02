@@ -7,6 +7,9 @@
 //   - the count chips above double as the legend: pointing at one lights its kind
 //   - an exact refit when the column is not one of the two reference widths
 //   - at rest: a few rings at a time glow faintly, at random
+//   - chapters: below the waterline the pointer picks the chapter under it
+//     instead of a ring; a lit chapter shows its caption and the ripples
+//     outside it recede. Playing one is site.ts's business (its links carry data-t).
 import {
   cssText,
   layoutTimeline,
@@ -44,7 +47,44 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
   let downAt = -1e9;
   let redirecting = false;
 
+  // The chapters, if the video has any: their links, and where each starts and ends in seconds.
+  const chItems = Array.from(root.querySelectorAll<HTMLElement>(".rp-ch-item"));
+  const chLinks = chItems.map((li) => li.querySelector<HTMLAnchorElement>(".rp-ch")!);
+  const chSpan = chItems.map((li) => [Number(li.dataset.s), Number(li.dataset.e)] as const);
+  let chapter = -1; // the lit chapter
+  let chArmed = -1; // on touch: the chapter a second tap will open
+
+  function setChapter(k: number): void {
+    if (k === chapter) return;
+    if (chapter >= 0) chItems[chapter]!.removeAttribute("data-on");
+    chapter = k;
+    if (k < 0) {
+      root.removeAttribute("data-chap");
+      items.forEach((li) => li.removeAttribute("data-out"));
+      return;
+    }
+    chItems[k]!.setAttribute("data-on", "");
+    root.setAttribute("data-chap", String(k));
+    const [s, e] = chSpan[k]!;
+    items.forEach((li) => {
+      const t = Number(li.dataset.t);
+      li.toggleAttribute("data-out", !(t >= s && (t < e || k === chItems.length - 1)));
+    });
+  }
+  // The chapter whose stretch of the time axis is under a point, or -1.
+  function chapterAt(clientX: number): number {
+    if (!chItems.length) return -1;
+    const L = layout();
+    const box = root.getBoundingClientRect();
+    const x = (clientX - box.left) / (box.width / L.width); // px at the layout's width
+    const t = ((x - L.axisStart) / L.axisSpan) * L.duration;
+    if (t < 0 || t > L.duration) return -1;
+    for (let k = chSpan.length - 1; k >= 0; k--) if (t >= chSpan[k]![0]) return k;
+    return -1;
+  }
+
   function setActive(i: number): void {
+    if (i >= 0) setChapter(-1);
     if (i === active) return;
     if (active >= 0) items[active]!.removeAttribute("data-on");
     active = i;
@@ -70,6 +110,10 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
     const el = document.activeElement;
     return el instanceof HTMLAnchorElement ? rings.indexOf(el) : -1;
   };
+  const focusedChapter = (): number => {
+    const el = document.activeElement;
+    return el instanceof HTMLAnchorElement ? chLinks.indexOf(el) : -1;
+  };
   // "Quiet": the reader pressed Escape, so the focused ring keeps focus but its caption is put away.
   const quiet = (): boolean => root.hasAttribute("data-quiet");
 
@@ -78,11 +122,19 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
     if (lastPointer === "touch") return;
     const i = pick(e.clientX, e.clientY, 14);
     if (i !== undefined) setActive(i);
+    else if (chItems.length) {
+      // Below the waterline: the chapter there, if any.
+      const k = chapterAt(e.clientX);
+      setActive(-1);
+      setChapter(k);
+    }
   });
   root.addEventListener("pointerleave", (e) => {
     if ((e.pointerType || "mouse") === "touch") return;
     const f = focusedRing();
     setActive(f >= 0 && !quiet() && rings[f]!.matches(":focus-visible") ? f : -1);
+    const c = focusedChapter();
+    setChapter(c >= 0 && chLinks[c]!.matches(":focus-visible") ? c : -1);
   });
   root.addEventListener("pointerdown", (e) => {
     lastPointer = e.pointerType || "mouse";
@@ -90,10 +142,20 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
     if (lastPointer !== "touch") return;
     if (e.target instanceof Element && e.target.closest(".rp-cap-in")) {
       armed = active; // tapping the caption opens it
+      chArmed = chapter;
       return;
     }
     const i = pick(e.clientX, e.clientY, 26);
-    if (i === undefined) return;
+    if (i === undefined) {
+      // Below the waterline: a first tap on a chapter lights it, a second opens it.
+      const k = chapterAt(e.clientX);
+      if (k < 0) return;
+      chArmed = k === chapter ? k : -1;
+      setActive(-1);
+      setChapter(k);
+      return;
+    }
+    chArmed = -1;
     armed = i >= 0 && i === active ? i : -1; // a second tap on the same ring follows the link
     setActive(i);
   });
@@ -105,6 +167,23 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
     // Only clicks that follow a real pointer press are ours to steer. Keyboard
     // and assistive-technology activations go straight to the link they target.
     if (e.detail === 0 || performance.now() - downAt > 1500) return;
+    // A chapter: a touch opens only the chapter its first tap lit. Its caption
+    // opens it as its link would; the link itself is left to do its work.
+    const chItem = e.target instanceof Element ? e.target.closest<HTMLElement>(".rp-ch-item") : null;
+    if (chItem) {
+      const k = chItems.indexOf(chItem);
+      if (lastPointer === "touch" && (chapter < 0 || chArmed !== chapter || k !== chapter)) {
+        e.preventDefault();
+        return;
+      }
+      if (e.target instanceof Element && !e.target.closest(".rp-ch")) {
+        e.preventDefault();
+        redirecting = true;
+        chLinks[k]!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+        redirecting = false;
+      }
+      return;
+    }
     const onCaption = e.target instanceof Element && !!e.target.closest(".rp-cap-in");
     if (lastPointer === "touch" && (active < 0 || armed !== active)) {
       e.preventDefault();
@@ -129,19 +208,32 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
     redirecting = false;
   });
   document.addEventListener("pointerdown", (e) => {
-    if (e.pointerType === "touch" && e.target instanceof Node && !root.contains(e.target)) setActive(-1);
+    if (e.pointerType === "touch" && e.target instanceof Node && !root.contains(e.target)) {
+      setActive(-1);
+      setChapter(-1);
+    }
   });
 
   root.addEventListener("focusin", (e) => {
     root.removeAttribute("data-quiet");
     const i = e.target instanceof HTMLAnchorElement ? rings.indexOf(e.target) : -1;
     if (i >= 0 && rings[i]!.matches(":focus-visible")) setActive(i);
+    const k = e.target instanceof HTMLAnchorElement ? chLinks.indexOf(e.target) : -1;
+    if (k >= 0 && chLinks[k]!.matches(":focus-visible")) {
+      setActive(-1);
+      setChapter(k);
+    }
   });
   root.addEventListener("focusout", () => {
     root.removeAttribute("data-quiet");
     setActive(-1);
+    setChapter(-1);
   });
   root.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && focusedChapter() >= 0) {
+      setChapter(-1); // its caption is put away; focus stays
+      return;
+    }
     const i = focusedRing();
     if (i < 0) return;
     let j = -1;
@@ -257,6 +349,7 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
       !root.matches(":hover") &&
       !root.contains(document.activeElement) &&
       !root.hasAttribute("data-on") &&
+      !root.hasAttribute("data-chap") &&
       !root.hasAttribute("data-kind");
     const breathe = () => {
       if (!atRest()) still();

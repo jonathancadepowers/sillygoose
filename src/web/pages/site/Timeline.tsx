@@ -1,5 +1,5 @@
 import type { FC } from "hono/jsx";
-import type { sources } from "../../../db/schema.js";
+import type { Chapter, sources } from "../../../db/schema.js";
 import type { Moment } from "../../routes/analyses.js";
 import {
   cssText,
@@ -49,6 +49,45 @@ const Drops: FC<{ layout: Layout; variant: "w" | "n" }> = ({ layout, variant }) 
   </div>
 );
 
+// The chapters, as segments of the waterline. Each is placed by the fraction
+// of the video where it starts (--s) and ends (--e), and its caption by its
+// middle (--m); the stylesheet maps these onto the time axis, so they follow
+// the axis wherever the browser refits it.
+const Chapters: FC<{ source: Source; chapters: Chapter[]; duration: number; playable: boolean }> = ({ source, chapters, duration, playable }) => (
+  <ol class="rp-chs">
+    {chapters.map((c, i) => {
+      const end = Math.min(chapters[i + 1]?.seconds ?? duration, duration);
+      const s = Number((c.seconds / duration).toFixed(7));
+      const e = Number((end / duration).toFixed(7));
+      return (
+        <li class="rp-ch-item" data-s={c.seconds} data-e={end} style={`--s:${s};--e:${e};--m:${Number(((s + e) / 2).toFixed(7))}`}>
+          <a
+            class="rp-ch"
+            href={momentUrl(source, c.seconds)}
+            target="_blank"
+            rel="noopener noreferrer"
+            data-t={playable ? Math.floor(c.seconds) : undefined}
+            data-title={c.title}
+            aria-label={`Chapter ${i + 1}, ${formatTime(c.seconds)} to ${formatTime(end)}: ${c.title}`}
+          >
+            <i class="rp-ch-bar" aria-hidden="true"></i>
+          </a>
+          <span class="rp-cap rp-ch-cap" aria-hidden="true">
+            <span class="rp-cap-in">
+              <b class="rp-kind rp-ch-kind">Chapter {i + 1}</b>
+              <span class="rp-time">
+                {formatTime(c.seconds)}–{formatTime(end)}
+              </span>
+              <i class="rp-ch-play"></i>
+              <span class="rp-name">{c.title}</span>
+            </span>
+          </span>
+        </li>
+      );
+    })}
+  </ol>
+);
+
 // The timeline: the source as a waterline, with one semicircular ring rising
 // from it for every extracted item, at the moment it comes up. Items that
 // share a moment nest as concentric rings.
@@ -66,7 +105,14 @@ const Drops: FC<{ layout: Layout; variant: "w" | "n" }> = ({ layout, variant }) 
 // nothing on it yet, and rings are added as insights are found: the browser
 // swaps in a fresh copy each time (`still` draws that copy without replaying
 // the entrance). `v` is the stamp the page uses to tell when it has changed.
-export const Timeline: FC<{ source: Source; moments: Moment[]; live?: boolean; still?: boolean; v?: string }> = ({ source, moments, live, still, v }) => {
+//
+// A video with chapters has its waterline cut into one segment per chapter, as
+// YouTube's progress bar is. Each segment is a link that plays the video from
+// the chapter's start (with the page's own player when `playable`, which
+// site.ts handles; otherwise on YouTube), and its caption takes the place of
+// the end labels while it is pointed at or focused. Its stretch of the strip
+// below the waterline is where the pointer picks it (src/client/timeline.ts).
+export const Timeline: FC<{ source: Source; moments: Moment[]; chapters?: Chapter[] | null; playable?: boolean; live?: boolean; still?: boolean; v?: string }> = ({ source, moments, chapters, playable, live, still, v }) => {
   if (moments.length === 0 && !live) return null;
   const items = moments.map((m) => ({ id: m.id, section: m.section, name: m.name, t: m.seconds }));
   const wide = layoutTimeline(items, source.durationSeconds, WIDE);
@@ -132,6 +178,7 @@ export const Timeline: FC<{ source: Source; moments: Moment[]; live?: boolean; s
             );
           })}
         </ol>
+        {chapters && chapters.length > 0 && <Chapters source={source} chapters={chapters} duration={wide.duration} playable={!!playable} />}
         <span class="sr-only" id={noteId}>
           Jumps to its entry on this page.
         </span>

@@ -273,8 +273,8 @@
    for how long (--glow); these rules only draw it, and stop it the moment
    the strip is in use. The halo is a filter, eased by the ring's transition,
    because the ring's animation property belongs to its entrance. */
-.rp:not([data-on]):not([data-kind]) .rp-item[data-glow] .rp-ring { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 90%, transparent)); }
-.rp:not([data-on]):not([data-kind]) .rp-item[data-glow] .rp-ring::after { animation: rp-glow var(--glow, 3s) ease-in-out; }
+.rp:not([data-on]):not([data-kind]):not([data-chap]) .rp-item[data-glow] .rp-ring { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--c) 90%, transparent)); }
+.rp:not([data-on]):not([data-kind]):not([data-chap]) .rp-item[data-glow] .rp-ring::after { animation: rp-glow var(--glow, 3s) ease-in-out; }
 @keyframes rp-glow {
   0% { opacity: 0; transform: scale(1); box-shadow: 0 0 0 0 transparent; }
   28% { opacity: 0.9; box-shadow: 0 0 12px 1px color-mix(in srgb, var(--c) 80%, transparent); }
@@ -389,3 +389,73 @@
 @media (prefers-reduced-motion: reduce) {
   .rp, .rp::before, .rp::after, .rp *, .rp *::before, .rp *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---- chapters -------------------------------------------------------------
+   A video with chapters has the waterline, between its two end marks, drawn
+   as a heavier line cut into one segment per chapter, with a small gap at the
+   start of each after the first, as YouTube's progress bar is. The hairline
+   and its ruler stay underneath and show through the gaps.
+
+   Each chapter is a link (.rp-ch) as wide as its stretch of the time axis and
+   as tall as the strip below the waterline: that is where the pointer picks
+   it. --s and --e are where it starts and ends as fractions of the video, --m
+   its middle; they are mapped onto the axis (--_a0 to --_a1) here, so the
+   segments follow the axis wherever the browser refits it.
+
+   Lit (pointed at, tapped once, or focused), its segment thickens, the others
+   turn the ruler's grey, the ripples outside it recede (the script marks them
+   data-out), and its caption takes the place of the end labels. */
+.rp-chs { margin: 0; padding: 0; list-style: none; }
+.rp-ch-item {
+  --_x: calc(var(--_a0) + var(--m) * (var(--_a1) - var(--_a0)));   /* the caption follows the chapter's middle */
+}
+.rp-ch {
+  position: absolute;
+  z-index: 100000;
+  left: calc(100% * (var(--_a0) + var(--s) * (var(--_a1) - var(--_a0))));
+  width: calc(100% * (var(--e) - var(--s)) * (var(--_a1) - var(--_a0)));
+  top: calc(var(--_rise) - 2px);
+  height: calc(var(--below) + 2px);
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.rp-ch-bar {
+  position: absolute;
+  left: 3px; right: 0;           /* the gap that cuts it from the chapter before */
+  top: 0;
+  height: 3px;
+  background: var(--ink);
+  transition: background-color 0.15s ease, top 0.15s ease, height 0.15s ease;
+  animation: rp-fade-in 0.9s ease 0.5s backwards;
+}
+.rp-ch-item:first-child .rp-ch-bar { left: 0; }
+.rp[data-chap] .rp-ch-bar { background: #c6c1b6; }   /* the ruler's grey */
+.rp-ch-item[data-on] .rp-ch-bar { background: var(--ink); top: -1px; height: 5px; }
+.rp .rp-ch:focus-visible::after {   /* the ripples' focus ring, around the segment */
+  content: "";
+  position: absolute;
+  left: 1px; right: -2px;
+  top: -4px;
+  height: 11px;
+  box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--ink);
+}
+.rp[data-chap] .rp-item[data-out] .rp-ring:not(:focus-visible) { opacity: 0.2; }
+
+/* The caption: a tag in the ink of the waterline (chapters are not insights,
+   so none of the insights' colours), the chapter's span, a play mark, its name. */
+.rp-ch-kind { color: var(--paper); background-color: var(--ink); background-image: none; }
+.rp-ch-play {
+  display: inline-block;
+  margin: 0 6px 0 1px;
+  border-left: 7px solid var(--ink);
+  border-top: 4.5px solid transparent;
+  border-bottom: 4.5px solid transparent;
+}
+.rp-ch-item[data-on] .rp-ch-cap { opacity: 1; }
+.rp-ch-item[data-on] .rp-ch-cap .rp-cap-in { pointer-events: auto; cursor: pointer; }
+.rp[data-chap] { cursor: pointer; }
+.rp[data-chap] .rp-ends { opacity: 0; }
+/* Without the script: a focused chapter still shows its caption, and the end labels step aside. */
+.rp:not(.rp-js) .rp-ch-item:has(.rp-ch:focus-visible) .rp-ch-cap { opacity: 1; }
+.rp:not(.rp-js):has(.rp-ch:focus-visible) .rp-ends { opacity: 0; }
+.rp-still .rp-ch-bar { animation: none; }

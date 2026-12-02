@@ -150,7 +150,7 @@ const sectionShown = (d: PageData, section: ItemSection): boolean => {
   const piece = d.progress.pieces[section];
   return rowsOf(d, section).length > 0 || hiddenOf(d, section).length > 0 || modelsOf(d, section).length > 0 || piece === "wait" || piece === "working";
 };
-const playableOf = (d: PageData): boolean => !!d.analysis && d.analysis.status !== "failed" && d.source.kind === "youtube" && d.source.embeddable !== false;
+export const playableOf = (d: PageData): boolean => !!d.analysis && d.analysis.status !== "failed" && d.source.kind === "youtube" && d.source.embeddable !== false;
 
 // The stamp of every part, as the page would draw it now. "gone" marks a part that is not on the page.
 export function partVersions(d: PageData): Record<PartName, string> {
@@ -166,7 +166,7 @@ export function partVersions(d: PageData): Record<PartName, string> {
   return {
     chips: stamp([d.source.channelName, d.source.durationSeconds, viewsOf(d.source.metadata), complete, d.counts.tool, d.counts.term, d.counts.argument, d.costUsd?.toFixed(2)].join("|")),
     summary: stamp(`${d.progress.pieces.summary}|${d.analysis?.summary ?? ""}|${d.mentions.map((m) => m.link ?? "").join("|")}`),
-    timeline: d.moments.length > 0 || d.progress.live ? stamp(`${d.source.durationSeconds}|${d.moments.map((m) => m.id).join("")}`) : "gone",
+    timeline: d.moments.length > 0 || d.progress.live ? stamp(`${d.source.durationSeconds}|${playableOf(d)}|${d.moments.map((m) => m.id).join("")}|${JSON.stringify(d.analysis?.chapters ?? null)}`) : "gone",
     tools: section("tool"),
     terms: section("term"),
     takes: section("argument"),
@@ -525,7 +525,7 @@ export const AnalysisPage: FC<Props> = (data) => {
         </div>
         <Chips {...data} v={v.chips} />
         <Summary {...data} v={v.summary} />
-        <Timeline source={source} moments={moments} live={progress.live} v={v.timeline} />
+        <Timeline source={source} moments={moments} chapters={analysis?.chapters ?? null} playable={playable} live={progress.live} v={v.timeline} />
 
         {data.best && data.best.length > 0 && <BestMoments best={data.best} source={source} playable={playable} />}
         {SECTIONS.map((def, at) => (

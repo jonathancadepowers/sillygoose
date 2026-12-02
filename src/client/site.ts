@@ -508,6 +508,9 @@ if (pip && frame) {
   // and the pink chip counts down to it: "Mentioned in 5", "in 4", ... and
   // then "Mentioned at 2:17" once the video gets there.
   const LEAD_IN = 5;
+  // A chapter plays from its very start, and its chip says so: no lead-in, no countdown.
+  let lead = LEAD_IN;
+  let atWord = "Mentioned at";
   let startAt = 0; // the moment the entry is mentioned
   let target = 0; // where the video is sent: LEAD_IN seconds earlier
   let landed = false; // the player has reported a position at the target
@@ -515,7 +518,7 @@ if (pip && frame) {
   const showMention = () => {
     counting = false;
     window.clearInterval(clock);
-    if (barAt) barAt.textContent = `Mentioned at ${formatTime(startAt)}`;
+    if (barAt) barAt.textContent = `${atWord} ${formatTime(startAt)}`;
   };
   const showCountdown = (remaining: number) => {
     if (barAt) barAt.textContent = `Mentioned in ${Math.max(1, Math.ceil(remaining))}`;
@@ -534,7 +537,7 @@ if (pip && frame) {
   };
   // Send the video to just before the mention and start counting.
   const cue = () => {
-    target = Math.max(0, startAt - LEAD_IN);
+    target = Math.max(0, startAt - lead);
     landed = false;
     counting = startAt > target;
     openedAt = performance.now();
@@ -564,6 +567,8 @@ if (pip && frame) {
   const playFrom = (seconds: number, from: HTMLElement, byKeyboard: boolean) => {
     opener = from;
     startAt = seconds;
+    lead = LEAD_IN;
+    atWord = "Mentioned at";
     if (barAt) barAt.hidden = false;
     const row = from.closest(".item");
     // The name alone: the row's heading may also hold its "Sponsor" flag.
@@ -584,6 +589,21 @@ if (pip && frame) {
     pip.classList.add("pip-open");
     cue();
     // Someone using the keyboard is taken to the X; a pointer is left alone.
+    if (byKeyboard) minButton?.focus();
+  };
+  // A chapter on the timeline plays from its start, the band naming the chapter.
+  const playChapter = (seconds: number, title: string, from: HTMLElement, byKeyboard: boolean) => {
+    opener = from;
+    startAt = seconds;
+    lead = 0;
+    atWord = "Chapter starts at";
+    if (barAt) barAt.hidden = false;
+    if (barName) barName.textContent = title;
+    if (barText) barText.textContent = "";
+    if (barSite) barSite.hidden = true;
+    load(seconds);
+    pip.classList.add("pip-open");
+    cue();
     if (byKeyboard) minButton?.focus();
   };
   // The upper knob brings the video forward as it is, where it is, with
@@ -652,6 +672,17 @@ if (pip && frame) {
     if (unavailable) return; // the player cannot play this one: follow the link
     e.preventDefault();
     playFrom(Number(chip.dataset.t), chip, e.detail === 0);
+  });
+
+  // A chapter on the timeline (Timeline.tsx). The timeline's own script has
+  // already cancelled a touch's first tap, which only lights the chapter.
+  document.addEventListener("click", (e) => {
+    const ch = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>(".rp-ch[data-t]") : null;
+    if (!ch || e.defaultPrevented) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    if (unavailable) return; // the player cannot play this one: follow the link
+    e.preventDefault();
+    playChapter(Number(ch.dataset.t), ch.dataset.title ?? "", ch, e.detail === 0);
   });
 
   // A link from elsewhere on the site can name a moment of this video: /a/<id>#t=71 (the

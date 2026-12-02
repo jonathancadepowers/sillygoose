@@ -129,3 +129,34 @@ test("a folded nest shows its count", async () => {
   assert.match(html, /<b class="rp-more" style="--x:[0-9.]+">\+\d+<\/b>/);
   assert.ok(all(html, /(class="rp-item rp-tool rp-fold)/g).length > 0, "folded items are marked");
 });
+
+test("chapters cut the waterline: one link each, placed by where it starts and ends, playing when the page can", async () => {
+  const chapters = [
+    { seconds: 0, title: "Introduction" },
+    { seconds: 409, title: "The <demo> & questions" },
+    { seconds: 1200, title: "Closing" },
+  ];
+  const html = await render({ source, moments, chapters, playable: true });
+  assert.equal(all(html, /(<a class="rp-ch")/g).length, 3);
+  // Where each starts and ends, in seconds for the script and as fractions of the video for the stylesheet.
+  assert.deepEqual(all(html, /<li class="rp-ch-item" data-s="(\d+)"/g).map(Number), [0, 409, 1200]);
+  assert.deepEqual(all(html, /<li class="rp-ch-item" data-s="\d+" data-e="(\d+)"/g).map(Number), [409, 1200, 1634]);
+  assert.match(html, /data-s="409" data-e="1200" style="--s:0\.250306;--e:0\.7343941;--m:0\.49235/);
+  // Each plays its chapter: on this page when it can, on YouTube at that second otherwise.
+  assert.deepEqual(all(html, /<a class="rp-ch" href="[^"]+" target="_blank" rel="noopener noreferrer" data-t="(\d+)"/g).map(Number), [0, 409, 1200]);
+  assert.match(html, /href="https:\/\/www\.youtube\.com\/watch\?v=abc123DEF45&amp;t=409s"/);
+  assert.match(html, /aria-label="Chapter 2, 6:49 to 20:00: The &lt;demo&gt; &amp; questions"/);
+  // The caption: number, span, name; the name escaped.
+  assert.match(html, /<b class="rp-kind rp-ch-kind">Chapter 3<\/b><span class="rp-time">20:00–27:14<\/span><i class="rp-ch-play"><\/i><span class="rp-name">Closing<\/span>/);
+  assert.ok(!html.includes("<demo>"));
+
+  const away = await render({ source, moments, chapters, playable: false });
+  assert.ok(!/class="rp-ch"[^>]*data-t=/.test(away), "a video the page cannot play opens on YouTube instead");
+});
+
+test("without chapters the timeline is drawn exactly as before", async () => {
+  const before = await render({ source, moments });
+  assert.equal(await render({ source, moments, chapters: null, playable: true }), before);
+  assert.equal(await render({ source, moments, chapters: [], playable: true }), before);
+  assert.ok(!before.includes("rp-ch"));
+});

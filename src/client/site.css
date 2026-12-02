@@ -2545,6 +2545,7 @@ html:has(dialog[open]) { overflow: hidden; }
 /* The timeline on a touch screen: the first tap shows a caption, and the caption says what the second does. */
 @media (hover: none) {
   .rp-cap .rp-name::after { content: " · Tap again to open"; font-weight: 500; color: var(--mute, #6d685e); } /* the timeline's captions only, not the Field Notes masthead */
+  .rp-ch-cap .rp-name::after { content: " · Tap again to play"; } /* a chapter plays the video */
 }
 @media (max-width: 640px) { .block, .item { scroll-margin-top: 64px; } }
 
