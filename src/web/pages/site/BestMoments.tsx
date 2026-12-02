@@ -6,11 +6,14 @@ import type { BestMoment } from "../../routes/analyses.js";
 import type { Marks } from "../../notebook.js";
 import { MarkButtons } from "./MarkButtons.js";
 
-// The Best Three Moments (src/analysis/best.ts), before the video's tools,
-// terms and tips: three cards, each with why it is worth the time and a press
-// to play it here. "Watch All 3" opens the viewer below: the video
-// on this page with the three as columns under it, and the reader moves from
-// one to the next when they choose (src/client/best.ts).
+// The tl;dr box, before the video's tools, terms and tips. First, under "Only
+// Watch This Video If…", the line saying who the video is worth watching for
+// (src/analysis/watchIf.ts); then, under "Best Three Moments", the three
+// moments (src/analysis/best.ts): three cards, each with why it is worth the
+// time and a press to play it here. "Watch All 3" opens the viewer below: the
+// video on this page with the three as columns under it, and the reader moves
+// from one to the next when they choose (src/client/best.ts). A video with
+// only one of the two shows only that one.
 
 const KIND: Record<string, { word: string; color: string }> = {
   tool: { word: "Tool", color: "blue" },
@@ -20,9 +23,10 @@ const KIND: Record<string, { word: string; color: string }> = {
 
 export const BestMoments: FC<{
   best: BestMoment[];
+  watchIf: string | null;
   source: typeof sources.$inferSelect;
   playable: boolean;
-}> = ({ best, source, playable }) => (
+}> = ({ best, watchIf, source, playable }) => (
   <section
     class="block block-yellow best"
     id="best"
@@ -42,9 +46,9 @@ export const BestMoments: FC<{
           />
         </svg>
         <div class="block-title">
-          <h2 id="best-heading">Best Three Moments</h2>
+          <h2 id="best-heading">tl;dr</h2>
         </div>
-        {playable && (
+        {playable && best.length > 0 && (
           <button type="button" class="best-watch">
             <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
               <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
@@ -54,30 +58,41 @@ export const BestMoments: FC<{
         )}
       </summary>
       <div class="block-body best-body">
-        <ol class="best-list">
-          {best.map((m, i) => (
-            <li class="best-one">
-              <div class="best-top">
-                <span class="best-n">{i + 1}</span>
-                <span class={`chip chip-${KIND[m.section]?.color ?? "blue"}`}>
-                  {KIND[m.section]?.word ?? "Tool"}
-                </span>
-                <a
-                  class="chip chip-time best-at"
-                  href={momentUrl(source, m.seconds)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-t={playable ? Math.floor(m.seconds) : undefined}
-                  data-item={m.itemId}
-                >
-                  ▶ {formatTime(m.seconds)}
-                </a>
-              </div>
-              <h3 class="best-title">{m.title}</h3>
-              <p class="best-why">{m.why}</p>
-            </li>
-          ))}
-        </ol>
+        {watchIf && (
+          <div class="tldr-part tldr-if-part">
+            <h3 class="tldr-label">Only Watch This Video If…</h3>
+            <p class="tldr-if">{watchIf}</p>
+          </div>
+        )}
+        {best.length > 0 && (
+          <div class="tldr-part tldr-best-part">
+            <h3 class="tldr-label">Best Three Moments</h3>
+            <ol class="best-list">
+              {best.map((m, i) => (
+                <li class="best-one">
+                  <div class="best-top">
+                    <span class="best-n">{i + 1}</span>
+                    <span class={`chip chip-${KIND[m.section]?.color ?? "blue"}`}>
+                      {KIND[m.section]?.word ?? "Tool"}
+                    </span>
+                    <a
+                      class="chip chip-time best-at"
+                      href={momentUrl(source, m.seconds)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      data-t={playable ? Math.floor(m.seconds) : undefined}
+                      data-item={m.itemId}
+                    >
+                      ▶ {formatTime(m.seconds)}
+                    </a>
+                  </div>
+                  <h4 class="best-title">{m.title}</h4>
+                  <p class="best-why">{m.why}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
       </div>
     </details>
   </section>

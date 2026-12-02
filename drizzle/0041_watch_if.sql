@@ -1,0 +1,1 @@
+ALTER TABLE "analyses" ADD COLUMN "watch_if" text;
