@@ -113,6 +113,24 @@ test("criterion 5: a list whose last chapter is under ten seconds long is not us
   assert.equal(got, null, `YouTube would not show this list, but it was read as ${JSON.stringify(got)}`);
 });
 
+test("criteria 1 and 5: a last chapter of exactly ten seconds is allowed, and nine is not", () => {
+  const ten = descriptionChapters("0:00 Intro\n1:00 Middle\n2:00 More\n9:50 Bye", 600);
+  assert.deepEqual(
+    ten?.map((c) => [c.seconds, c.title]),
+    [[0, "Intro"], [60, "Middle"], [120, "More"], [590, "Bye"]],
+  );
+  assert.equal(descriptionChapters("0:00 Intro\n1:00 Middle\n2:00 More\n9:51 Bye", 600), null);
+});
+
+test("criterion 5: a middle chapter of nine seconds spoils the whole list, wherever it sits", () => {
+  for (const text of [
+    "0:00 Intro\n0:09 Too short\n2:00 More\n5:00 End",
+    "0:00 Intro\n2:00 More\n2:09 Too short\n5:00 End",
+  ]) {
+    assert.equal(descriptionChapters(text, 600), null, text);
+  }
+});
+
 test("criteria 1 and 5: the model is asked only when the description has no valid list", async () => {
   const valid = fakeLlm([{ timestamp: "0:00:00", title: "Should not be used" }]);
   const a = await findChapters({ llm: valid.llm, user: "transcript", description: DATABRICKS, duration: 3726 });
