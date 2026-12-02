@@ -7,5 +7,6 @@
 //   2026-11-24.1  governments and their agencies, schools, charities, news outlets and people are never tools
 //   2026-11-25.1  the Best Three Moments, chosen after tagging (best.ts)
 //   2026-11-30.1  the whole description, its links followed to where they lead; things shown but not said are tools
-//   2026-12-02.1  chapters: the maker's YouTube chapters from the description, or else the model's (chapters.ts)
-export const PIPELINE_VERSION = "2026-12-02.1";
+//   2026-12-02.1  the tl;dr box's "Only watch this video if…" line (watchIf.ts)
+//   2026-12-02.2  chapters: the maker's YouTube chapters from the description, or else the model's (chapters.ts)
+export const PIPELINE_VERSION = "2026-12-02.2";

@@ -29,6 +29,7 @@ import { tagAnalysis } from "./tags.js";
 import { settleIdentities } from "./identity.js";
 import { shortenLong } from "./shorten.js";
 import { pickBestMoments } from "./best.js";
+import { writeWatchIf } from "./watchIf.js";
 import { findChapters, saveChapters } from "./chapters.js";
 import { PIPELINE_VERSION } from "./version.js";
 
@@ -467,14 +468,24 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     }
     await identity;
     await fitting;
-    // Then the Best Three Moments, chosen from all of the above (best.ts).
+    // Then the tl;dr box: the Best Three Moments, chosen from all of the above
+    // (best.ts), and beside them the "Only watch this video if…" line (watchIf.ts).
+    const video = { title: source.title, channel: source.channelName };
+    const watchIf = writeWatchIf(analysisId, llm, video).then(
+      (w) => {
+        usage = addUsage(usage, w.usage);
+        console.log(`[pipeline] ${analysisId} watch-if line: ${w.written ? "written" : "not written"}`);
+      },
+      (err) => console.warn(`[pipeline] ${analysisId} watch-if line failed: ${err instanceof Error ? err.message : err}`),
+    );
     try {
-      const b = await pickBestMoments(analysisId, llm, { title: source.title, channel: source.channelName });
+      const b = await pickBestMoments(analysisId, llm, video);
       usage = addUsage(usage, b.usage);
       console.log(`[pipeline] ${analysisId} best three: ${b.kept ? "chosen" : "not chosen"}`);
     } catch (err) {
       console.warn(`[pipeline] ${analysisId} best three failed: ${err instanceof Error ? err.message : err}`);
     }
+    await watchIf;
     mark("sweep");
     await chaptering;
     await writing;

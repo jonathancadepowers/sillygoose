@@ -31,6 +31,8 @@ type Props = {
   marks?: Marks | null;
   // The Best Three Moments, once chosen (only analyses from 2026-11-25 on have them).
   best?: BestMoment[];
+  // The tl;dr box's "Only watch this video if…" line, once written (only analyses from 2026-12-02 on have one).
+  watchIf?: string | null;
 };
 
 // One chip per kind of extracted item, in page order.
@@ -527,7 +529,7 @@ export const AnalysisPage: FC<Props> = (data) => {
         <Summary {...data} v={v.summary} />
         <Timeline source={source} moments={moments} chapters={analysis?.chapters ?? null} playable={playable} live={progress.live} v={v.timeline} />
 
-        {data.best && data.best.length > 0 && <BestMoments best={data.best} source={source} playable={playable} />}
+        {((data.best && data.best.length > 0) || data.watchIf) && <BestMoments best={data.best ?? []} watchIf={data.watchIf ?? null} source={source} playable={playable} />}
         {SECTIONS.map((def, at) => (
           <Section data={data} def={def} v={v[def.id as PartName]} linkX={linkAt[at]} />
         ))}

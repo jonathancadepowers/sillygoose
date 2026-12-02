@@ -99,6 +99,10 @@ export const analyses = pgTable(
     // The people, organizations and products the summary names, so the page
     // can link them. Pass 2 fills in each one's entity (which carries the link).
     summaryMentions: jsonb("summary_mentions").$type<SummaryMention[]>().default([]),
+    // The tl;dr box's "Only watch this video if…" line (src/analysis/watchIf.ts): who
+    // the video is worth watching for, finishing that phrase. Null until written,
+    // and on analyses made before 2026-12-02.
+    watchIf: text("watch_if"),
     // The video divided into named parts (src/analysis/chapters.ts): its maker's YouTube chapters
     // when the description has them, otherwise the model's. Null: none (a short video, a failed
     // call, or an analysis from before chapters were made).

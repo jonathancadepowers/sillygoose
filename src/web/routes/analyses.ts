@@ -392,7 +392,9 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
   // The Best Three Moments (best.ts), once chosen: not in a playback, and without any the reader has hidden.
   const hiddenIds = new Set(hiddenItems.map((m) => m.id));
   const best: BestMoment[] = analysis?.status === "complete" && !played ? (await loadBestMoments(analysis.id)).filter((m) => !hiddenIds.has(m.itemId)) : [];
-  return { source, analysis, counts, moments, hiddenItems, modelItems, mentions, costUsd, progress, played, best, replaying: replay && played ? replayQuery(replay) : null };
+  // Above them in the tl;dr box, the "Only watch this video if…" line (watchIf.ts), by the same rule.
+  const watchIf = analysis?.status === "complete" && !played ? (analysis.watchIf ?? null) : null;
+  return { source, analysis, counts, moments, hiddenItems, modelItems, mentions, costUsd, progress, played, best, watchIf, replaying: replay && played ? replayQuery(replay) : null };
 }
 
 // One of the Best Three Moments, as a page shows it.

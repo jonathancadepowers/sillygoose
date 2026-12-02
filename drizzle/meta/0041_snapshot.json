@@ -1,5 +1,5 @@
 {
-  "id": "abe926e1-b3ac-42ed-83a6-0ff75f44cc41",
+  "id": "72c215b2-2101-4912-baff-292aad60e093",
   "prevId": "48b6e1fe-d72e-4923-a8db-6df6eb729f54",
   "version": "7",
   "dialect": "postgresql",
@@ -66,9 +66,9 @@
           "notNull": false,
           "default": "'[]'::jsonb"
         },
-        "chapters": {
-          "name": "chapters",
-          "type": "jsonb",
+        "watch_if": {
+          "name": "watch_if",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
