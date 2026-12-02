@@ -1,5 +1,6 @@
-/* The Best Three Moments (BestMoments.tsx, best.ts): a section like the
-   others, in yellow, before the tools; and the viewer it opens. */
+/* The tl;dr box (BestMoments.tsx): the "Only watch this video if…" line
+   (watchIf.ts) and the Best Three Moments (best.ts). A section like the
+   others, in yellow, before the tools; and the viewer its moments open. */
 .block-yellow { --block-color: var(--yellow); }
 .block-yellow + .block { --link-dot: var(--yellow); }
 
@@ -7,7 +8,14 @@
 .best-watch { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 36px; margin: 0 16px 0 auto; padding: 0 14px; border: 0; border-radius: 999px; background: var(--yellow); color: var(--ink); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
 @media (hover: hover) { .best-watch:hover { background: #ffc94a; } }
 .best-watch:focus-visible { outline: 2px solid var(--block-head-ink); outline-offset: 2px; }
-.best-body { min-height: 0; padding: 16px; }
+.best-body { min-height: 0; padding: 20px 16px 16px; }
+/* Inside the box, its parts: "Only Watch This Video If…" and its line, then the
+   three moments, each under a small label, with a hairline between them. */
+.tldr-part + .tldr-part { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.tldr-label { display: flex; align-items: center; min-height: 22px; margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.09em; line-height: 1.2; text-transform: uppercase; color: #6d685e; }
+/* The line runs the box's full width and breaks only where it runs out of room. */
+.tldr-if { margin: 0; font-size: 24px; font-weight: 800; font-stretch: 90%; line-height: 1.3; color: var(--ink); }
+.tldr-best-part .best-list { margin-top: 2px; }
 .best-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
 .best-one { display: flex; flex-direction: column; gap: 8px; padding: 14px 14px 16px; border-radius: 8px; background: var(--block-bg); box-shadow: inset 0 0 0 1px var(--rule); }
 .best-top { display: flex; align-items: center; gap: 8px; }
@@ -19,6 +27,8 @@
 .best-why { margin: 0; font-size: 14.5px; line-height: 1.5; color: #3a3833; }
 @media (max-width: 760px) {
   .best-watch { margin-right: 12px; }
+  .best-body { padding: 16px 12px 12px; }
+  .tldr-if { font-size: 20px; }
   .best-list { grid-template-columns: minmax(0, 1fr); }
 }
 
