@@ -77,7 +77,7 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
   // True when a point is under the waterline of a strip with chapters: the chapters' ground.
   function onChapters(clientY: number): boolean {
     if (!chItems.length) return false;
-    return clientY - root.getBoundingClientRect().top > layout().rise;
+    return clientY - root.getBoundingClientRect().top >= layout().rise + 1;
   }
   // The chapter whose stretch of the time axis is under a point, or -1.
   function chapterAt(clientX: number): number {
@@ -223,6 +223,11 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
     redirecting = true;
     rings[active]!.click();
     redirecting = false;
+  });
+  // A ring whose link has been followed (its entry is opened) puts the strip back to rest.
+  root.addEventListener("click", (e) => {
+    if (e.defaultPrevented || !(e.target instanceof Element) || !e.target.closest(".rp-ring")) return;
+    requestAnimationFrame(() => setActive(-1));
   });
   document.addEventListener("pointerdown", (e) => {
     if (e.pointerType === "touch" && e.target instanceof Node && !root.contains(e.target)) {
