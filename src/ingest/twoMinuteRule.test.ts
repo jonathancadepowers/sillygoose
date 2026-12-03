@@ -2,6 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { clearOutVerdict, FOLLOWING_BEGAN, MIN_VIDEO_SECONDS, newVideoVerdict, parseLength, tooShort, type ShortRow } from "./length.js";
 
+// A video published a moment ago: one whose length is not known still waits for the next look.
+const fresh = new Date();
+
 // The two-minute rule, from the card's acceptance criteria: a video the site finds itself is passed
 // over when it is shorter than two minutes (exactly 2:00 is taken), a video whose length YouTube will
 // not give waits for the next look, and the one-time clear-out removes only short videos the site
@@ -24,22 +27,22 @@ test("a length that is not known is never called short", () => {
 });
 
 test("a followed channel's new video: 1:59 is passed over, 2:00 is taken", () => {
-  assert.equal(newVideoVerdict(false, 119), "brief");
-  assert.equal(newVideoVerdict(false, 45), "brief");
-  assert.equal(newVideoVerdict(false, 120), "take");
-  assert.equal(newVideoVerdict(false, 2 * 3600), "take");
+  assert.equal(newVideoVerdict(false, 119, fresh), "brief");
+  assert.equal(newVideoVerdict(false, 45, fresh), "brief");
+  assert.equal(newVideoVerdict(false, 120, fresh), "take");
+  assert.equal(newVideoVerdict(false, 2 * 3600, fresh), "take");
 });
 
-test("a new video whose length YouTube would not give is left for the next look, not taken", () => {
-  assert.equal(newVideoVerdict(false, null), "unknown");
-  assert.equal(newVideoVerdict(false, 0), "unknown");
+test("a new video whose length YouTube would not give is left for the next look while it is new", () => {
+  assert.equal(newVideoVerdict(false, null, fresh), "unknown");
+  assert.equal(newVideoVerdict(false, 0, fresh), "unknown");
 });
 
 test("Shorts are treated as before, whatever their length", () => {
-  assert.equal(newVideoVerdict(true, 50), "short");
-  assert.equal(newVideoVerdict(true, null), "short");
-  assert.equal(newVideoVerdict(null, 300), "unsure");
-  assert.equal(newVideoVerdict(null, null), "unsure");
+  assert.equal(newVideoVerdict(true, 50, fresh), "short");
+  assert.equal(newVideoVerdict(true, null, fresh), "short");
+  assert.equal(newVideoVerdict(null, 300, fresh), "unsure");
+  assert.equal(newVideoVerdict(null, null, fresh), "unsure");
 });
 
 const page = (id: string, seconds: string) => `"videoDetails":{"videoId":"${id}","title":"A talk","lengthSeconds":"${seconds}","keywords":[]}`;

@@ -2,6 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { clearOutVerdict, MIN_VIDEO_SECONDS, newVideoVerdict, parseLength, tooShort } from "./length.js";
 
+// A video published a moment ago: one whose length is not known still waits for the next look.
+const fresh = new Date();
+
 // The two-minute rule: a video the site finds itself is passed over when it is shorter than two
 // minutes, its length learned from YouTube before anything is spent on it; and the one-time
 // clear-out of the short videos already here.
@@ -45,15 +48,15 @@ test("under two minutes is 1:59 and less; exactly 2:00 is long enough", () => {
 });
 
 test("a new video found by a look: a Short, unsure, too short, length not known, or taken", () => {
-  assert.equal(newVideoVerdict(true, null), "short");
-  assert.equal(newVideoVerdict(null, null), "unsure");
+  assert.equal(newVideoVerdict(true, null, fresh), "short");
+  assert.equal(newVideoVerdict(null, null, fresh), "unsure");
   // YouTube would not say how long it is: left for the next look, not counted as skipped.
-  assert.equal(newVideoVerdict(false, null), "unknown");
-  assert.equal(newVideoVerdict(false, 0), "unknown");
-  assert.equal(newVideoVerdict(false, 45), "brief");
-  assert.equal(newVideoVerdict(false, 119), "brief");
-  assert.equal(newVideoVerdict(false, 120), "take");
-  assert.equal(newVideoVerdict(false, 1634), "take");
+  assert.equal(newVideoVerdict(false, null, fresh), "unknown");
+  assert.equal(newVideoVerdict(false, 0, fresh), "unknown");
+  assert.equal(newVideoVerdict(false, 45, fresh), "brief");
+  assert.equal(newVideoVerdict(false, 119, fresh), "brief");
+  assert.equal(newVideoVerdict(false, 120, fresh), "take");
+  assert.equal(newVideoVerdict(false, 1634, fresh), "take");
 });
 
 const row = { publicId: "k3f9x2qm", seconds: 90, byPerson: false, firstAnalysed: new Date("2026-11-25T10:00:00Z") };

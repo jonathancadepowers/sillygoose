@@ -5,8 +5,8 @@
 // here is left alone, except that its channel and date are filled in when
 // they are missing, so that a report counts it. Safe to run again.
 // A video under two minutes is passed over, as the regular look does
-// (src/ingest/length.ts), and one whose length YouTube will not say is left
-// for the next run.
+// (src/ingest/length.ts), and one whose length cannot be learned is left for
+// the next run while it is under six hours old, and taken after.
 //   locally:     npx tsx src/worker/backfill.ts <file> [--dry] [--most N]
 //   production:  node dist/worker/backfill.js <file> [--dry] [--most N]
 // --dry: only says what it would do. --most N: queue at most N (default 25).
@@ -20,8 +20,8 @@ import { getQueue } from "../db/queue.js";
 import { analyses, sources } from "../db/schema.js";
 import { loadFollowed } from "../ingest/followed.js";
 import { findOrCreateAnalysis } from "../web/routes/analyses.js";
-import { tooShort, videoLength } from "../ingest/length.js";
-import { askedByPerson } from "../ingest/run.js";
+import { holdsForLength, tooShort, videoLength } from "../ingest/length.js";
+import { askedByPerson, lengthService } from "../ingest/run.js";
 
 const args = process.argv.slice(2);
 const dry = args.includes("--dry");
@@ -35,6 +35,7 @@ if (!file) {
 const List = z.object({ videos: z.array(z.object({ id: z.string().regex(/^[A-Za-z0-9_-]{11}$/), channelId: z.string(), published: z.string(), title: z.string(), skip: z.string().optional() })) });
 const list = List.parse(JSON.parse(readFileSync(file, "utf8")));
 const followed = new Set((await loadFollowed()).map((c) => c.id));
+const service = lengthService();
 
 const n = { here: 0, filled: 0, running: 0, queued: 0, again: 0, held: 0, skipped: 0, brief: 0, unknown: 0 };
 for (const v of list.videos) {
@@ -71,16 +72,17 @@ for (const v of list.videos) {
     byPerson = failed && (await askedByPerson(known.id));
   }
   // Under two minutes: passed over. The length is learned before anything is spent on it, from
-  // what is stored or else from YouTube; when YouTube will not say, the video waits for the next run.
+  // what is stored or else as the regular look learns it; when it cannot be, the video waits for
+  // the next run while it is under six hours old, and is taken after.
   if (!byPerson) {
     if (seconds == null) {
-      seconds = await videoLength(v.id);
-      if (seconds == null) {
+      seconds = await videoLength(v.id, service);
+      if (seconds == null && holdsForLength(published)) {
         n.unknown++;
-        console.log(`[backfill] left for the next run (YouTube would not say how long it is) ${v.id} | ${v.published.slice(0, 10)} | ${v.title}`);
+        console.log(`[backfill] left for the next run (its length could not be learned) ${v.id} | ${v.published.slice(0, 10)} | ${v.title}`);
         continue;
       }
-      if (known && !dry) await db.update(sources).set({ durationSeconds: seconds }).where(eq(sources.id, known.id));
+      if (seconds != null && known && !dry) await db.update(sources).set({ durationSeconds: seconds }).where(eq(sources.id, known.id));
     }
     if (tooShort(seconds)) {
       n.brief++;
