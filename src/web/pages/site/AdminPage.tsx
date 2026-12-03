@@ -276,6 +276,7 @@ const CHECK_PARTS: { what: string; title: string }[] = [
   { what: "retried", title: "Tried again (an earlier analysis had failed)" },
   { what: "held", title: "Held for the next check (the limit for one check was reached)" },
   { what: "unsure", title: "Left for the next check (YouTube would not say whether it is a Short)" },
+  { what: "unknown", title: "Left for the next check (YouTube would not say how long it is)" },
 ];
 const ChecksSection: FC<ChecksData> = ({ checks, videos }) => {
   const queued = checks.reduce((n, c) => n + (c.counts?.queued ?? 0), 0);
@@ -304,7 +305,7 @@ const ChecksSection: FC<ChecksData> = ({ checks, videos }) => {
                     {c.error ? "The check failed" : did.length ? did.join(" · ") : "Nothing new"}
                   </span>
                   <span class="adm-check-dim">
-                    {k ? `${plural(k.channels, "channel", "channels")} · ${k.here} already here${k.shorts ? ` · ${plural(k.shorts, "Short", "Shorts")} skipped` : ""}` : ""}
+                    {k ? `${plural(k.channels, "channel", "channels")} · ${k.here} already here${k.shorts ? ` · ${plural(k.shorts, "Short", "Shorts")} skipped` : ""}${k.brief ? ` · ${k.brief} under 2 minutes skipped` : ""}` : ""}
                   </span>
                 </>
               );
@@ -328,7 +329,7 @@ const ChecksSection: FC<ChecksData> = ({ checks, videos }) => {
                                   <li>
                                     <span class="adm-check-ch">{e.channel}</span>
                                     {now ? <a href={`/a/${now.publicId}`}>{e.title}</a> : <a href={`https://www.youtube.com/watch?v=${e.videoId}`} target="_blank" rel="noopener noreferrer">{e.title}</a>}
-                                    {now && part.what !== "held" && part.what !== "unsure" && (
+                                    {now && part.what !== "held" && part.what !== "unsure" && part.what !== "unknown" && (
                                       <span class={`adm-check-now is-${now.status === "complete" ? "done" : now.status === "failed" ? "bad" : "busy"}`} title={now.error ?? undefined}>
                                         {now.status === "complete" ? "Analysed" : now.status === "failed" ? "Failed" : "In progress"}
                                       </span>

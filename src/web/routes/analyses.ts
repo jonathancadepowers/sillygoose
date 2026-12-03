@@ -135,8 +135,8 @@ analysesApi.post("/analyses/:id/enrich", async (c) => {
 export async function findOrCreateAnalysis(
   videoId: string,
   // `ours`: started by the site itself (a followed channel's new video), not by a visitor: no daily limit applies.
-  // `channelId`, `publishedAt`: what the channel's feed says of a video the site found itself.
-  opts: { force?: boolean; requester?: string | null; ours?: boolean; channelId?: string; publishedAt?: Date } = {},
+  // `channelId`, `publishedAt`: what the channel's feed says of a video the site found itself; `durationSeconds`, its length, as YouTube gave it.
+  opts: { force?: boolean; requester?: string | null; ours?: boolean; channelId?: string; publishedAt?: Date; durationSeconds?: number | null } = {},
 ): Promise<{ id: string } | { refused: string }> {
   let source = await db.query.sources.findFirst({
     where: and(eq(sources.kind, "youtube"), eq(sources.externalId, videoId)),
@@ -156,7 +156,7 @@ export async function findOrCreateAnalysis(
   if (!source) {
     [source] = await db
       .insert(sources)
-      .values({ kind: "youtube", externalId: videoId, url: canonicalUrl(videoId), channelId: opts.channelId ?? null, publishedAt: opts.publishedAt ?? null })
+      .values({ kind: "youtube", externalId: videoId, url: canonicalUrl(videoId), channelId: opts.channelId ?? null, publishedAt: opts.publishedAt ?? null, durationSeconds: opts.durationSeconds ?? null })
       .returning();
   }
   const [created] = await db
