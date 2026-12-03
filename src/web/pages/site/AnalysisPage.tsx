@@ -3,6 +3,7 @@ import { SiteLayout } from "./SiteLayout.js";
 import { FRONTIER_LABS, type analyses, type FrontierLab, type ItemSection, type sources } from "../../../db/schema.js";
 import type { BestMoment, PageItem, SummaryLink } from "../../routes/analyses.js";
 import { BestMoments, BestViewer } from "./BestMoments.js";
+import type { Persona } from "../../../analysis/personas.js";
 import type { Progress } from "../../progress.js";
 import type { Viewer } from "../../auth/session.js";
 import { itemAnchor, momentUrl, Timeline } from "./Timeline.js";
@@ -33,6 +34,8 @@ type Props = {
   best?: BestMoment[];
   // The tl;dr box's "Only watch this video if…" line, once written (only analyses from 2026-12-02 on have one).
   watchIf?: string | null;
+  // The personas the video is for, once chosen (only analyses from 2026-12-02 on have them).
+  personas?: Persona[];
 };
 
 // One chip per kind of extracted item, in page order.
@@ -529,7 +532,9 @@ export const AnalysisPage: FC<Props> = (data) => {
         <Summary {...data} v={v.summary} />
         <Timeline source={source} moments={moments} live={progress.live} v={v.timeline} />
 
-        {((data.best && data.best.length > 0) || data.watchIf) && <BestMoments best={data.best ?? []} watchIf={data.watchIf ?? null} source={source} playable={playable} />}
+        {((data.best && data.best.length > 0) || data.watchIf || (data.personas && data.personas.length > 0)) && (
+          <BestMoments best={data.best ?? []} watchIf={data.watchIf ?? null} personas={data.personas ?? []} source={source} playable={playable} />
+        )}
         {SECTIONS.map((def, at) => (
           <Section data={data} def={def} v={v[def.id as PartName]} linkX={linkAt[at]} />
         ))}

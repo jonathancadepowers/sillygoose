@@ -103,6 +103,11 @@ export const analyses = pgTable(
     // the video is worth watching for, finishing that phrase. Null until written,
     // and on analyses made before 2026-12-02.
     watchIf: text("watch_if"),
+    // Who the video is for, shown as chips in the tl;dr box (src/analysis/personas.ts):
+    // the ids of up to three of the twelve personas in docs/personas.md, most fitting
+    // first. Empty when the video is for none of them; null until chosen, when
+    // choosing failed, and on analyses made before 2026-12-02.
+    personas: text("personas").array(),
     rawExtraction: jsonb("raw_extraction").$type<unknown>(), // model output, for debugging
     usage: jsonb("usage").$type<Record<string, number>>().default({}),
     // Who asked for it: a keyed hash of the visitor's address, never the

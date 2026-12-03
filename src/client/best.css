@@ -1,6 +1,7 @@
-/* The tl;dr box (BestMoments.tsx): the "Only watch this video if…" line
-   (watchIf.ts) and the Best Three Moments (best.ts). A section like the
-   others, in yellow, before the tools; and the viewer its moments open. */
+/* The tl;dr box (BestMoments.tsx): who the video is for (personas.ts), the
+   "Only watch this video if…" line (watchIf.ts) and the Best Three Moments
+   (best.ts). A section like the others, in yellow, before the tools; and the
+   viewer its moments open. */
 .block-yellow { --block-color: var(--yellow); }
 .block-yellow + .block { --link-dot: var(--yellow); }
 
@@ -16,6 +17,24 @@
 /* The line runs the box's full width and breaks only where it runs out of room. */
 .tldr-if { margin: 0; font-size: 24px; font-weight: 800; font-stretch: 90%; line-height: 1.3; color: var(--ink); }
 .tldr-best-part .best-list { margin-top: 2px; }
+/* "Who It's For": a yellow chip for each persona, most fitting first. A chip
+   is a button that goes nowhere; its note (the persona's definition, in the
+   site's charcoal) opens under it when it is pointed at (after 0.25s), at once
+   when it is tabbed to, and on a tap (site.ts), and lies over what is below.
+   A name never breaks; the chips wrap instead. */
+.tldr-who { position: relative; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tldr-who > li { position: relative; display: flex; }
+.who-chip { display: inline-flex; align-items: center; height: 28px; padding: 1px 10px 0; border: 0; border-radius: 0; font-family: inherit; white-space: nowrap; cursor: default; transition: box-shadow 0.18s ease; -webkit-tap-highlight-color: transparent; }
+.who-chip:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.who-note { position: absolute; z-index: 30; left: 0; top: calc(100% + 7px); width: max-content; max-width: 340px; padding: 10px 12px 11px; font-size: 13px; font-weight: 500; line-height: 1.45; letter-spacing: 0; text-transform: none; color: var(--block-head-ink); background: var(--block-head-bg); pointer-events: none; display: none; /* not just invisible: a hidden one would still widen a phone's page */ }
+.who-chip:focus-visible + .who-note, .tldr-who > li[data-open] .who-note { display: block; animation: tip-in 0.15s ease both; }
+.tldr-who > li[data-open] .who-chip { box-shadow: inset 0 0 0 1.5px var(--ink); }
+@media (hover: hover) {
+  .who-chip:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .who-chip:hover + .who-note { display: block; animation: tip-in 0.15s ease 0.25s both; }
+}
+/* Escape puts it away until the pointer or focus leaves the chip. */
+.tldr-who > li[data-closed] .who-note { display: none; }
 .best-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
 .best-one { display: flex; flex-direction: column; gap: 8px; padding: 14px 14px 16px; border-radius: 8px; background: var(--block-bg); box-shadow: inset 0 0 0 1px var(--rule); }
 .best-top { display: flex; align-items: center; gap: 8px; }
@@ -29,6 +48,10 @@
   .best-watch { margin-right: 12px; }
   .best-body { padding: 16px 12px 12px; }
   .tldr-if { font-size: 20px; }
+  /* On a phone a note runs the full width of the chip row, just under it, so it never leaves the screen. */
+  .who-chip { height: 32px; }
+  .tldr-who > li { position: static; }
+  .who-note { left: 0; right: 0; width: auto; max-width: none; }
   .best-list { grid-template-columns: minmax(0, 1fr); }
 }
 
