@@ -74,22 +74,15 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
       li.toggleAttribute("data-out", !(t >= s && (t < e || k === chItems.length - 1)));
     });
   }
-  // True when a point is under the waterline of a strip with chapters: the chapters' ground.
-  function onChapters(clientY: number): boolean {
-    if (!chItems.length) return false;
-    return clientY - root.getBoundingClientRect().top >= layout().rise + 1;
+  // The chapter whose link is under the pointer, or -1. The links own the cut line and the strip
+  // under it, and whatever is under the pointer is what a click or a tap goes to, so lighting is
+  // decided by the same element the browser will send the click to, never by a measurement that
+  // can disagree with it by a fraction of a pixel.
+  function chapterUnder(target: EventTarget | null): number {
+    const link = target instanceof Element ? target.closest<HTMLAnchorElement>(".rp-ch") : null;
+    return link ? chLinks.indexOf(link) : -1;
   }
-  // The chapter whose stretch of the time axis is under a point, or -1.
-  function chapterAt(clientX: number): number {
-    if (!chItems.length) return -1;
-    const L = layout();
-    const box = root.getBoundingClientRect();
-    const x = (clientX - box.left) / (box.width / L.width); // px at the layout's width
-    const t = ((x - L.axisStart) / L.axisSpan) * L.duration;
-    if (t < 0 || t > L.duration) return -1;
-    for (let k = chSpan.length - 1; k >= 0; k--) if (t >= chSpan[k]![0]) return k;
-    return -1;
-  }
+
 
   function setActive(i: number): void {
     if (i >= 0) setChapter(-1);
@@ -129,12 +122,15 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
   root.addEventListener("pointermove", (e) => {
     lastPointer = e.pointerType || "mouse";
     if (lastPointer === "touch") return;
-    if (onChapters(e.clientY)) {
-      // Below the waterline: the chapter there, if any.
+    const k = chapterUnder(e.target);
+    if (k >= 0) {
+      // On the cut line or under it: the chapter there.
       setActive(-1);
-      setChapter(chapterAt(e.clientX));
+      setChapter(k);
       return;
     }
+    // A lit caption keeps what it names lit while the pointer is on it.
+    if (e.target instanceof Element && e.target.closest(".rp-cap-in")) return;
     const i = pick(e.clientX, e.clientY, 14);
     if (i !== undefined) {
       // Above the waterline: a ring, or nothing (and then no chapter either).
@@ -159,10 +155,9 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
       chArmed = chapter;
       return;
     }
-    // Anywhere else below the waterline of a video with chapters (the cut line, and the strip
-    // under it where no caption is showing), a tap goes to the chapter under the finger: a first
-    // tap lights it, a second plays it.
-    const k = onChapters(e.clientY) ? chapterAt(e.clientX) : -1;
+    // Anywhere else on the cut line or under it (where no caption is showing), a tap goes to
+    // the chapter under the finger: a first tap lights it, a second plays it.
+    const k = chapterUnder(e.target);
     const i = k >= 0 ? undefined : pick(e.clientX, e.clientY, 26);
     if (k >= 0) {
       chArmed = k === chapter ? k : -1;

@@ -84,16 +84,15 @@ const rule = (selector: string) => {
 };
 const prop = (body: string, name: string) => body.match(new RegExp(`(^|[\\s;])${name}\\s*:\\s*([^;]+);`))?.[2]?.trim();
 
-test("design: a chapter's ground starts under the waterline, and the line drawn above it lets the ripples have their side", () => {
+test("design: the whole cut line belongs to the chapters (Jonathan, 2 Dec), and the chapters sit over the waterline", () => {
   const ch = rule(".rp-ch");
   const top = prop(ch, "top")!;
   assert.match(top, /var\(--_rise\)/, "a chapter is placed from the waterline");
   const offset = Number(top.match(/var\(--_rise\)\s*([+-])\s*(\d+(?:\.\d+)?)px/)?.slice(1).join("") ?? "0");
-  assert.ok(offset >= 0, `a chapter's clickable ground does not reach above the waterline (top: ${top})`);
+  assert.equal(offset, -2, `a chapter's ground starts at the top of the 3px cut line (top: ${top})`);
   const bar = rule(".rp-ch-bar");
-  assert.equal(prop(bar, "pointer-events"), "none", "the drawn segment does not take clicks meant for the ripples");
   assert.equal(prop(bar, "height"), "3px", "the cut line is 3px at rest");
-  // The chapters sit over the waterline and its ruler, so a click under the line reaches them.
+  // The chapters sit over the waterline and its ruler, so a click on or under the line reaches them.
   const base = Number(prop(rule(".rp-base"), "z-index"));
   assert.ok(Number(prop(ch, "z-index")) > base, "chapters are layered over the waterline");
 });

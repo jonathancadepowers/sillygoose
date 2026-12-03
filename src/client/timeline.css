@@ -414,29 +414,28 @@
   z-index: 100002;                 /* over the waterline, its ruler and the drop ticks, under the captions */
   left: calc(100% * (var(--_a0) + var(--s) * (var(--_a1) - var(--_a0))));
   width: calc(100% * (var(--e) - var(--s)) * (var(--_a1) - var(--_a0)));
-  top: calc(var(--_rise) + 1px);   /* from just under the waterline: above it belongs to the rings */
-  height: var(--below);
+  top: calc(var(--_rise) - 2px);   /* from the top of the cut line: the whole line is the chapters' */
+  height: calc(var(--below) + 3px);
   outline: none;
   -webkit-tap-highlight-color: transparent;
 }
 .rp-ch-bar {
   position: absolute;
   left: 3px; right: 0;           /* the gap that cuts it from the chapter before */
-  top: -3px;                     /* on the waterline: its lower edge is the hairline's */
+  top: 0;                        /* its lower edge is the hairline's */
   height: 3px;
-  pointer-events: none;          /* the part above the waterline belongs to the rings */
   background: var(--ink);
   transition: background-color 0.15s ease, top 0.15s ease, height 0.15s ease;
   animation: rp-fade-in 0.9s ease 0.5s backwards;
 }
 .rp-ch-item:first-child .rp-ch-bar { left: 0; }
 .rp[data-chap] .rp-ch-bar { background: #c6c1b6; }   /* the ruler's grey */
-.rp-ch-item[data-on] .rp-ch-bar { background: var(--ink); top: -4px; height: 5px; }
+.rp-ch-item[data-on] .rp-ch-bar { background: var(--ink); top: -1px; height: 5px; }
 .rp .rp-ch:focus-visible::after {   /* the ripples' focus ring, around the segment */
   content: "";
   position: absolute;
   left: 1px; right: -2px;
-  top: -6px;
+  top: -3px;
   height: 11px;
   box-shadow: 0 0 0 2px var(--ground), 0 0 0 4px var(--ink);
 }
