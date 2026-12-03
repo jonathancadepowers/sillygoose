@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { BestMoments } from "./BestMoments.js";
 import { tidyWatchIf } from "../../../analysis/watchIf.js";
+import { personasOf } from "../../../analysis/personas.js";
 import type { BestMoment } from "../../routes/analyses.js";
 
 // The tl;dr box as the spec for it reads: a "tl;dr" header; "Only Watch This
@@ -97,4 +98,69 @@ test("the line as kept starts with you, has no exclamation marks and never repea
   assert.ok(!tidyWatchIf("you want this! Really!")!.includes("!"));
   assert.equal(tidyWatchIf("This video is great for everyone."), null);
   assert.equal(tidyWatchIf(""), null);
+});
+
+// "Who It's For": the persona chips (personas.ts), first in the box.
+const three = personasOf(["new-model-early-adopter", "science-curious-onlooker", "self-reliant-sysadmin"]);
+
+test("the persona chips come first, under Who It’s For, most fitting first, then the line, then the moments", async () => {
+  const t = text(await render({ personas: three }));
+  const at = (s: string) => t.indexOf(s);
+  for (const s of ["Who It’s For", "New-model early adopter", "Science-curious onlooker", "Self-reliant sysadmin"]) assert.ok(at(s) >= 0, `${s} is shown`);
+  assert.ok(at("Who It’s For") < at("New-model early adopter"));
+  assert.ok(at("New-model early adopter") < at("Science-curious onlooker") && at("Science-curious onlooker") < at("Self-reliant sysadmin"));
+  assert.ok(at("Self-reliant sysadmin") < at("Only Watch This Video If…"));
+  assert.ok(at("Only Watch This Video If…") < at("Best Three Moments"));
+});
+
+test("each chip is a button that goes nowhere, described by its persona's definition", async () => {
+  const html = await render({ personas: three.slice(0, 2) });
+  const chips = [...html.matchAll(/<button[^>]*class="chip chip-yellow who-chip"[^>]*>([\s\S]*?)<\/button>/g)];
+  assert.equal(chips.length, 2);
+  assert.deepEqual(chips.map((m) => m[1]!.trim()), ["New-model early adopter", "Science-curious onlooker"]);
+  for (const m of chips) {
+    assert.match(m[0], /type="button"/);
+    const id = m[0].match(/aria-describedby="([^"]+)"/)![1];
+    const note = html.match(new RegExp(`<span class="who-note" role="tooltip" id="${id}">([\\s\\S]*?)</span>`));
+    assert.ok(note, `the note ${id} is there`);
+  }
+  assert.ok(html.includes("Someone who tries each frontier model in the week it ships and keeps a running sense of which one is best."));
+  assert.ok(!/<a[^>]*who-chip/.test(html), "a chip is not a link");
+  assert.ok(!html.includes("They code a little"), "only the first sentence");
+});
+
+test("no personas: no chips, no Who It’s For label, no empty part", async () => {
+  for (const personas of [[], undefined]) {
+    const html = await render({ personas });
+    assert.ok(!html.includes("Who It"));
+    assert.ok(!html.includes("tldr-who") && !html.includes("who-chip") && !html.includes("who-note"));
+    assert.match(html, /<div class="block-body best-body"><div class="tldr-part tldr-if-part">/);
+  }
+});
+
+test("personas alone: the box holds just the chips, with no Watch All 3", async () => {
+  const html = await render({ personas: three.slice(0, 1), watchIf: null, best: [] });
+  assert.equal([...html.matchAll(/who-chip/g)].length, 1);
+  assert.ok(!html.includes("Only Watch This Video If") && !html.includes("Best Three Moments") && !html.includes("Watch All 3"));
+});
+
+test("a chip's name never breaks, the chips wrap, and on a phone the note runs the row's width", () => {
+  const css = readFileSync(new URL("../../../client/best.css", import.meta.url), "utf8");
+  const phoneAt = css.indexOf("@media (max-width: 760px)");
+  const wide = css.slice(0, phoneAt);
+  const phone = css.slice(phoneAt);
+  assert.match(wide, /\.tldr-who\s*\{[^}]*flex-wrap:\s*wrap/);
+  assert.match(wide, /\.who-chip\s*\{[^}]*white-space:\s*nowrap/);
+  assert.match(wide, /\.who-note\s*\{[^}]*max-width:\s*340px/);
+  assert.match(phone, /\.tldr-who > li\s*\{[^}]*position:\s*static/);
+  assert.match(phone, /\.who-note\s*\{[^}]*left:\s*0;\s*right:\s*0/);
+});
+
+test("persona chips are drawn by the tl;dr box alone", () => {
+  const pages = new URL("./", import.meta.url);
+  for (const f of readdirSync(pages).filter((f) => f.endsWith(".tsx") && !f.endsWith(".test.tsx"))) {
+    const src = readFileSync(new URL(f, pages), "utf8");
+    if (f === "BestMoments.tsx") assert.ok(src.includes("who-chip"));
+    else assert.ok(!src.includes("who-chip") && !src.includes("chipName("), `${f} draws persona chips`);
+  }
 });

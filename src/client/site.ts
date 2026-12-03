@@ -98,6 +98,55 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") document.querySelectorAll(".tip-press[data-open]").forEach(shutNote);
 });
 
+// The tl;dr box's persona chips (BestMoments.tsx): pointing at one or tabbing
+// to it shows its definition (see best.css). A tap shows it too, for phones,
+// where nothing is pointed at: one is open at a time, and a second tap, a tap
+// anywhere else, the pointer or focus leaving it, or Escape puts it away. Escape also
+// puts away the one pointed at or focused, until the pointer or focus leaves.
+document.addEventListener("click", (e) => {
+  const target = e.target instanceof Element ? e.target : null;
+  const chip = target?.closest(".who-chip")?.parentElement ?? null;
+  document.querySelectorAll(".tldr-who > li[data-open]").forEach((open) => {
+    if (open !== chip) open.removeAttribute("data-open");
+  });
+  // Enter and Space (a click with no press count) do nothing: focus already shows the note.
+  if (!chip || e.detail === 0) return;
+  chip.removeAttribute("data-closed");
+  chip.toggleAttribute("data-open");
+});
+const leaveChip = (e: MouseEvent | FocusEvent) => {
+  const chip = e.target instanceof Element ? e.target.closest<HTMLElement>(".tldr-who > li") : null;
+  if (!chip || (e.relatedTarget instanceof Node && chip.contains(e.relatedTarget))) return;
+  chip.removeAttribute("data-closed");
+  chip.removeAttribute("data-open");
+};
+document.addEventListener("mouseout", leaveChip);
+document.addEventListener("focusout", leaveChip);
+// Where a note hangs from its chip (wider than a phone), it starts at the chip's
+// left edge; when that would run it off the right of the screen (a narrow
+// window, a last chip), it moves left just enough to keep 16px clear.
+const wideNotes = window.matchMedia("(min-width: 761px)");
+const fitNote = (e: Event) => {
+  const chip = e.target instanceof Element ? e.target.closest<HTMLElement>(".tldr-who > li") : null;
+  const note = chip?.querySelector<HTMLElement>(".who-note");
+  if (!chip || !note) return;
+  note.style.left = "";
+  if (!wideNotes.matches) return;
+  const shown = note.style.display;
+  note.style.display = "block"; // measured even before it shows
+  const at = note.getBoundingClientRect();
+  note.style.display = shown;
+  const over = at.right - (document.documentElement.clientWidth - 16);
+  if (over > 0) note.style.left = `${-Math.min(over, Math.max(at.left - 16, 0))}px`;
+};
+document.addEventListener("mouseover", fitNote);
+document.addEventListener("focusin", fitNote);
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  document.querySelectorAll(".tldr-who > li[data-open]").forEach((open) => open.removeAttribute("data-open"));
+  document.querySelectorAll(".tldr-who > li:hover, .tldr-who > li:focus-within").forEach((chip) => chip.setAttribute("data-closed", ""));
+});
+
 // On a phone: the summary starts at four lines with Read More, and once the
 // chips under the title scroll away, a bar of the sections (their count chips)
 // stays at the top of the screen.
