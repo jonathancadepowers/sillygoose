@@ -4,6 +4,9 @@
 // since a channel's feed only reaches back fifteen videos. A video already
 // here is left alone, except that its channel and date are filled in when
 // they are missing, so that a report counts it. Safe to run again.
+// A video under two minutes is passed over, as the regular look does
+// (src/ingest/length.ts), and one whose length YouTube will not say is left
+// for the next run.
 //   locally:     npx tsx src/worker/backfill.ts <file> [--dry] [--most N]
 //   production:  node dist/worker/backfill.js <file> [--dry] [--most N]
 // --dry: only says what it would do. --most N: queue at most N (default 25).
@@ -17,6 +20,8 @@ import { getQueue } from "../db/queue.js";
 import { analyses, sources } from "../db/schema.js";
 import { loadFollowed } from "../ingest/followed.js";
 import { findOrCreateAnalysis } from "../web/routes/analyses.js";
+import { tooShort, videoLength } from "../ingest/length.js";
+import { askedByPerson } from "../ingest/run.js";
 
 const args = process.argv.slice(2);
 const dry = args.includes("--dry");
@@ -31,7 +36,7 @@ const List = z.object({ videos: z.array(z.object({ id: z.string().regex(/^[A-Za-
 const list = List.parse(JSON.parse(readFileSync(file, "utf8")));
 const followed = new Set((await loadFollowed()).map((c) => c.id));
 
-const n = { here: 0, filled: 0, running: 0, queued: 0, again: 0, held: 0, skipped: 0 };
+const n = { here: 0, filled: 0, running: 0, queued: 0, again: 0, held: 0, skipped: 0, brief: 0, unknown: 0 };
 for (const v of list.videos) {
   if (v.skip || !followed.has(v.channelId)) {
     n.skipped++;
@@ -40,6 +45,8 @@ for (const v of list.videos) {
   const published = new Date(v.published);
   const known = await db.query.sources.findFirst({ where: and(eq(sources.kind, "youtube"), eq(sources.externalId, v.id)), columns: { id: true, channelId: true, publishedAt: true, durationSeconds: true } });
   let failed = false;
+  let byPerson = false;
+  let seconds: number | null = known?.durationSeconds && known.durationSeconds > 0 ? known.durationSeconds : null;
   if (known) {
     if (!known.channelId || !known.publishedAt) {
       n.filled++;
@@ -60,6 +67,26 @@ for (const v of list.videos) {
       continue;
     }
     failed = !!latest;
+    // A failed video a person asked for is tried again whatever its length.
+    byPerson = failed && (await askedByPerson(known.id));
+  }
+  // Under two minutes: passed over. The length is learned before anything is spent on it, from
+  // what is stored or else from YouTube; when YouTube will not say, the video waits for the next run.
+  if (!byPerson) {
+    if (seconds == null) {
+      seconds = await videoLength(v.id);
+      if (seconds == null) {
+        n.unknown++;
+        console.log(`[backfill] left for the next run (YouTube would not say how long it is) ${v.id} | ${v.published.slice(0, 10)} | ${v.title}`);
+        continue;
+      }
+      if (known && !dry) await db.update(sources).set({ durationSeconds: seconds }).where(eq(sources.id, known.id));
+    }
+    if (tooShort(seconds)) {
+      n.brief++;
+      console.log(`[backfill] under two minutes, passed over ${v.id} | ${v.published.slice(0, 10)} | ${v.title}`);
+      continue;
+    }
   }
   if (room <= 0) {
     n.held++;
@@ -70,10 +97,10 @@ for (const v of list.videos) {
   else n.queued++;
   console.log(`[backfill] ${dry ? "would queue" : "queued"}${failed ? " (failed before)" : ""} ${v.id} | ${v.published.slice(0, 10)} | ${v.title}`);
   if (dry) continue;
-  const started = await findOrCreateAnalysis(v.id, { ours: true, channelId: v.channelId, publishedAt: published });
+  const started = await findOrCreateAnalysis(v.id, { ours: true, channelId: v.channelId, publishedAt: published, durationSeconds: seconds });
   if ("refused" in started) throw new Error(started.refused);
 }
-console.log(`[backfill] ${list.videos.length} listed: ${n.here} already here, ${n.running} being analysed, ${n.queued} queued, ${n.again} tried again, ${n.held} held for the next run, ${n.skipped} skipped, ${n.filled} had their channel and date filled in${dry ? " (dry run: nothing changed)" : ""}`);
+console.log(`[backfill] ${list.videos.length} listed: ${n.here} already here, ${n.running} being analysed, ${n.queued} queued, ${n.again} tried again, ${n.held} held for the next run, ${n.skipped} skipped, ${n.brief} under two minutes passed over, ${n.unknown} left for the next run (length not known), ${n.filled} had their channel and date filled in${dry ? " (dry run: nothing changed)" : ""}`);
 if (!dry) await (await getQueue()).stop();
 await pool.end();
 process.exit(0);

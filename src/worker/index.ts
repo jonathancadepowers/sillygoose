@@ -41,7 +41,7 @@ async function main() {
       const startedAt = new Date();
       try {
         const r = await ingestNewest({ most: config.INGEST_MOST, quiet: true });
-        console.log(`[ingest] looked at ${r.channels} channels: ${r.queued} new videos queued, ${r.retried} tried again, ${r.held} held, ${r.failed} channels failed`);
+        console.log(`[ingest] looked at ${r.channels} channels: ${r.queued} new videos queued, ${r.retried} tried again, ${r.brief ?? 0} under two minutes passed over, ${r.held} held, ${r.failed} channels failed`);
         await recordCheck("scheduled", startedAt, r);
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);

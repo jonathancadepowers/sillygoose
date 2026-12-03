@@ -1,5 +1,5 @@
 {
-  "id": "792f65a3-0eea-423b-b3ec-7a86909cefc9",
+  "id": "4272487b-905d-42c2-8616-00fd5f7954c1",
   "prevId": "72c215b2-2101-4912-baff-292aad60e093",
   "version": "7",
   "dialect": "postgresql",
@@ -72,9 +72,9 @@
           "primaryKey": false,
           "notNull": false
         },
-        "chapters": {
-          "name": "chapters",
-          "type": "jsonb",
+        "personas": {
+          "name": "personas",
+          "type": "text[]",
           "primaryKey": false,
           "notNull": false
         },

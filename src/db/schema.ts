@@ -103,6 +103,11 @@ export const analyses = pgTable(
     // the video is worth watching for, finishing that phrase. Null until written,
     // and on analyses made before 2026-12-02.
     watchIf: text("watch_if"),
+    // Who the video is for, shown as chips in the tl;dr box (src/analysis/personas.ts):
+    // the ids of up to three of the twelve personas in docs/personas.md, most fitting
+    // first. Empty when the video is for none of them; null until chosen, when
+    // choosing failed, and on analyses made before 2026-12-02.
+    personas: text("personas").array(),
     // The video divided into named parts (src/analysis/chapters.ts): its maker's YouTube chapters
     // when the description has them, otherwise the model's. Null: none (a short video, a failed
     // call, or an analysis from before chapters were made).
@@ -467,9 +472,11 @@ export const editionReviews = pgTable("edition_reviews", {
 // Each look at the followed channels for new videos (src/ingest/run.ts), every few hours or run
 // by hand, and what it found and did, shown at /admin/checks. Kept for 14 days. `counts`: the
 // totals of the look; `events`: each video it queued, tried again or held, and each channel it
-// could not read. `error`: why the look as a whole failed, when it did.
-export type CheckEvent = { what: "queued" | "retried" | "held" | "unsure" | "failed"; channel: string; videoId?: string; title?: string; published?: string; error?: string };
-export type CheckCounts = { channels: number; queued: number; retried: number; here: number; shorts: number; held: number; failed: number };
+// could not read. `error`: why the look as a whole failed, when it did. `unknown`: a video left for
+// the next look because YouTube would not say how long it is. `brief`: how many videos under two
+// minutes were passed over (src/ingest/length.ts); missing from looks made before that rule.
+export type CheckEvent = { what: "queued" | "retried" | "held" | "unsure" | "unknown" | "failed"; channel: string; videoId?: string; title?: string; published?: string; error?: string };
+export type CheckCounts = { channels: number; queued: number; retried: number; here: number; shorts: number; brief?: number; held: number; failed: number };
 export const ingestChecks = pgTable("ingest_checks", {
   id: uuid("id").primaryKey().defaultRandom(),
   trigger: text("trigger").notNull(), // scheduled | manual

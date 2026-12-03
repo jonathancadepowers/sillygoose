@@ -30,6 +30,7 @@ import { settleIdentities } from "./identity.js";
 import { shortenLong } from "./shorten.js";
 import { pickBestMoments } from "./best.js";
 import { writeWatchIf } from "./watchIf.js";
+import { tagPersonas } from "./personas.js";
 import { findChapters, saveChapters } from "./chapters.js";
 import { PIPELINE_VERSION } from "./version.js";
 
@@ -469,8 +470,17 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     await identity;
     await fitting;
     // Then the tl;dr box: the Best Three Moments, chosen from all of the above
-    // (best.ts), and beside them the "Only watch this video if…" line (watchIf.ts).
+    // (best.ts), and beside them the "Only watch this video if…" line (watchIf.ts)
+    // and the personas the video is for (personas.ts). If any of them fails, the
+    // analysis still completes and the box shows the rest.
     const video = { title: source.title, channel: source.channelName };
+    const personas = tagPersonas(analysisId, llm, video).then(
+      (p) => {
+        usage = addUsage(usage, p.usage);
+        console.log(`[pipeline] ${analysisId} personas: ${p.personas ? p.personas.join(", ") || "none" : "not chosen"}`);
+      },
+      (err) => console.warn(`[pipeline] ${analysisId} personas failed: ${err instanceof Error ? err.message : err}`),
+    );
     const watchIf = writeWatchIf(analysisId, llm, video).then(
       (w) => {
         usage = addUsage(usage, w.usage);
@@ -486,6 +496,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
       console.warn(`[pipeline] ${analysisId} best three failed: ${err instanceof Error ? err.message : err}`);
     }
     await watchIf;
+    await personas;
     mark("sweep");
     await chaptering;
     await writing;

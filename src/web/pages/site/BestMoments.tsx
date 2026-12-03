@@ -5,15 +5,20 @@ import { momentUrl } from "./Timeline.js";
 import type { BestMoment } from "../../routes/analyses.js";
 import type { Marks } from "../../notebook.js";
 import { MarkButtons } from "./MarkButtons.js";
+import { chipName, definition, type Persona } from "../../../analysis/personas.js";
 
-// The tl;dr box, before the video's tools, terms and tips. First, under "Only
-// Watch This Video If…", the line saying who the video is worth watching for
-// (src/analysis/watchIf.ts); then, under "Best Three Moments", the three
-// moments (src/analysis/best.ts): three cards, each with why it is worth the
-// time and a press to play it here. "Watch All 3" opens the viewer below: the
-// video on this page with the three as columns under it, and the reader moves
-// from one to the next when they choose (src/client/best.ts). A video with
-// only one of the two shows only that one.
+// The tl;dr box, before the video's tools, terms and tips. First, under "Who
+// It's For", a chip for each persona the video is for, most fitting first
+// (src/analysis/personas.ts): a button, not a link, whose note (the first
+// sentence of the persona's description) shows when it is pointed at, tabbed
+// to or tapped (src/client/site.ts). Then, under "Only Watch This Video If…",
+// the line saying who the video is worth watching for (src/analysis/watchIf.ts);
+// then, under "Best Three Moments", the three moments (src/analysis/best.ts):
+// three cards, each with why it is worth the time and a press to play it here.
+// "Watch All 3" opens the viewer below: the video on this page with the three
+// as columns under it, and the reader moves from one to the next when they
+// choose (src/client/best.ts). A video without one of the three parts shows
+// only the others, in the same order.
 
 const KIND: Record<string, { word: string; color: string }> = {
   tool: { word: "Tool", color: "blue" },
@@ -24,9 +29,10 @@ const KIND: Record<string, { word: string; color: string }> = {
 export const BestMoments: FC<{
   best: BestMoment[];
   watchIf: string | null;
+  personas?: Persona[];
   source: typeof sources.$inferSelect;
   playable: boolean;
-}> = ({ best, watchIf, source, playable }) => (
+}> = ({ best, watchIf, personas = [], source, playable }) => (
   <section
     class="block block-yellow best"
     id="best"
@@ -58,6 +64,23 @@ export const BestMoments: FC<{
         )}
       </summary>
       <div class="block-body best-body">
+        {personas.length > 0 && (
+          <div class="tldr-part tldr-who-part">
+            <h3 class="tldr-label">Who It’s For</h3>
+            <ul class="tldr-who">
+              {personas.map((p) => (
+                <li>
+                  <button type="button" class="chip chip-yellow who-chip" aria-describedby={`who-${p.id}`}>
+                    {chipName(p)}
+                  </button>
+                  <span class="who-note" role="tooltip" id={`who-${p.id}`}>
+                    {definition(p)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {watchIf && (
           <div class="tldr-part tldr-if-part">
             <h3 class="tldr-label">Only Watch This Video If…</h3>
