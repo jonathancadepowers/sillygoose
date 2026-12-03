@@ -309,6 +309,13 @@
       "when": 1796262694894,
       "tag": "0043_chapters",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796318688705,
+      "tag": "0044_follow_julia_rosenberg",
+      "breakpoints": true
     }
   ]
 }
