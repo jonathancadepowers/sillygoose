@@ -122,6 +122,25 @@ const leaveChip = (e: MouseEvent | FocusEvent) => {
 };
 document.addEventListener("mouseout", leaveChip);
 document.addEventListener("focusout", leaveChip);
+// Where a note hangs from its chip (wider than a phone), it starts at the chip's
+// left edge; when that would run it off the right of the screen (a narrow
+// window, a last chip), it moves left just enough to keep 16px clear.
+const wideNotes = window.matchMedia("(min-width: 761px)");
+const fitNote = (e: Event) => {
+  const chip = e.target instanceof Element ? e.target.closest<HTMLElement>(".tldr-who > li") : null;
+  const note = chip?.querySelector<HTMLElement>(".who-note");
+  if (!chip || !note) return;
+  note.style.left = "";
+  if (!wideNotes.matches) return;
+  const shown = note.style.display;
+  note.style.display = "block"; // measured even before it shows
+  const at = note.getBoundingClientRect();
+  note.style.display = shown;
+  const over = at.right - (document.documentElement.clientWidth - 16);
+  if (over > 0) note.style.left = `${-Math.min(over, Math.max(at.left - 16, 0))}px`;
+};
+document.addEventListener("mouseover", fitNote);
+document.addEventListener("focusin", fitNote);
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   document.querySelectorAll(".tldr-who > li[data-open]").forEach((open) => open.removeAttribute("data-open"));
