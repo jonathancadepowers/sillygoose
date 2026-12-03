@@ -114,6 +114,8 @@ export const Timeline: FC<{ source: Source; moments: Moment[]; chapters?: Chapte
   const narrow = layoutTimeline(items, source.durationSeconds, NARROW);
   const n = wide.rings.length;
   if (n === 0 && !live) return null;
+  // The chapters, one segment of the waterline each (drawn by <Chapters> below).
+  const c = chapters?.length ?? 0;
   // Ids for this strip's title, hidden note and end, unique when a page holds several.
   const uid = wide.rings[0]?.id ?? "live";
   const titleId = `rp-title-${uid}`;
@@ -127,13 +129,26 @@ export const Timeline: FC<{ source: Source; moments: Moment[]; chapters?: Chapte
           end, a small "i" opens a note on how to read the strip (the note is
           the page's own .tip and .pop, as on an entry's example). */}
       <div class="rp-label">
-        {/* The label says what the strip holds: how many insights, and in what. */}
+        {/* The label says what the strip holds: how many chapters (when the
+            line is cut into any) and how many insights, and in what. Each
+            count stays on one line with its word, and "and" with the count
+            after it, so a phone wraps it only between those parts. */}
         <h2 class="rp-title" id={titleId}>
           {n === 0 ? (
             <>Finding this {noun}'s insights</>
-          ) : (
+          ) : c === 0 ? (
             <>
               This {noun} contains <span class="rp-count">{n}</span> insight{n === 1 ? "" : "s"}
+            </>
+          ) : (
+            <>
+              This {noun} contains{" "}
+              <span class="rp-part">
+                <span class="rp-count">{c}</span> chapter{c === 1 ? "" : "s"}
+              </span>{" "}
+              <span class="rp-part">
+                and <span class="rp-count">{n}</span> insight{n === 1 ? "" : "s"}
+              </span>
             </>
           )}
         </h2>
