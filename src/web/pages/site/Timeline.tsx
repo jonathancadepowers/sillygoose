@@ -7,7 +7,6 @@ import {
   frac,
   layoutTimeline,
   NARROW,
-  nestVars,
   ringVars,
   rootVars,
   WIDE,
@@ -32,20 +31,16 @@ export function momentUrl(source: Pick<Source, "kind" | "externalId" | "url">, s
   return source.url;
 }
 
-// One ink tick under the waterline where each nest sits, and a "+N" at the
-// heart of any nest too tall to draw in full.
+// A "+N" at the heart of any nest too tall to draw in full.
 const Drops: FC<{ layout: Layout; variant: "w" | "n" }> = ({ layout, variant }) => (
   <div class={`rp-drops rp-drops-${variant}`} aria-hidden="true">
-    {layout.moments.map((m) => (
-      <>
-        <i style={cssText(nestVars(m, layout))}></i>
-        {m.folded > 0 && (
-          <b class="rp-more" style={`--x:${frac(m.x, layout.width)}`}>
-            +{m.folded}
-          </b>
-        )}
-      </>
-    ))}
+    {layout.moments
+      .filter((m) => m.folded > 0)
+      .map((m) => (
+        <b class="rp-more" style={`--x:${frac(m.x, layout.width)}`}>
+          +{m.folded}
+        </b>
+      ))}
   </div>
 );
 
@@ -166,7 +161,6 @@ export const Timeline: FC<{ source: Source; moments: Moment[]; chapters?: Chapte
                 style={cssText(ringVars(r, m, wide, narrow))}
               >
                 <a class="rp-ring" href={`#${itemAnchor(r.id)}`} aria-label={`${kind} at ${r.time}: ${r.name}`} aria-describedby={noteId}></a>
-                <i class="rp-stem" aria-hidden="true"></i>
                 <span class="rp-cap" aria-hidden="true">
                   <span class="rp-cap-in">
                     <b class="rp-kind">{kind}</b>
@@ -186,7 +180,7 @@ export const Timeline: FC<{ source: Source; moments: Moment[]; chapters?: Chapte
         <Drops layout={wide} variant="w" />
         <Drops layout={narrow} variant="n" />
         {/* 0:00 and the length, placed at the true ends of the time axis by the
-            stylesheet, each beside a fine end mark. */}
+            stylesheet. */}
         <div class="rp-ends" aria-hidden="true">
           <span>0:00</span>
           <span>{formatTime(wide.duration)}</span>
