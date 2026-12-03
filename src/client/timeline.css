@@ -26,6 +26,10 @@
 .rp-label { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
 /* The count in the label is underlined. */
 .rp-count { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+/* With chapters the label has two counts. Each stays on one line with its word
+   ("5 chapters", "and 17 insights"), so where the row is too narrow for all of
+   it (a phone) it wraps only between those parts. */
+.rp-part { white-space: nowrap; }
 .rp-title {
   margin: 0;
   font-size: 11px;
