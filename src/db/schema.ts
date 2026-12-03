@@ -108,6 +108,10 @@ export const analyses = pgTable(
     // first. Empty when the video is for none of them; null until chosen, when
     // choosing failed, and on analyses made before 2026-12-02.
     personas: text("personas").array(),
+    // The video divided into named parts (src/analysis/chapters.ts): its maker's YouTube chapters
+    // when the description has them, otherwise the model's. Null: none (a short video, a failed
+    // call, or an analysis from before chapters were made).
+    chapters: jsonb("chapters").$type<Chapter[]>(),
     rawExtraction: jsonb("raw_extraction").$type<unknown>(), // model output, for debugging
     usage: jsonb("usage").$type<Record<string, number>>().default({}),
     // Who asked for it: a keyed hash of the visitor's address, never the
@@ -147,6 +151,9 @@ export type PartState = "working" | "done" | "failed";
 // finished. sweep: the second look was finished.
 export type AnalysisMarks = Partial<Record<"title" | "extracting" | "summary" | "tool" | "term" | "argument" | "sweep", number>>;
 export type AnalysisParts = Partial<Record<"summary" | "tool" | "term" | "argument" | "sweep", PartState>>;
+
+// One chapter: where it starts, in seconds from the start, and its title. It runs to the next one's start.
+export type Chapter = { seconds: number; title: string };
 
 export type SummaryMention = { text: string; kind: "person" | "organization" | "product"; entityId?: string | null };
 

@@ -31,6 +31,7 @@ import { shortenLong } from "./shorten.js";
 import { pickBestMoments } from "./best.js";
 import { writeWatchIf } from "./watchIf.js";
 import { tagPersonas } from "./personas.js";
+import { findChapters, saveChapters } from "./chapters.js";
 import { PIPELINE_VERSION } from "./version.js";
 
 // From a video's details as the transcript provider gives them: its channel's id, and when it was published.
@@ -76,7 +77,7 @@ async function setStatus(analysisId: string, status: AnalysisStatus, extra: Part
 // nothing (the transcript is cached, so that is only model time).
 // The tools the site knows best: those with a page of their own found for
 // them, the most mentioned first. A spelling reference for the extraction.
-async function knownNames(most = 150): Promise<string[]> {
+export async function knownNames(most = 150): Promise<string[]> {
   const thing = sql<string>`coalesce(${entities.sameAs}, ${entities.id})`;
   const rows = await db
     .select({ id: thing, n: sql<number>`count(${analysisItems.id})::int` })
@@ -115,6 +116,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
       error: null,
       parts: {},
       marks: {},
+      chapters: null,
       enrichmentStatus: "pending",
       enrichmentError: null,
       checkDone: 0,
@@ -255,6 +257,27 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     });
     let usage: LlmUsage = NO_USAGE;
     const duration = source.durationSeconds ?? Infinity;
+    // The chapters, beside the four calls below and never holding them up (chapters.ts): the
+    // maker's own from the description, or else the model's. YouTube's chapters are written in the
+    // description, so this one waits for the video's fuller details however long they take.
+    const chaptering = (async () => {
+      await details.catch(() => undefined);
+      const now = await db.query.sources.findFirst({ where: eq(sources.id, source.id), columns: { metadata: true, durationSeconds: true } });
+      const text = now?.metadata?.description;
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          const found = await findChapters({ llm, user, description: typeof text === "string" ? text : null, duration: now?.durationSeconds ?? source.durationSeconds ?? 0 });
+          if (found.usage) usage = addUsage(usage, found.usage);
+          await saveChapters(analysisId, found.chapters);
+          console.log(`[pipeline] ${analysisId} chapters: ${found.chapters?.length ?? 0} (${found.from})`);
+          return;
+        } catch (err) {
+          usage = addUsage(usage, spentBy(err));
+          console.warn(`[pipeline] ${analysisId} chapters attempt ${attempt} failed: ${err instanceof Error ? err.message : err}`);
+          if (err instanceof LlmError && !err.retryable) return;
+        }
+      }
+    })();
     const position: Record<ItemSection, number> = { tool: 0, term: 0, argument: 0 };
     const known = new Set<string>(); // "section|name", so nothing is saved twice
     const saves: Promise<unknown>[] = [];
@@ -475,6 +498,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     await watchIf;
     await personas;
     mark("sweep");
+    await chaptering;
     await writing;
     await db.update(analyses).set({ usage: { ...usage }, parts: { ...parts }, marks: { ...marks } }).where(eq(analyses.id, analysisId));
   } catch (err) {

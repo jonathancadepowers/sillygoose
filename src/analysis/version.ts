@@ -9,4 +9,5 @@
 //   2026-11-30.1  the whole description, its links followed to where they lead; things shown but not said are tools
 //   2026-12-02.1  the tl;dr box's "Only watch this video if…" line (watchIf.ts)
 //   2026-12-02.2  the tl;dr box's persona chips: who the video is for (personas.ts)
-export const PIPELINE_VERSION = "2026-12-02.2";
+//   2026-12-02.3  chapters: the maker's YouTube chapters from the description, or else the model's (chapters.ts)
+export const PIPELINE_VERSION = "2026-12-02.3";

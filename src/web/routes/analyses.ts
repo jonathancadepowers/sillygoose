@@ -323,6 +323,8 @@ export async function loadPublicAnalysis(publicId: string, replay: Replay | null
         error: failed ? failure!.error : null,
         summary: summarised ? analysis.summary : null,
         summaryMentions: summarised ? analysis.summaryMentions : [],
+        // The chapters were written beside the summary: they appear with it.
+        chapters: summarised ? analysis.chapters : null,
         parts: extracting ? { summary: part("summary"), tool: part("tool"), term: part("term"), argument: part("argument"), ...(complete ? { sweep: at >= times.sweep ? ("done" as const) : ("working" as const) } : {}) } : {},
         enrichmentStatus: extracting ? "running" : "pending",
         enrichmentUsage: {},
