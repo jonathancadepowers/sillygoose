@@ -26,7 +26,7 @@ const startedAt = new Date();
 const r = await ingestNewest({ dry, channels, most });
 // A look run by hand is recorded too (/admin/checks), unless it was only a dry run.
 if (!dry) await recordCheck("manual", startedAt, r);
-console.log(`[ingest] done: ${r.channels} channels, ${r.queued} queued, ${r.retried} tried again, ${r.here} already here, ${r.shorts} Shorts passed over, ${r.held} held for the next look, ${r.failed} channels failed${dry ? " (dry run: nothing queued)" : ""}`);
+console.log(`[ingest] done: ${r.channels} channels, ${r.queued} queued, ${r.retried} tried again, ${r.here} already here, ${r.shorts} Shorts passed over, ${r.brief ?? 0} under two minutes passed over, ${r.held} held for the next look, ${r.failed} channels failed${dry ? " (dry run: nothing queued)" : ""}`);
 if (!dry) await (await getQueue()).stop();
 await pool.end();
 process.exit(0);
