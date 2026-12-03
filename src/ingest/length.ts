@@ -1,6 +1,6 @@
 import { UA } from "./youtube.js";
 
-// How long a video is, learned from YouTube before anything is spent on it. A video the site
+// How long a video is, learned before anything is spent on it. A video the site
 // finds for itself (a followed channel's new one, or one queued by the backfill) is passed over
 // when it is shorter than two minutes: a teaser, a trailer or an announcement, whose breakdown
 // would be thin. Exactly 2:00 is taken. A link a person pastes is analysed whatever its length.
@@ -23,9 +23,30 @@ export function parseLength(html: string, videoId: string): number | null {
   return seconds > 0 ? seconds : null;
 }
 
-// Null when YouTube would not say: the caller leaves the video for the next look rather than guess,
-// as it does with a video that might be a Short.
-export async function videoLength(videoId: string): Promise<number | null> {
+// How long a video whose length could not be learned is held back: while it is younger than this
+// (two looks), it waits for the next look; after that it is taken anyway. A teaser slipping in is a
+// smaller harm than a library that stands still because no length can be had.
+export const HOLD_UNKNOWN_MS = 6 * 3600 * 1000;
+export const holdsForLength = (published: Date, now = Date.now()): boolean => now - published.getTime() < HOLD_UNKNOWN_MS;
+
+// A video's length, from the transcript service first: it answers from the site's server, where
+// YouTube answers the watch page with "Sign in to confirm you're not a bot" and no length. The
+// watch page stands in when the service cannot say (or there is none, as in development). Null
+// when neither will say: the caller holds the video for a while rather than guess (holdsForLength).
+export type LengthService = { fetchMetadata(videoId: string): Promise<{ durationSeconds: number | null }> };
+export async function videoLength(videoId: string, service: LengthService | null): Promise<number | null> {
+  if (service) {
+    try {
+      const seconds = (await service.fetchMetadata(videoId)).durationSeconds;
+      if (seconds != null && seconds > 0) return seconds;
+    } catch (err) {
+      console.warn(`[ingest] the transcript service would not say how long ${videoId} is: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  return watchPageLength(videoId);
+}
+
+async function watchPageLength(videoId: string): Promise<number | null> {
   try {
     const res = await fetch(`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`, { signal: AbortSignal.timeout(15_000), headers: { "user-agent": UA, "accept-language": "en-US,en" } });
     if (!res.ok) return null;
@@ -36,13 +57,36 @@ export async function videoLength(videoId: string): Promise<number | null> {
 }
 
 // What becomes of a video the site found that it has never had, once YouTube has been asked
-// whether it is a Short (`short`) and, if not, how long it is (`seconds`).
+// whether it is a Short (`short`) and, if not, how long it is (`seconds`). One whose length is not
+// known waits ("unknown") only while it is under six hours old (`published`); then it is taken.
 export type NewVideo = "short" | "unsure" | "brief" | "unknown" | "take";
-export function newVideoVerdict(short: boolean | null, seconds: number | null): NewVideo {
+export function newVideoVerdict(short: boolean | null, seconds: number | null, published: Date, now = Date.now()): NewVideo {
   if (short === true) return "short";
   if (short === null) return "unsure";
-  if (seconds == null || seconds <= 0) return "unknown";
+  if (seconds == null || seconds <= 0) return holdsForLength(published, now) ? "unknown" : "take";
   return seconds < MIN_VIDEO_SECONDS ? "brief" : "take";
+}
+
+// A followed video whose analysis failed is tried again (src/ingest/run.ts) while it is under two
+// days old, two hours after its last try, six tries in all, and not over the length limit. The
+// one-time catch-up (src/worker/gap-catchup.ts) lifts the first three: `limits: false`.
+export const RETRY_FOR_MS = 48 * 3600 * 1000; // after publishing
+export const RETRY_GAP_MS = 2 * 3600 * 1000; // between tries
+export const MOST_TRIES = 6;
+export type FailedVideo = { published: Date; lastTry: Date; tries: number; tooLong: boolean };
+export function mayRetry(v: FailedVideo, opts: { limits: boolean }, now = Date.now()): boolean {
+  if (v.tooLong) return false;
+  if (!opts.limits) return true;
+  return now - v.published.getTime() < RETRY_FOR_MS && now - v.lastTry.getTime() > RETRY_GAP_MS && v.tries < MOST_TRIES;
+}
+
+// Whether such a video, the site's own find, is tried again, once its length has been sought
+// (`seconds`: stored or learned): not when under two minutes; held while its length is not known
+// and it is under six hours old; otherwise tried, a length not known included.
+export type Retry = "retry" | "brief" | "unknown";
+export function retryVerdict(seconds: number | null, published: Date, now = Date.now()): Retry {
+  if (seconds == null || seconds <= 0) return holdsForLength(published, now) ? "unknown" : "retry";
+  return tooShort(seconds) ? "brief" : "retry";
 }
 
 // Whether a video already here that the clear-out finds under two minutes is taken off: not when a
