@@ -11,7 +11,7 @@ const prune = () => db.delete(ingestChecks).where(lt(ingestChecks.startedAt, new
 // One look, when it is over: what it found and did, or why it failed as a whole.
 export async function recordCheck(trigger: "scheduled" | "manual", startedAt: Date, result: IngestResult | null, error?: string): Promise<void> {
   try {
-    const counts = result ? { channels: result.channels, queued: result.queued, retried: result.retried, here: result.here, shorts: result.shorts, held: result.held, failed: result.failed } : null;
+    const counts = result ? { channels: result.channels, queued: result.queued, retried: result.retried, here: result.here, shorts: result.shorts, brief: result.brief ?? 0, held: result.held, failed: result.failed } : null;
     await db.insert(ingestChecks).values({ trigger, startedAt, finishedAt: new Date(), counts, events: result?.events ?? [], error: error?.slice(0, 500) ?? null });
     await prune();
   } catch (err) {

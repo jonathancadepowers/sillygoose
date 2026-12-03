@@ -1,9 +1,10 @@
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { config } from "../config.js";
 import { analyses, channels, sources, type CheckCounts, type CheckEvent } from "../db/schema.js";
 import { loadFollowed, type Followed } from "./followed.js";
 import { feedVideos, isShort } from "./youtube.js";
+import { newVideoVerdict, tooShort, videoLength } from "./length.js";
 import { findOrCreateAnalysis } from "../web/routes/analyses.js";
 
 // One look at the followed channels. Every video in a channel's feed that was
@@ -11,6 +12,9 @@ import { findOrCreateAnalysis } from "../web/routes/analyses.js";
 // have, is queued for analysis. A video already here is left alone, so this
 // can run as often as wanted. A followed video whose analysis failed (most
 // often: its captions were not ready yet) is tried again, for two days.
+// A video under two minutes is passed over (src/ingest/length.ts): its length
+// is learned from YouTube before anything is spent on it, and when YouTube
+// will not say, the video is left for the next look.
 // `events`: what it did, a line each (kept with the check: src/ingest/checks.ts).
 export type IngestResult = CheckCounts & { events: CheckEvent[] };
 
@@ -23,7 +27,7 @@ const MOST_TRIES = 6;
 // The channels looked at are the ones on the list at /admin (src/ingest/followed.ts), unless some are named.
 export async function ingestNewest(opts: { dry?: boolean; channels?: Followed[]; quiet?: boolean; most?: number } = {}): Promise<IngestResult> {
   const list = opts.channels ?? (await loadFollowed());
-  const result: IngestResult = { channels: list.length, queued: 0, retried: 0, here: 0, shorts: 0, held: 0, failed: 0, events: [] };
+  const result: IngestResult = { channels: list.length, queued: 0, retried: 0, here: 0, shorts: 0, brief: 0, held: 0, failed: 0, events: [] };
   let room = opts.most ?? 30;
   for (const channel of list) {
     try {
@@ -42,9 +46,23 @@ export async function ingestNewest(opts: { dry?: boolean; channels?: Followed[];
           const [{ n: tries } = { n: 0 }] = await db.select({ n: count() }).from(analyses).where(eq(analyses.sourceId, known.id));
           // A video over the length limit is skipped as a rule, not tried again.
           const tooLong = (known.durationSeconds ?? 0) > config.MAX_VIDEO_SECONDS;
-          const again =
+          let again =
             !tooLong &&
             latest?.status === "failed" && Date.now() - video.published.getTime() < RETRY_FOR_MS && Date.now() - latest.createdAt.getTime() > RETRY_GAP_MS && tries < MOST_TRIES;
+          // So is one under two minutes that the site found itself. One a person asked for keeps its tries.
+          if (again && !(await askedByPerson(known.id))) {
+            let seconds = known.durationSeconds && known.durationSeconds > 0 ? known.durationSeconds : null;
+            if (seconds == null) {
+              seconds = await videoLength(video.videoId);
+              if (seconds == null) {
+                said("unknown");
+                console.warn(`[ingest] ${channel.name}: could not learn how long ${video.videoId} is; left for the next look`);
+                continue;
+              }
+              if (!opts.dry) await db.update(sources).set({ durationSeconds: seconds }).where(eq(sources.id, known.id));
+            }
+            if (tooShort(seconds)) again = false;
+          }
           if (!again) {
             result.here++;
             if (!opts.quiet) console.log(`[ingest] ${channel.name}: already here /a/${known.publicId}${latest?.status === "failed" ? " (failed)" : ""} | ${when} | ${video.title}`);
@@ -62,11 +80,26 @@ export async function ingestNewest(opts: { dry?: boolean; channels?: Followed[];
           continue;
         }
         const short = await isShort(video.videoId);
-        if (short !== false) {
+        // Its length, before anything is spent on it.
+        const seconds = short === false ? await videoLength(video.videoId) : null;
+        const verdict = newVideoVerdict(short, seconds);
+        if (verdict === "short" || verdict === "unsure") {
           // A Short, or YouTube would not say: not taken (the next look asks again).
           result.shorts++;
-          if (short === null) said("unsure");
-          if (short === null) console.warn(`[ingest] ${channel.name}: could not tell whether ${video.videoId} is a Short; left for the next look`);
+          if (verdict === "unsure") said("unsure");
+          if (verdict === "unsure") console.warn(`[ingest] ${channel.name}: could not tell whether ${video.videoId} is a Short; left for the next look`);
+          continue;
+        }
+        if (verdict === "unknown") {
+          // YouTube would not say how long it is: not taken, and not counted as skipped (the next look asks again).
+          said("unknown");
+          console.warn(`[ingest] ${channel.name}: could not learn how long ${video.videoId} is; left for the next look`);
+          continue;
+        }
+        if (verdict === "brief") {
+          // Under two minutes: passed over, and only counted. Nothing is stored, so a pasted link still takes it.
+          result.brief = (result.brief ?? 0) + 1;
+          if (!opts.quiet) console.log(`[ingest] ${channel.name}: under two minutes, passed over ${video.videoId} | ${when} | ${video.title}`);
           continue;
         }
         if (room <= 0) {
@@ -80,7 +113,7 @@ export async function ingestNewest(opts: { dry?: boolean; channels?: Followed[];
           console.log(`[ingest] ${channel.name}: would queue ${video.videoId} | ${when} | ${video.title}`);
           continue;
         }
-        const started = await findOrCreateAnalysis(video.videoId, { ours: true, channelId: channel.id, publishedAt: video.published });
+        const started = await findOrCreateAnalysis(video.videoId, { ours: true, channelId: channel.id, publishedAt: video.published, durationSeconds: seconds });
         if ("refused" in started) throw new Error(started.refused);
         result.queued++;
         said("queued");
@@ -96,5 +129,10 @@ export async function ingestNewest(opts: { dry?: boolean; channels?: Followed[];
     }
   }
   return result;
+}
+
+// Whether a person asked for some run of a video here (the site has recorded who asked since 20 Nov 2026).
+export async function askedByPerson(sourceId: string): Promise<boolean> {
+  return !!(await db.query.analyses.findFirst({ where: and(eq(analyses.sourceId, sourceId), isNotNull(analyses.requester)), columns: { id: true } }));
 }
 void sql;
