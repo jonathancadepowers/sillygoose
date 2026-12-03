@@ -320,7 +320,7 @@ export function rootVars(wide: Layout, narrow: Layout): CssVars {
     ["--sw", `${wide.stroke}px`],
     ["--u", `${wide.unit}px`],
     // Where the time axis starts and ends, as fractions of the column: the
-    // end marks and the 0:00 and length labels are placed from these.
+    // 0:00 and length labels and the chapters are placed from these.
     ["--a0", frac(wide.axisStart, wide.width)],
     ["--a1", frac(wide.axisStart + wide.axisSpan, wide.width)],
     ["--rise-n", `${narrow.rise}px`],

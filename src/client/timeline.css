@@ -36,7 +36,7 @@
 }
 
 .rp {
-  --below: 28px;                /* ticks + one caption row under the waterline */
+  --below: 28px;                /* the room under the waterline: its ruler and one caption row */
   --_rise: var(--rise); --_sw: var(--sw); --_u: var(--u); --_a0: var(--a0); --_a1: var(--a1);
   position: relative;
   isolation: isolate;
@@ -90,7 +90,7 @@
   pointer-events: none;
 }
 
-/* ---- the waterline, its ruler, the drop ticks ---------------------------- */
+/* ---- the waterline and its ruler ----------------------------------------- */
 .rp-base {
   position: absolute;
   z-index: 100000;
@@ -109,46 +109,18 @@
   background-size: calc(var(--_u) * 2) 100%;
   background-position: calc(var(--_u) * 2) 0;
 }
-.rp-drops i {                  /* where each drop landed: the centre of every nest */
-  position: absolute;
-  z-index: 100001;
-  left: calc(100% * var(--x) - 1px);
-  top: calc(var(--_rise) + 1px);
-  width: 2px;
-  height: 5px;
-  background: var(--ink);
-  transform-origin: 50% 0;
-  animation: rp-drop-in 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) var(--d) backwards;
-}
-.rp-drops { pointer-events: none; }
+.rp-drops { pointer-events: none; }   /* holds the "+N" counts, one set per layout */
 .rp-drops-n { display: none; }
 @media (max-width: 640px) { .rp-drops-w { display: none; } .rp-drops-n { display: block; } }
 
-/* ---- the ends of the time axis ---------------------------------------------
+/* ---- end labels and the revealed caption ---------------------------------
    Nests need room to stand, so the time axis is inset from the column's edges
-   (the waterline and its ruler still run the full width). Two fine marks show
-   where 0:00 and the last second really are, and the two labels sit beside
-   them, inside the axis, rather than at the column's edges. */
-.rp::before,
-.rp::after {
-  content: "";
-  position: absolute;
-  z-index: 100001;
-  top: calc(var(--_rise) + 1px);
-  width: 1px;
-  height: 9px;
-  background: var(--ink);
-  pointer-events: none;
-  animation: rp-fade-in 0.9s ease 0.5s backwards;
-}
-/* Each mark sits on a division of the ruler and covers it. */
-.rp::before { left: calc(100% * var(--_a0)); }
-.rp::after { left: calc(100% * var(--_a1)); }
-
-/* ---- end labels and the revealed caption --------------------------------- */
+   (the waterline and its ruler still run the full width). The two labels sit
+   just inside where 0:00 and the last second really are, rather than at the
+   column's edges. */
 .rp-ends {
   position: absolute;
-  left: calc(100% * var(--_a0) + 5px); /* 4px clear of the 1px end mark on each side */
+  left: calc(100% * var(--_a0) + 5px); /* 5px in from 0:00 and 4px in from the last second */
   right: calc(100% * (1 - var(--_a1)) + 4px);
   top: calc(var(--_rise) + 12px);
   display: flex;
@@ -162,18 +134,7 @@
   transition: opacity 0.2s ease;
   animation: rp-fade-in 0.9s ease 0.5s backwards;
 }
-.rp-ends span:last-child { margin-right: -0.09em; }   /* trailing letter-space: keep the last digit 4px from its end mark */
-.rp-stem {                     /* the active nest's drop tick, drawn down to its caption */
-  position: absolute;
-  z-index: 100002;
-  left: calc(100% * var(--_x) - 1px);
-  top: calc(var(--_rise) + 1px);
-  width: 2px;
-  height: 9px;
-  background: var(--ink);
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
+.rp-ends span:last-child { margin-right: -0.09em; }   /* trailing letter-space: keep the last digit 4px from the axis's end */
 /* The caption sits in a full-width row; two spacers share the free space in
    the ratio x : 1 - x, so it slides along with its ring and cannot leave the column. */
 .rp-cap {
@@ -255,15 +216,15 @@
 /* One caption at a time. The lit item shows its caption; a focused ring shows
    its own only while nothing else is lit (the script lights the focused ring
    itself, so this second rule matters mainly without script). */
-.rp-item[data-on] .rp-cap, .rp-item[data-on] .rp-stem, .rp:not([data-on]) .rp-ring:focus-visible ~ .rp-cap, .rp:not([data-on]) .rp-ring:focus-visible ~ .rp-stem { opacity: 1; }
-@media (hover: hover) { .rp:not(.rp-js) .rp-ring:hover ~ .rp-cap, .rp:not(.rp-js) .rp-ring:hover ~ .rp-stem { opacity: 1; } }
+.rp-item[data-on] .rp-cap, .rp:not([data-on]) .rp-ring:focus-visible ~ .rp-cap { opacity: 1; }
+@media (hover: hover) { .rp:not(.rp-js) .rp-ring:hover ~ .rp-cap { opacity: 1; } }
 .rp-item[data-on] .rp-cap-in { pointer-events: auto; cursor: pointer; }
 .rp[data-on] { cursor: pointer; }
 .rp[data-on] .rp-ends, .rp:has(.rp-ring:focus-visible) .rp-ends { opacity: 0; }
 @media (hover: hover) { .rp:not(.rp-js):has(.rp-ring:hover) .rp-ends { opacity: 0; } }
 /* After Escape the focused ring keeps its focus ring, its caption is put
    away, and the end labels come back. */
-.rp[data-quiet] .rp-ring:focus-visible ~ .rp-cap, .rp[data-quiet] .rp-ring:focus-visible ~ .rp-stem { opacity: 0; }
+.rp[data-quiet] .rp-ring:focus-visible ~ .rp-cap { opacity: 0; }
 .rp[data-quiet]:has(.rp-ring:focus-visible) .rp-ends { opacity: 1; }
 
 /* ---- at rest -------------------------------------------------------------
@@ -361,8 +322,6 @@
    set after four seconds and releases the hold if the script never arrived.
    Without JavaScript neither class exists and nothing is held. */
 .js:not(.js-late) .rp:not(.rp-js),
-.js:not(.js-late) .rp:not(.rp-js)::before,
-.js:not(.js-late) .rp:not(.rp-js)::after,
 .js:not(.js-late) .rp:not(.rp-js) *,
 .js:not(.js-late) .rp:not(.rp-js) *::before,
 .js:not(.js-late) .rp:not(.rp-js) *::after { animation-play-state: paused; }
@@ -377,21 +336,19 @@
   to { opacity: 0; transform: scale(1.16); }
 }
 @keyframes rp-base-in { from { clip-path: inset(0 100% -5px 0); } to { clip-path: inset(0 0 -5px 0); } }
-@keyframes rp-drop-in { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes rp-fade-in { from { opacity: 0; } to { opacity: 1; } }
-.rp-still .rp-ring, .rp-still .rp-base, .rp-still .rp-drops i, .rp-still .rp-ends, .rp-still .rp-more,
-.rp-still::before, .rp-still::after { animation: none; }
+.rp-still .rp-ring, .rp-still .rp-base, .rp-still .rp-ends, .rp-still .rp-more { animation: none; }
 /* A ring added while the page is filling in (live.ts marks it) rises by itself. */
 .rp-still .rp-item.rp-new .rp-ring { animation: rp-ring-in 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) backwards; }
 @media (forced-colors: active) {
   .rp .rp-item .rp-ring:focus-visible { outline: 2px solid CanvasText; outline-offset: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rp, .rp::before, .rp::after, .rp *, .rp *::before, .rp *::after { animation: none !important; transition: none !important; }
+  .rp, .rp *, .rp *::before, .rp *::after { animation: none !important; transition: none !important; }
 }
 
 /* ---- chapters -------------------------------------------------------------
-   A video with chapters has the waterline, between its two end marks, drawn
+   A video with chapters has the waterline, from 0:00 to the last second, drawn
    as a heavier line cut into one segment per chapter, with a small gap at the
    start of each after the first, as YouTube's progress bar is. The hairline
    and its ruler stay underneath and show through the gaps.
@@ -411,7 +368,7 @@
 }
 .rp-ch {
   position: absolute;
-  z-index: 100002;                 /* over the waterline, its ruler and the drop ticks, under the captions */
+  z-index: 100002;                 /* over the waterline, its ruler and the "+N" counts, under the captions */
   left: calc(100% * (var(--_a0) + var(--s) * (var(--_a1) - var(--_a0))));
   width: calc(100% * (var(--e) - var(--s)) * (var(--_a1) - var(--_a0)));
   top: calc(var(--_rise) - 2px);   /* from the top of the cut line: the whole line is the chapters' */

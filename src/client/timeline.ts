@@ -330,16 +330,15 @@ export function enhanceTimeline(root: HTMLElement, chips: HTMLElement | null): v
     const drops = root.querySelector<HTMLElement>(narrowNow ? ".rp-drops-n" : ".rp-drops-w");
     if (drops) {
       drops.replaceChildren(
-        ...next.moments.flatMap((m) => {
-          const tick = document.createElement("i");
-          tick.style.cssText = cssText(nestVars(m, next));
-          if (!m.folded) return [tick];
-          const more = document.createElement("b");
-          more.className = "rp-more";
-          more.style.cssText = cssText([nestVars(m, next)[0]!]);
-          more.textContent = `+${m.folded}`;
-          return [tick, more];
-        }),
+        ...next.moments
+          .filter((m) => m.folded > 0)
+          .map((m) => {
+            const more = document.createElement("b");
+            more.className = "rp-more";
+            more.style.cssText = cssText([nestVars(m, next)[0]!]);
+            more.textContent = `+${m.folded}`;
+            return more;
+          }),
       );
     }
     foldAt.clear();
