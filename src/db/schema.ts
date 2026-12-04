@@ -435,10 +435,14 @@ export const sourceViews = pgTable(
 // An editor's note on an edition of the report while it is being argued out:
 // a phrase the editor took issue with and the exchange with the model that
 // wrote the edition (see src/web/editionNotes.ts). Written from the report
-// page by an administrator; the model's turns are added from a Claude Code
-// session (src/worker/note-reply.ts). `key` is the note's short name in the
+// page by an administrator; the model's turns are written through Anthropic's
+// API the moment he sends (src/edition/replies.ts). `key` is the note's short name in the
 // page's address (#note-key); `place` is the paragraph (editions.ts: `where`).
-export type NoteTurn = { who: "editor" | "ai"; text: string; at?: string; fixes?: string[] };
+// A turn of the model's records the model that wrote it and what it cost (`model`, `costUsd`),
+// for the editor alone; answers written before that have neither.
+// `replyState`, while the editor spoke last: "writing" (since `replyStartedAt`, as `replyAttempt`),
+// "failed", or "limit" (the day's limit on replies was reached). Null: nothing is being written.
+export type NoteTurn = { who: "editor" | "ai"; text: string; at?: string; fixes?: string[]; model?: string; costUsd?: number };
 export const editionNotes = pgTable(
   "edition_notes",
   {
@@ -448,6 +452,9 @@ export const editionNotes = pgTable(
     place: text("place").notNull(),
     quote: text("quote").notNull(),
     turns: jsonb("turns").$type<NoteTurn[]>().notNull().default([]),
+    replyState: text("reply_state"),
+    replyAttempt: text("reply_attempt"),
+    replyStartedAt: timestamp("reply_started_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -456,18 +463,42 @@ export const editionNotes = pgTable(
 
 // The editor's review of an edition of the report: a few set questions answered once the
 // edition has been read, on the report page, by an administrator; and the reply of the model
-// that wrote the edition, added from a Claude Code session (src/worker/review-reply.ts). Both
-// are shown to every reader at the foot of the report. `fixes`: what was put right in the
-// editor's typing (shown to the editor only). One review an edition; answering again replaces it.
+// that wrote the edition, written through Anthropic's API the moment he sends (src/edition/replies.ts).
+// Both are shown to every reader at the foot of the report. `fixes`: what was put right in the
+// editor's typing (shown to the editor only), as are `replyModel` and `replyCostUsd`. The reply's
+// state while there is none is kept as a note's is (`replyState`...). One review an edition;
+// answering again replaces it.
 export type ReviewAnswer = { q: string; rating?: number; text: string };
 export const editionReviews = pgTable("edition_reviews", {
   edition: text("edition").primaryKey(),
   answers: jsonb("answers").$type<ReviewAnswer[]>().notNull(),
   fixes: jsonb("fixes").$type<string[]>().notNull().default([]),
   reply: text("reply"),
+  replyModel: text("reply_model"),
+  replyCostUsd: real("reply_cost_usd"),
+  replyState: text("reply_state"),
+  replyAttempt: text("reply_attempt"),
+  replyStartedAt: timestamp("reply_started_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// What each call for a reply to an editor's note or review cost (src/edition/replies.ts), counted
+// against the day's limit (REPLY_DAILY_USD). Written as the call starts, at the most it may cost,
+// and put right to what it did cost when the answer comes, so a call under way counts too.
+// `note`: the note's key, or null for the review.
+export const editionReplyCosts = pgTable(
+  "edition_reply_costs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    edition: text("edition").notNull(),
+    note: text("note"),
+    model: text("model").notNull(),
+    costUsd: real("cost_usd").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("edition_reply_costs_created").on(t.createdAt)],
+);
 
 // An issue of the report written by the job (src/worker/edition-write.ts), kept here so that it
 // shows on the site with nothing to deploy. Issue 01 is a file in content/editions and is not

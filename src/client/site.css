@@ -2135,6 +2135,23 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .rp-note-wait i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); animation: rp-wait 1.4s ease-in-out infinite; }
 @keyframes rp-wait { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .rp-note-wait i { animation: none; } }
+/* Under each of the model's replies, for the editor alone: the model and what the reply cost. Set like the typo line. */
+.rp-noted-meta { grid-column: 2; margin-top: 4px; font-size: 11px; line-height: 16px; color: #8a857a; font-variant-numeric: tabular-nums; }
+.rp-review-said > .rp-noted-meta { display: block; margin-top: 8px; }
+/* For the editor, in the Waiting line's place when nothing is being written: the reply failed (red),
+   met the day's limit, or was never started (grey). A still dot, and "Try again" at the right. */
+.rp-note-stuck { flex: none; display: flex; align-items: center; gap: 9px; margin: 0; padding: 8px 24px 10px; font-size: 13px; line-height: 18px; color: #6d685e; }
+.rp-note-stuck[hidden] { display: none; }
+.rp-note-stuck i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #8a857a; }
+.rp-note-stuck span { flex: 1 1 auto; min-width: 0; }
+.rp-note-stuck[data-why="failed"] { color: #a3260f; }
+.rp-note-stuck[data-why="failed"] i { background: #a3260f; }
+.rp-note-retry { flex: none; padding: 7px 12px 6px; border: 1px solid #b9b3a6; border-radius: 5px; font: inherit; font-size: 11px; line-height: 1.15; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink); background: none; cursor: pointer; }
+.rp-note-retry:disabled { opacity: 0.35; cursor: default; }
+@media (hover: hover) { .rp-note-retry:not(:disabled):hover { border-color: var(--ink); } }
+.rp-note-retry:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.rp-review-stuck { padding: 14px 0 0; }
+.rp-review-stuck .rp-note-retry { border: 1.5px solid var(--ink); }
 
 /* Toasts, for the editor: a discussion sent to the AI, and whether its answer has come. They stack at
    the bottom left, the newest lowest. The whole toast opens the discussion; the cross puts it away. */
@@ -2188,6 +2205,8 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 @media (hover: hover) { .rp-toast-open:hover strong { text-decoration: underline; text-underline-offset: 3px; } .rp-toast-shut:hover { color: var(--ink); } }
 /* It only slides: a toast must never be left unseen because its entrance did not finish. */
 @keyframes rp-toast-in { from { transform: translateY(10px); } }
+.rp-toast[data-state="failed"] .rp-toast-open i { background: #a3260f; animation: none; }
+.rp-toast[data-state="limit"] .rp-toast-open i, .rp-toast[data-state="stuck"] .rp-toast-open i { background: #8a857a; animation: none; }
 @media (prefers-reduced-motion: reduce) { .rp-toast, .rp-toast-open i { animation: none; } }
 @media print { .rp-toasts { display: none; } }
 /* For the editor only: where a note is written and added to. */
@@ -2326,7 +2345,9 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
   .rp-noted-turns li { grid-template-columns: minmax(0, 1fr); }
   .rp-noted-turns li::after { display: none; }
   /* One column here: the typo line goes under the words, not into a second column of its own. */
-  .rp-noted-fixes { grid-column: 1; }
+  .rp-noted-fixes, .rp-noted-meta { grid-column: 1; }
+  .rp-note-stuck { padding: 8px 16px 10px; }
+  .rp-review-stuck { padding: 14px 0 0; }
 }
 
 /* Subscribe: a small YouTube-red button beside a followed channel (Subscribe.tsx). */

@@ -1,10 +1,12 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { editionReviews, type ReviewAnswer } from "../db/schema.js";
+import { stateOf, type ReplyState } from "../edition/replies.js";
 
 // The editor's review of an edition, at the foot of the report. The editor answers the same
-// few questions after each edition; the model that wrote it replies, from a Claude Code session
-// (src/worker/review-reply.ts), with what it will do about them next time. Everyone can read both.
+// few questions after each edition; the model that wrote it replies the moment he sends them,
+// through Anthropic's API (src/edition/replies.ts), with what it will do about them next time.
+// Everyone can read both; the model and the cost of the reply are for the editor alone.
 
 // `rated`: answered with a mark out of five alone, no words. The others are answered in words alone.
 export const REVIEW_QUESTIONS: { q: string; rated: boolean; hint: string }[] = [
@@ -15,11 +17,14 @@ export const REVIEW_QUESTIONS: { q: string; rated: boolean; hint: string }[] = [
 ];
 export const REVIEW_MOST = 2000; // characters in one answer
 
-export type Review = { answers: ReviewAnswer[]; fixes: string[]; reply: string | null; at: Date };
+// `state`: how the reply stands while there is none (replies.ts).
+export type Review = { answers: ReviewAnswer[]; fixes: string[]; reply: string | null; model: string | null; costUsd: number | null; state: ReplyState | null; at: Date };
 
 export async function reviewOf(slug: string): Promise<Review | null> {
   const [row] = await db.select().from(editionReviews).where(eq(editionReviews.edition, slug));
-  return row ? { answers: row.answers, fixes: row.fixes, reply: row.reply, at: row.updatedAt } : null;
+  return row
+    ? { answers: row.answers, fixes: row.fixes, reply: row.reply, model: row.replyModel, costUsd: row.replyCostUsd, state: stateOf({ waiting: !row.reply, replyState: row.replyState, replyStartedAt: row.replyStartedAt }), at: row.updatedAt }
+    : null;
 }
 
 // What the editor sent, checked against the questions: a mark where one is asked for, and no answer too long.
@@ -46,19 +51,5 @@ export async function saveReview(slug: string, answers: ReviewAnswer[]): Promise
   await db
     .insert(editionReviews)
     .values({ edition: slug, answers, fixes: [], reply: null })
-    .onConflictDoUpdate({ target: editionReviews.edition, set: { answers, fixes: [], reply: null, updatedAt: now } });
-}
-
-// The model's reply, only while there is none. `fixed`: the answers' words with obvious typos put right, one for each answer.
-export async function answerReview(slug: string, reply: string, fixed?: string[], fixes: string[] = []): Promise<boolean> {
-  const review = await reviewOf(slug);
-  if (!review || review.reply) return false;
-  const answers = fixed && fixed.length === review.answers.length ? review.answers.map((a, i) => ({ ...a, text: fixed[i]!.trim() })) : review.answers;
-  const done = await db
-    .update(editionReviews)
-    .set({ reply, answers, fixes, updatedAt: new Date() })
-    // Only if the answers are still the ones this reply was written to (the editor may have answered again meanwhile).
-    .where(and(eq(editionReviews.edition, slug), isNull(editionReviews.reply), sql`${editionReviews.answers} = ${JSON.stringify(review.answers)}::jsonb`))
-    .returning({ edition: editionReviews.edition });
-  return done.length > 0;
+    .onConflictDoUpdate({ target: editionReviews.edition, set: { answers, fixes: [], reply: null, replyModel: null, replyCostUsd: null, updatedAt: now } });
 }

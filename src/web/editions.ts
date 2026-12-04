@@ -54,9 +54,9 @@ const Pick = z.object({ name: z.string(), what: z.string(), link: z.string().nul
 const Tip = z.object({ tip: z.string(), why: z.string(), link: z.string().nullable().optional(), channel: z.string(), publicId: z.string(), youtubeId: z.string(), seconds: z.number() });
 // An editor's note: a phrase of the edition the editor took issue with, and
 // the exchange with the model that wrote it that followed. Notes are kept in
-// a file of their own beside the edition (<slug>.notes.json), so the draft is
-// never touched: the reader gets the report as the model wrote it, and the
-// argument about it on top.
+// the database (editionNotes.ts); a few settled early on are in a file beside
+// the edition (<slug>.notes.json). Either way the draft is never touched: the
+// reader gets the report as the model wrote it, and the argument about it on top.
 //   where: which paragraph. One of: lede, thread:<id>:standfirst,
 //     thread:<id>:body:<n>, thread:<id>:voice:<n> (a line under "What was
 //     said"), tool:<n>, tip:<n> (and tool:<n>:name, tip:<n>:name for the title), opinion:<n>, radar:<n>, method:<n>;
@@ -68,10 +68,12 @@ const Note = z.object({
   where: z.string(),
   quote: z.string().min(2),
   // at: when it was said. fixes: the typos put right in an editor's turn, each as "was -> now".
-  turns: z.array(z.object({ who: z.enum(["editor", "ai"]), text: z.string().min(1), at: z.string().optional(), fixes: z.array(z.string()).optional() })).min(1),
+  // model, costUsd: the model that wrote one of its turns, and what that cost (shown to the editor alone).
+  turns: z.array(z.object({ who: z.enum(["editor", "ai"]), text: z.string().min(1), at: z.string().optional(), fixes: z.array(z.string()).optional(), model: z.string().optional(), costUsd: z.number().optional() })).min(1),
 });
 // `live`: kept in the database (editionNotes.ts) and still open to change, not frozen in the file.
-export type EditionNote = z.infer<typeof Note> & { live?: boolean };
+// `state`: how the model's answer stands while the editor spoke last (src/edition/replies.ts).
+export type EditionNote = z.infer<typeof Note> & { live?: boolean; state?: "writing" | "failed" | "limit" | "stuck" | null };
 const Notes = z.object({ notes: z.array(Note) });
 const CorpusVideo = z.object({ publicId: z.string(), youtubeId: z.string(), title: z.string(), channel: z.string(), publishedAt: z.string(), durationSeconds: z.number().nullable() });
 export const Edition = z.object({

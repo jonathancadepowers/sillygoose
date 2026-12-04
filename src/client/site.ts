@@ -1503,16 +1503,43 @@ document.addEventListener("click", (e) => {
   block.querySelectorAll<HTMLElement>(".trend-tag").forEach((t) => t.setAttribute("aria-pressed", String(on && t.dataset.tag === tag)));
 });
 
+// What the editor is told of a reply that is not being written, in place of the "Waiting" line
+// (ReportPage.tsx says the same): it failed, met the day's limit (the figure set on Heroku), or was
+// never started. A reader is only ever told that it is waiting.
+type Stuck = "failed" | "limit" | "stuck";
+const dayLimit = document.querySelector<HTMLElement>(".report")?.dataset.limit ?? "";
+const stuckWords = (why: Stuck, what: string): string =>
+  why === "failed" ? `The AI\u2019s reply failed. Your ${what} is saved.` : why === "limit" ? `Today\u2019s ${dayLimit} limit for AI replies is reached. Your ${what} is saved.` : "No reply has been written yet.";
+const NO_SEND = "That did not send. Check the connection and try again.";
+const isStuck = (state: string | undefined): state is Stuck => state === "failed" || state === "limit" || state === "stuck";
+// Asks the site, as the editor, to do something about a reply ("Try again"); says how it then stands.
+const askSite = (path: string, data: unknown) =>
+  fetch(path, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(data) })
+    .then(async (r) => ({ ok: r.ok, data: (await r.json().catch(() => ({}))) as { id?: string; error?: string; state?: string | null } }))
+    .catch(() => ({ ok: false, data: { error: NO_SEND } as { id?: string; error?: string; state?: string | null } }));
+// The model and the cost of a reply, under it, for the editor alone.
+const metaLine = (model?: string, cost?: string): HTMLElement | null => {
+  if (!model || !cost) return null;
+  const meta = document.createElement("small");
+  meta.className = "rp-noted-meta";
+  meta.textContent = `${model} \u00b7 ${cost}`;
+  return meta;
+};
+
 // The editor's review at the foot of the report: a few set questions the editor answers after
 // an issue, and the reply of the model that wrote it. Sending the answers reads the page again,
-// which then waits for the reply and brings it in when it lands (it is written from a Claude Code
-// session, so it takes a few minutes). Only the editor is given the form.
+// which then waits for the reply and brings it in when it lands (the model writes it the moment
+// they are sent, usually within half a minute). Only the editor is given the form, and is told
+// when the reply failed, met the day's limit or was never started, with "Try again".
 const reviewBox = document.querySelector<HTMLElement>(".rp-review");
 if (reviewBox) {
   const here = `/report/${encodeURIComponent(document.querySelector<HTMLElement>(".report")?.dataset.edition ?? "")}`;
   const form = reviewBox.querySelector<HTMLFormElement>(".rp-review-form");
   const again = reviewBox.querySelector<HTMLButtonElement>(".rp-review-again");
   const error = form?.querySelector<HTMLElement>(".rp-note-error") ?? null;
+  const wait = reviewBox.querySelector<HTMLElement>(".rp-review-wait");
+  const stuck = reviewBox.querySelector<HTMLElement>(".rp-review-stuck");
+  const retry = stuck?.querySelector<HTMLButtonElement>(".rp-note-retry") ?? null;
   again?.addEventListener("click", () => {
     if (!form) return;
     form.hidden = false;
@@ -1529,25 +1556,39 @@ if (reviewBox) {
     });
     send.disabled = true;
     if (error) error.textContent = "";
-    void fetch(`${here}/review`, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ answers }) })
-      .then(async (r) => ({ ok: r.ok, data: (await r.json().catch(() => ({}))) as { error?: string } }))
-      .catch(() => ({ ok: false, data: { error: "That did not send. Check the connection and try again." } }))
-      .then(({ ok, data }) => {
-        if (!ok) {
-          send.disabled = false;
-          if (error) error.textContent = data.error ?? "That did not send. Try again.";
-          return;
-        }
-        history.replaceState(null, "", "#review");
-        location.reload();
-      });
+    void askSite(`${here}/review`, { answers }).then(({ ok, data }) => {
+      if (!ok) {
+        send.disabled = false;
+        if (error) error.textContent = data.error ?? "That did not send. Try again.";
+        return;
+      }
+      history.replaceState(null, "", "#review");
+      location.reload();
+    });
   });
-  // While the review waits for its reply, ask now and then; when it is there, show it in place.
+  // The line under his answers while there is no reply: "Waiting" while it is written (and always,
+  // to a reader), else what became of it, with "Try again".
+  const dressReview = () => {
+    const state = reviewBox.dataset.state;
+    const waiting = !!reviewBox.dataset.waiting;
+    if (wait) wait.hidden = !waiting || isStuck(state);
+    if (stuck) {
+      stuck.hidden = !waiting || !isStuck(state);
+      if (isStuck(state)) {
+        stuck.dataset.why = state;
+        stuck.querySelector("span")!.textContent = stuckWords(state, "review");
+      }
+    }
+  };
+  // While the review waits for its reply, ask every 2.5 seconds; when it is there, show it in place.
   const began = Date.now();
+  let asking = 0;
+  const writing = () => !!reviewBox.dataset.waiting && (!stuck || reviewBox.dataset.state === "writing");
   const bring = async (): Promise<void> => {
+    asking = 0;
     if (!reviewBox.dataset.waiting) return;
     const told = await fetch(`${here}/notes.json`, { headers: { Accept: "application/json" } })
-      .then((r) => (r.ok ? (r.json() as Promise<{ review?: { reply?: string | null } | null }>) : null))
+      .then((r) => (r.ok ? (r.json() as Promise<{ review?: { reply?: string | null; state?: string | null; model?: string; cost?: string } | null }>) : null))
       .catch(() => null);
     const reply = told?.review?.reply;
     if (reply) {
@@ -1563,16 +1604,40 @@ if (reviewBox) {
           }),
       );
       const shown = reviewBox.querySelector<HTMLElement>(".rp-review-reply");
-      if (shown) shown.hidden = false;
-      const wait = reviewBox.querySelector<HTMLElement>(".rp-review-wait");
-      if (wait) wait.hidden = true;
+      if (shown) {
+        shown.hidden = false;
+        shown.parentElement?.querySelector(":scope > .rp-noted-meta")?.remove();
+        const meta = metaLine(told?.review?.model, told?.review?.cost);
+        if (meta) shown.after(meta);
+      }
       delete reviewBox.dataset.waiting;
+      delete reviewBox.dataset.state;
+      dressReview();
       return;
     }
-    // For an hour; after that the reply is there on the next visit.
-    if (Date.now() - began < 60 * 60 * 1000) window.setTimeout(() => void bring(), 3000);
+    if (stuck && told?.review?.state) reviewBox.dataset.state = told.review.state;
+    dressReview();
+    // While it is being written; to a reader, for an hour. After that the reply is there on the next visit.
+    if (writing() && Date.now() - began < 60 * 60 * 1000) asking = window.setTimeout(() => void bring(), 2500);
   };
-  if (reviewBox.dataset.waiting) window.setTimeout(() => void bring(), 3000);
+  // "Try again": the button dims until the site has taken it, then the Waiting line takes the line's
+  // place and the reply is asked for. At the day's limit the line comes back as it was.
+  retry?.addEventListener("click", () => {
+    if (retry.disabled) return;
+    retry.disabled = true;
+    void askSite(`${here}/review/retry`, {}).then(({ ok, data }) => {
+      retry.disabled = false;
+      if (!ok) {
+        stuck!.dataset.why = "failed";
+        stuck!.querySelector("span")!.textContent = data.error ?? NO_SEND;
+        return;
+      }
+      if (data.state) reviewBox.dataset.state = data.state;
+      dressReview();
+      if (!asking) asking = window.setTimeout(() => void bring(), data.state ? 2500 : 0);
+    });
+  });
+  if (reviewBox.dataset.waiting && writing()) asking = window.setTimeout(() => void bring(), 2500);
 }
 
 // The report's editor's notes. A noted phrase, or the number after it, opens
@@ -1582,17 +1647,20 @@ if (reviewBox) {
 //
 // For the editor (an administrator) the dialog is also where notes are made.
 // Selecting a phrase offers "Add a note"; what is typed is sent to the site,
-// and the model that wrote the edition answers from a Claude Code session
-// (src/worker/note-reply.ts). While a note waits for its answer the page asks
-// every few seconds, and shows the answer when it lands.
+// and the model that wrote the edition answers at once, through Anthropic's
+// API (src/edition/replies.ts). While an answer is being written the page asks
+// every 2.5 seconds, and shows the answer when it lands. An answer that failed,
+// met the day's limit or was never started is said to him alone, with "Try again".
 const noteBox = document.querySelector<HTMLDialogElement>(".rp-note-box");
 if (noteBox) {
-  type Turn = { who: "editor" | "ai"; text: string; fixes?: string[] };
-  type Told = { id: string; waiting: boolean; turns: Turn[] };
+  type Turn = { who: "editor" | "ai"; text: string; fixes?: string[]; model?: string; cost?: string };
+  type Told = { id: string; waiting: boolean; state?: string | null; turns: Turn[] };
   const base = `/report/${encodeURIComponent(document.querySelector<HTMLElement>(".report")?.dataset.edition ?? "")}/notes`;
   const notes = Array.from(document.querySelectorAll<HTMLElement>(".rp-noted:not(.rp-noted-demo)")).sort((a, b) => Number(a.dataset.n) - Number(b.dataset.n));
   const body = noteBox.querySelector<HTMLElement>(".rp-note-body")!;
   const wait = noteBox.querySelector<HTMLElement>(".rp-note-wait")!;
+  const stuck = noteBox.querySelector<HTMLElement>(".rp-note-stuck");
+  const retry = stuck?.querySelector<HTMLButtonElement>(".rp-note-retry") ?? null;
   const foot = noteBox.querySelector<HTMLElement>(".rp-note-foot")!;
   const form = noteBox.querySelector<HTMLFormElement>(".rp-note-say");
   const field = form?.querySelector<HTMLTextAreaElement>("textarea") ?? null;
@@ -1624,8 +1692,12 @@ if (noteBox) {
       fixes.textContent = `Typos fixed: ${t.fixes.join(", ")}`;
       li.append(fixes);
     }
+    const meta = metaLine(t.model, t.cost);
+    if (meta) li.append(meta);
     return li;
   };
+  // How a note's answer stands, as the editor is told it. A reader is told only that it waits.
+  const writingOf = (note: HTMLElement | undefined | null): boolean => !!note?.dataset.waiting && (!stuck || note.dataset.state === "writing");
   const stop = () => {
     window.clearTimeout(asking);
     asking = 0;
@@ -1636,9 +1708,7 @@ if (noteBox) {
   // is read again (which a new note does) or left and come back to.
   type Sent = { id: string; at: number };
   const sentKey = `sg-notes-sent:${document.querySelector<HTMLElement>(".report")?.dataset.edition ?? ""}`;
-  const HOUR = 60 * 60 * 1000;
   let sent: Sent[] = [];
-  let drawn = "";
   if (form) {
     try {
       const kept: unknown = JSON.parse(localStorage.getItem(sentKey) ?? "[]");
@@ -1655,8 +1725,8 @@ if (noteBox) {
     }
   };
   const noteOf = (id: string) => document.getElementById(`note-${id}`);
-  // A discussion still owed an answer, sent within the hour: worth asking the site about.
-  const owed = () => sent.some((s) => noteOf(s.id)?.dataset.waiting && Date.now() - s.at < HOUR);
+  // A discussion whose answer is being written: worth asking the site about.
+  const owed = () => sent.some((s) => writingOf(noteOf(s.id)));
   const tray = form ? document.createElement("div") : null;
   if (tray) {
     tray.className = "rp-toasts";
@@ -1667,26 +1737,35 @@ if (noteBox) {
     if (stack) stack.prepend(tray);
     else document.body.append(tray);
   }
+  // What a toast says, by how its discussion stands.
+  const toastWords: Record<string, string> = {
+    waiting: "Waiting for the AI",
+    answered: "The AI replied. Open it",
+    failed: "The AI\u2019s reply failed. Open it",
+    limit: "Daily limit reached. Open it",
+    stuck: "Not answered yet. Open it",
+  };
+  const toastState = (note: HTMLElement): string => (!note.dataset.waiting ? "answered" : isStuck(note.dataset.state) ? note.dataset.state! : "waiting");
   const toasts = () => {
     if (!tray) return;
-    // Gone: a note that is no longer on the page, and one whose answer is on screen now.
+    // Gone: a note that is no longer on the page, and one open now that is not being written.
     const before = sent.length;
     sent = sent.filter((s) => {
       const note = noteOf(s.id);
-      return note && !(noteBox.open && notes[at] === note && !note.dataset.waiting);
+      return note && !(noteBox.open && notes[at] === note && !writingOf(note));
     });
     if (sent.length !== before) keep();
-    // Drawn again only when something has changed, or each one would fade in afresh every time the site is asked.
-    const now = sent.map((s) => `${s.id}:${noteOf(s.id)?.dataset.waiting ? (Date.now() - s.at < HOUR ? "w" : "late") : "a"}`).join("|");
-    if (now === drawn) return;
-    drawn = now;
-    tray.replaceChildren(
-      ...sent.map((s) => {
-        const note = noteOf(s.id)!;
-        const waiting = !!note.dataset.waiting;
-        const toast = document.createElement("div");
+    // A toast that changes kind is changed in place: only a new one slides in.
+    const have = new Map(Array.from(tray.querySelectorAll<HTMLElement>(".rp-toast")).map((t) => [t.dataset.id!, t]));
+    for (const [id, t] of have) if (!sent.some((s) => s.id === id)) t.remove();
+    sent.forEach((s, i) => {
+      const note = noteOf(s.id)!;
+      const state = toastState(note);
+      let toast = have.get(s.id);
+      if (!toast) {
+        toast = document.createElement("div");
         toast.className = "rp-toast";
-        toast.dataset.state = waiting ? "waiting" : "answered";
+        toast.dataset.id = s.id;
         const open = document.createElement("button");
         open.type = "button";
         open.className = "rp-toast-open";
@@ -1694,7 +1773,6 @@ if (noteBox) {
         const words = document.createElement("span");
         words.className = "rp-toast-words";
         const status = document.createElement("strong");
-        status.textContent = waiting ? (Date.now() - s.at < HOUR ? "Waiting for the AI" : "Still waiting. Check back later") : "The AI replied. Open it";
         const about = document.createElement("span");
         about.textContent = `Discussion #${note.dataset.n ?? ""}: \u201c${note.querySelector(".rp-noted-quote")?.textContent ?? ""}\u201d`;
         words.append(status, about);
@@ -1711,9 +1789,14 @@ if (noteBox) {
           toasts();
         });
         toast.append(open, shut);
-        return toast;
-      }),
-    );
+      }
+      if (toast.dataset.state !== state) {
+        toast.dataset.state = state;
+        toast.querySelector("strong")!.textContent = toastWords[state]!;
+      }
+      // Newest lowest: moved only when out of place, so that it does not slide in again.
+      if (tray.children[i] !== toast) tray.insertBefore(toast, tray.children[i] ?? null);
+    });
   };
   const track = (id: string) => {
     sent = [...sent.filter((s) => s.id !== id), { id, at: Date.now() }];
@@ -1730,20 +1813,31 @@ if (noteBox) {
       const kept = document.getElementById(`note-${n.id}`);
       const list = kept?.querySelector(".rp-noted-turns");
       if (!kept || !list) continue;
-      const before = `${kept.dataset.waiting ?? ""}|${Array.from(list.querySelectorAll("li > p")).map((p) => p.textContent).join("|")}`;
-      if (before === `${n.waiting ? "true" : ""}|${n.turns.map((t) => t.text).join("|")}`) continue;
+      const before = `${kept.dataset.waiting ?? ""}|${kept.dataset.state ?? ""}|${Array.from(list.querySelectorAll("li")).map((li) => `${li.querySelector("p")?.textContent}~${li.querySelector(".rp-noted-meta")?.textContent ?? ""}`).join("|")}`;
+      const now = `${n.waiting ? "true" : ""}|${(n.waiting && n.state) || ""}|${n.turns.map((t) => `${t.text}~${t.model && t.cost ? `${t.model} \u00b7 ${t.cost}` : ""}`).join("|")}`;
+      if (before === now) continue;
       list.replaceChildren(...n.turns.map(row));
       if (n.waiting) kept.dataset.waiting = "true";
       else delete kept.dataset.waiting;
+      if (n.waiting && n.state) kept.dataset.state = n.state;
+      else delete kept.dataset.state;
       if (kept === open && noteBox.open) show(at, true);
     }
     toasts();
-    // For a quarter of an hour (an hour for a toast); after that the answer is there on the next visit.
-    if ((noteBox.open && notes[at]?.dataset.waiting && Date.now() - asked < 15 * 60 * 1000) || owed()) asking = window.setTimeout(() => void sync(), 2500);
+    // While an answer is being written (to a reader, while the open note waits, for a quarter of an hour).
+    if ((noteBox.open && writingOf(notes[at]) && Date.now() - asked < 15 * 60 * 1000) || owed()) asking = window.setTimeout(() => void sync(), 2500);
   };
   const dress = (aside: HTMLElement | null) => {
-    const waiting = !!aside?.dataset.waiting;
+    const waiting = writingOf(aside);
+    const state = aside?.dataset.waiting ? aside.dataset.state : undefined;
     wait.hidden = !waiting;
+    if (stuck) {
+      stuck.hidden = !isStuck(state);
+      if (isStuck(state)) {
+        stuck.dataset.why = state;
+        stuck.querySelector("span")!.textContent = stuckWords(state, "note");
+      }
+    }
     if (remove) remove.hidden = !aside?.dataset.live;
     if (field) field.placeholder = fresh ? "What do you make of it?" : waiting ? "Add to it while you wait" : "Say more";
     if (error) error.textContent = "";
@@ -1865,10 +1959,32 @@ if (noteBox) {
     toasts();
     if (owed()) asking = window.setTimeout(() => void sync(), 2500);
   });
-  const post = (path: string, data: unknown) =>
-    fetch(path, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(data) })
-      .then(async (r) => ({ ok: r.ok, data: (await r.json().catch(() => ({}))) as { id?: string; error?: string } }))
-      .catch(() => ({ ok: false, data: { error: "That did not send. Check the connection and try again." } as { id?: string; error?: string } }));
+  const post = askSite;
+  // "Try again": the button dims until the site has taken it; then the Waiting line takes the line's
+  // place and an answer to the whole thread is written. The box stays open; closed now, it leaves a
+  // toast, as after a Send. At the day's limit the line comes back as it was.
+  retry?.addEventListener("click", () => {
+    const open = notes[at];
+    if (!open || retry.disabled) return;
+    const id = open.id.replace(/^note-/, "");
+    retry.disabled = true;
+    void post(`${base}/${encodeURIComponent(id)}/retry`, {}).then(({ ok, data }) => {
+      retry.disabled = false;
+      if (notes[at] !== open) return;
+      if (!ok) {
+        stuck!.dataset.why = "failed";
+        stuck!.querySelector("span")!.textContent = data.error ?? NO_SEND;
+        return;
+      }
+      if (data.state) {
+        open.dataset.state = data.state;
+        track(id);
+      }
+      asked = Date.now();
+      dress(open);
+      void sync();
+    });
+  });
   form?.addEventListener("submit", (e) => {
     e.preventDefault();
     const text = field?.value.trim() ?? "";
@@ -1891,7 +2007,12 @@ if (noteBox) {
         location.reload();
         return;
       }
-      if (open) track(open.id.replace(/^note-/, ""));
+      if (open) {
+        // How it now stands: being written, or at the day's limit. Asking the site will say the same.
+        open.dataset.waiting = "true";
+        if (data.state) open.dataset.state = data.state;
+        track(open.id.replace(/^note-/, ""));
+      }
       asked = Date.now();
       noteBox.close();
       void sync();

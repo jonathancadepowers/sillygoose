@@ -23,8 +23,17 @@ const schema = z.object({
   ENTITY_REFRESH_DAYS: z.coerce.number().int().positive().default(30),
 
   // The report (Field Notes) is written by a Claude model, through Anthropic's API, when the job
-  // is run (src/worker/edition-write.ts). Empty: the job says so and writes nothing. Nothing else uses it.
+  // is run (src/worker/edition-write.ts), and the same model answers the editor's notes and review
+  // on it the moment he sends them (src/edition/replies.ts). Empty: the job says so and writes
+  // nothing, and every answer fails, saying so to him.
   ANTHROPIC_API_KEY: z.string().default(""),
+  // The answers to his notes and review: the model that answers on an issue with no writer on
+  // record (Issue 01), or whose writer can no longer be called; the most one reply may cost, in US
+  // dollars; and the most all replies together may cost in 24 hours, past which his notes still
+  // save but are not answered. Heroku config, so each can be changed without a deploy.
+  REPLY_DEFAULT_MODEL: z.string().trim().min(1).default("claude-fable-5-2"),
+  REPLY_MOST_USD: z.coerce.number().positive().default(0.25),
+  REPLY_DAILY_USD: z.coerce.number().nonnegative().default(10),
 
   // Transcripts
   TRANSCRIPT_PROVIDER: z.enum(["supadata"]).default("supadata"),

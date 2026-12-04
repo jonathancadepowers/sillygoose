@@ -1,7 +1,7 @@
 // Checks an edition's editor's notes against the edition: every note must
 // name a paragraph that exists and quote words that are in it, once.
 //   npx tsx src/worker/edition-check.ts <slug>
-// (See .claude/skills/annotate-edition for what a note is.)
+// (See src/web/editions.ts for what a note is.)
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { blockText, editionBySlug } from "../web/editions.js";

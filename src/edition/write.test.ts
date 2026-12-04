@@ -212,7 +212,7 @@ test("the writer is given the editor's reviews of earlier issues, the replies, a
     method: ["How it was made."],
     notes: [{ id: "stake", where: "lede", quote: "Three arguments", turns: [{ who: "editor" as const, text: "Only two were arguments." }, { who: "ai" as const, text: "Fair: the third was a trend." }] }],
   };
-  const review = { answers: [{ q: "What should the next issue do differently?", text: "Fewer topics, more depth." }], fixes: [], reply: "Next time: four topics at most.", at: new Date() };
+  const review = { answers: [{ q: "What should the next issue do differently?", text: "Fewer topics, more depth." }], fixes: [], reply: "Next time: four topics at most.", model: null, costUsd: null, state: null, at: new Date() };
   const text = systemPrompt(model, issue, [{ edition: issue, review }], { from: "2026-11-20", to: "2026-12-03", videos: 3, channels: 2 });
   for (const said of ["Fewer topics, more depth.", "Next time: four topics at most.", "Only two were arguments.", "Fair: the third was a trend.", "Three arguments ran through these two weeks.", "November 20", "December 3"]) assert.ok(text.includes(said), said);
 });
