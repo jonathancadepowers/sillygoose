@@ -2708,7 +2708,11 @@ html:has(dialog[open]) { overflow: hidden; }
 .adm-head-acts { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .adm-new { height: 30px; padding: 0 14px; font-weight: 700; color: #fff; background: var(--ink); border-color: var(--ink); }
 .adm-new:disabled { opacity: 0.4; cursor: default; }
-@media (hover: hover) { .adm-new:not(:disabled):hover { background-color: #000; } }
+@media (hover: hover) {
+  .adm-new:not(:disabled):hover { background-color: #000; }
+  /* Disabled, it does nothing under the pointer: it stays as it rests (the grey tint of .adm-btn:hover must not reach it). */
+  .adm-new:disabled:hover { background-color: var(--ink); }
+}
 @media (pointer: coarse) { .adm-new { height: 36px; } }
 .adm-writing { display: flex; align-items: center; gap: 9px; }
 .adm-writing i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); animation: rp-wait 1.4s ease-in-out infinite; }

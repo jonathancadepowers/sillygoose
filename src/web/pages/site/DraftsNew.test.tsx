@@ -101,6 +101,11 @@ test("with nothing but a draft being written, the table shows it, and the count 
   assert.ok(!html.includes("No drafts."));
 });
 
+test("a disabled New draft button does nothing under the pointer: its resting colour is kept", () => {
+  const css = readFileSync(join(import.meta.dirname, "..", "..", "..", "client", "site.css"), "utf8");
+  assert.match(css, /\.adm-new:disabled:hover \{ background-color: var\(--ink\); \}/);
+});
+
 test("a draft not written says so with the reason, and has Remove alone: a plain button that posts, asking nothing", async () => {
   const html = decode(await admin("drafts", [draft], [failed]));
   assert.ok(!/adm-new[^>]*disabled/.test(html), "the button works again");
@@ -166,7 +171,7 @@ test("with no key the writing stops before anything is gathered, in the words th
 
 test("why a draft that did not pass is put down: the checks failing twice, or the model's own account", () => {
   const spent = { usage: { input_tokens: 0, output_tokens: 0 }, costUsd: null };
-  assert.equal(reasonOf({ ok: false, why: "the draft still failed 2 checks after it was sent back once", problems: ["a", "b"], ...spent }), "The checks failed twice.");
+  assert.equal(reasonOf({ ok: false, why: "the draft still failed 2 checks after it was sent back once", problems: ["a", "b"], ...spent }), "The draft failed its checks twice.");
   assert.equal(reasonOf({ ok: false, why: "Claude Fable 5.2 declined to write the issue.", problems: [], ...spent }), "Claude Fable 5.2 declined to write the issue.");
   assert.equal(reasonOf({ ok: false, why: "Claude Fable 5.2 ran out of room before it finished the issue.", problems: [], ...spent }), "Claude Fable 5.2 ran out of room before it finished the issue.");
 });

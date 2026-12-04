@@ -28,7 +28,7 @@ const failure = (why: string, reason: string, extra: Partial<Pick<Failure, "prob
 
 // What a draft that did not pass the checks is put down as, for the row: the checks failing again
 // after the draft was sent back once, or the model's own account (it declined, it ran out of room).
-export const reasonOf = (o: Extract<Outcome, { ok: false }>): string => (o.problems.length ? "The checks failed twice." : sentence(o.why));
+export const reasonOf = (o: Extract<Outcome, { ok: false }>): string => (o.problems.length ? "The draft failed its checks twice." : sentence(o.why));
 
 export async function writeEdition(o: { from: string; to: string; model?: string; say?: (line: string) => void }): Promise<Written | Failure> {
   const say = o.say ?? (() => {});
