@@ -8,6 +8,8 @@ import type { Thing } from "../../names.js";
 import { GROUPS, type Followed } from "../../../ingest/followed.js";
 import type { Check, VideoNow } from "../../../ingest/checks.js";
 import type { Draft } from "../../editionDrafts.js";
+import type { Job } from "../../editionJobs.js";
+import { hintFor } from "../../../shared/draftDays.js";
 import { windowSpan } from "./ReportPage.js";
 
 // The site's settings (/admin), for administrators. It is laid out like any
@@ -21,10 +23,10 @@ import { windowSpan } from "./ReportPage.js";
 // back with a line saying what was done (src/web/routes/admin.tsx).
 
 export const ADMIN_SECTIONS = [
-  { id: "channels", group: "Field Notes", title: "YouTube Channels" },
-  { id: "checks", group: "Field Notes", title: "Channel Checks" },
   { id: "drafts", group: "Field Notes", title: "Drafts" },
   { id: "hidden", group: "Accounts", title: "Hidden for Everyone" },
+  { id: "channels", group: "Analyses", title: "YouTube Channels" },
+  { id: "checks", group: "Analyses", title: "Channel Checks" },
   { id: "rerun", group: "Analyses", title: "Rerun an Analysis" },
   { id: "names", group: "Analyses", title: "Names and Nicknames" },
 ] as const;
@@ -41,8 +43,9 @@ type HiddenData = { defaults: Defaults; q: string; found: FoundThing[] };
 type NamesData = { q: string; things: Thing[] };
 type ChannelsData = { channels: Followed[]; videos: Map<string, number> };
 type ChecksData = { checks: Check[]; videos: Map<string, VideoNow> };
-// The unpublished drafts, and the number the next one published will get.
-type DraftsData = { drafts: Draft[]; next: number };
+// The unpublished drafts, the number the next one published will get, the drafts being written or
+// not written (the newest first), and what the New Draft box opens with: its two days, and today (UTC).
+export type DraftsData = { drafts: Draft[]; next: number; jobs: Job[]; days: { from: string; to: string; today: string } };
 
 export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: string | null; hidden: HiddenData; videos: LibraryRow[]; names: NamesData | null; channels?: ChannelsData | null; checks?: ChecksData | null; drafts?: DraftsData | null }> = ({ viewer, section, note, hidden, videos, names, channels, checks, drafts }) => {
   const open = ADMIN_SECTIONS.find((s) => s.id === section)!;
@@ -68,8 +71,13 @@ export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: stri
             ))}
           </nav>
           <div class="adm-body">
-            <header class="adm-head">
+            <header class={section === "drafts" ? "adm-head adm-head-acts" : "adm-head"}>
               <h2>{open.title}</h2>
+              {section === "drafts" && drafts && (
+                <button type="button" class="adm-btn adm-new" aria-haspopup="dialog" disabled={drafts.jobs.some((j) => j.status === "writing")} title={drafts.jobs.some((j) => j.status === "writing") ? "A draft is being written" : undefined} data-from={drafts.days.from} data-to={drafts.days.to} data-today={drafts.days.today}>
+                  New draft
+                </button>
+              )}
             </header>
             {note && (
               <p class="adm-note" role="status">
@@ -78,13 +86,14 @@ export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: stri
             )}
             {section === "channels" && channels && <ChannelsSection {...channels} />}
             {section === "checks" && checks && <ChecksSection {...checks} />}
-            {section === "drafts" && drafts && <DraftsSection {...drafts} />}
+            {section === "drafts" && drafts && <DraftsList {...drafts} />}
             {section === "hidden" && <HiddenSection {...hidden} />}
             {section === "rerun" && <RerunSection videos={videos} />}
             {section === "names" && names && <NamesSection {...names} />}
           </div>
         </div>
       </article>
+      {section === "drafts" && drafts && <NewDraftBox {...drafts.days} />}
     </SiteLayout>
   );
 };
@@ -374,13 +383,19 @@ const ChecksSection: FC<ChecksData> = ({ checks, videos }) => {
   );
 };
 
-// The issues of Field Notes the job has written and nobody has published yet, the newest first.
-// The headline opens the draft's own page; Publish makes it public as the next issue, Delete
-// takes it away with its notes. Both ask first. On a phone the window and the time it was made
-// go under the headline instead of in columns of their own.
-const DraftsSection: FC<DraftsData> = ({ drafts, next }) => (
-  <Setting title={`Unpublished (${drafts.length})`}>
-    {drafts.length === 0 ? (
+// The issues of Field Notes the job has written and nobody has published yet, the newest first, with
+// above them the drafts being written now and any that could not be written. The headline opens the
+// draft's own page; Publish makes it public as the next issue, Delete takes it away with its notes.
+// Both ask first. On a phone the window and the time it was made go under the headline instead of in
+// columns of their own. A row being written has no link or button (it cannot be cancelled); one not
+// written says why, and can be removed. This list is also what /admin/drafts/rows gives, for the page
+// to bring itself up to date while a draft is being written (src/client/drafts.ts); `data-writing` says whether one is.
+export const DraftsList: FC<DraftsData> = ({ drafts, next, jobs }) => (
+  <section class="adm-set" data-writing={jobs.some((j) => j.status === "writing") ? "true" : "false"}>
+    <h3>
+      Unpublished (<span class="nd-count">{drafts.length}</span>)
+    </h3>
+    {drafts.length === 0 && jobs.length === 0 ? (
       <p class="adm-empty">No drafts.</p>
     ) : (
       <div class="nb-panel adm-panel">
@@ -396,6 +411,40 @@ const DraftsSection: FC<DraftsData> = ({ drafts, next }) => (
             </tr>
           </thead>
           <tbody>
+            {jobs.map((j) => {
+              const covers = windowSpan(j.from, j.to);
+              const made = j.startedAt.toISOString();
+              return (
+                <tr data-row={j.status} data-job={j.id}>
+                  <td class="note-name">
+                    {j.status === "writing" ? (
+                      <span class="adm-writing" role="status">
+                        <i aria-hidden="true"></i>Being written
+                      </span>
+                    ) : (
+                      <>
+                        <span class="adm-failed">Not written</span>
+                        <span class="adm-why">{j.reason}</span>
+                      </>
+                    )}
+                    <span class="adm-draft-meta">
+                      <span>{covers}</span> ·{" "}
+                      {j.status === "writing" && "Started "}
+                      <time datetime={made} data-local>
+                        {when(j.startedAt)}
+                      </time>
+                    </span>
+                  </td>
+                  <td class="adm-col-covers">{covers}</td>
+                  <td class="adm-col-made">
+                    <time datetime={made} data-local>
+                      {when(j.startedAt)}
+                    </time>
+                  </td>
+                  <td class="adm-col-acts">{j.status === "failed" && <Do section="drafts" action="remove" id={j.id} label="Remove" quiet />}</td>
+                </tr>
+              );
+            })}
             {drafts.map((d) => {
               const covers = windowSpan(d.window.from, d.window.to);
               const made = d.createdAt.toISOString();
@@ -430,7 +479,54 @@ const DraftsSection: FC<DraftsData> = ({ drafts, next }) => (
         </table>
       </div>
     )}
-  </Setting>
+  </section>
+);
+
+// The box the New draft button opens: the first and last day to cover, filled in as the page gave
+// them (the day after the latest published issue's coverage ends, and a fortnight on or yesterday,
+// whichever is earlier). The two days are checked in the box (src/client/drafts.ts) and again by the
+// site before anything is started; nothing is started until it is confirmed here.
+const NewDraftBox: FC<{ from: string; to: string; today: string }> = ({ from, to, today }) => (
+  <dialog class="prompt about nd" aria-labelledby="nd-title">
+    <div class="prompt-head">
+      <div>
+        <h2 class="prompt-title" id="nd-title">
+          New Draft
+        </h2>
+      </div>
+      <button type="button" class="pip-min prompt-close" aria-label="Close" title="Close">
+        <svg viewBox="0 0 10 10" aria-hidden="true">
+          <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+    <form class="about-body pf-edit-form nd-form" novalidate>
+      <div class="nd-days">
+        <div>
+          <label class="pf-label" for="nd-from">
+            First day
+          </label>
+          <input id="nd-from" class="name-input" name="from" type="date" value={from} max={today} />
+        </div>
+        <div>
+          <label class="pf-label" for="nd-to">
+            Last day
+          </label>
+          <input id="nd-to" class="name-input" name="to" type="date" value={to} max={today} />
+        </div>
+      </div>
+      <p class="pf-hint nd-hint">{hintFor(from || null, to || null, today)}</p>
+      <p class="name-msg" role="alert" hidden></p>
+      <div class="name-acts">
+        <button type="submit" class="name-go">
+          Write the draft
+        </button>
+        <button type="button" class="name-later nd-cancel">
+          Cancel
+        </button>
+      </div>
+    </form>
+  </dialog>
 );
 
 // Every video in the library, newest first, each with a button that

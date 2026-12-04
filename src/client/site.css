@@ -2684,3 +2684,44 @@ html:has(dialog[open]) { overflow: hidden; }
   .rp-brief-n { grid-row: 1 / 3; padding-top: 4px; }
   .rp-brief-count { grid-column: 2; width: auto; text-align: left; }
 }
+
+/* Previous and next issue: one quiet line under the nameplate, in the small tracked capitals of .rp-label. */
+.rp-turn { display: flex; justify-content: space-between; gap: 16px; margin-top: 4px; }
+.report .rp-turn a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 0; font-size: 11px; font-weight: 700; letter-spacing: 0.12em; line-height: 16px; text-transform: uppercase; font-variant-numeric: tabular-nums; color: #6d685e; text-decoration: none; transition: color 0.15s ease; }
+.report .rp-turn a span { transition: transform 0.15s ease; }
+.report .rp-turn .rp-turn-next { margin-left: auto; }
+.report .rp-turn a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; color: var(--ink); }
+@media (hover: hover) {
+  .report .rp-turn a:hover { color: var(--ink); }
+  .report .rp-turn .rp-turn-prev:hover span { transform: translateX(-3px); }
+  .report .rp-turn .rp-turn-next:hover span { transform: translateX(3px); }
+}
+@media (prefers-reduced-motion: reduce) { .report .rp-turn a span { transition: none; transform: none !important; } }
+.rp-turn + .rp-kicker { margin-top: 22px; }
+@media (max-width: 640px) {
+  .rp-turn { margin-top: 0; }
+  .report .rp-turn a { padding: 14px 0; }
+  .rp-turn + .rp-kicker { margin-top: 8px; }
+}
+
+/* Admin, Drafts: the button in the section's head, and the two new kinds of row. */
+.adm-head-acts { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.adm-new { height: 30px; padding: 0 14px; font-weight: 700; color: #fff; background: var(--ink); border-color: var(--ink); }
+.adm-new:disabled { opacity: 0.4; cursor: default; }
+@media (hover: hover) { .adm-new:not(:disabled):hover { background-color: #000; } }
+@media (pointer: coarse) { .adm-new { height: 36px; } }
+.adm-writing { display: flex; align-items: center; gap: 9px; }
+.adm-writing i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); animation: rp-wait 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .adm-writing i { animation: none; } }
+.adm-failed { color: #b4441c; }
+.adm-why { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; font-stretch: 100%; letter-spacing: 0; line-height: 18px; color: #5d584f; }
+.adm-drafts tr.is-new { animation: adm-new 1.6s ease-out; }
+@keyframes adm-new { from { background-color: color-mix(in srgb, var(--yellow) 35%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .adm-drafts tr.is-new { animation: none; } }
+/* The New Draft box: the profile's edit box, with two days side by side. */
+.nd-days { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.nd-days > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.nd-days .name-input { flex: none; width: 100%; font-weight: 400; font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; }
+.nd-days .name-input[aria-invalid="true"] { border-color: #a9431c; }
+.nd-form .pf-hint { margin-top: 4px; }
+.nd-form .name-msg { margin: 6px 0 0; }

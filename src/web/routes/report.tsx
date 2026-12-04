@@ -1,6 +1,6 @@
 import { Hono, type Context } from "hono";
 import { config, isProduction } from "../../config.js";
-import { editionBySlug, latestPublished, visibleTo, type Edition, type EditionNote } from "../editions.js";
+import { editionBySlug, editions, latestPublished, neighbours, visibleTo, type Edition, type EditionNote } from "../editions.js";
 import { addNote, addTurn, notesOf, removeNote, waiting } from "../editionNotes.js";
 import { replies } from "../editionReplies.js";
 import { readAnswers, reviewOf, saveReview, type Review } from "../editionReview.js";
@@ -49,7 +49,9 @@ reportRoutes.get("/report/:slug", async (c) => {
   c.header("Cache-Control", "private, no-store");
   const edition = await seen(c.req.param("slug"), viewer?.admin === true);
   if (!edition) return c.html(<NotFoundPage viewer={viewer} />, 404);
-  return c.html(<ReportPage edition={{ ...edition, notes: await notesOf(edition) }} review={await reviewOf(edition.slug)} channels={await channelIdsByName()} viewer={viewer} />);
+  // The published issues either side of this one; a draft has none, and none leads to a draft.
+  const turn = neighbours(await editions(), edition.slug);
+  return c.html(<ReportPage edition={{ ...edition, notes: await notesOf(edition) }} review={await reviewOf(edition.slug)} channels={await channelIdsByName()} viewer={viewer} turn={turn} />);
 });
 
 // The notes and review as notes.json gives them. What was put right in the editor's typing, the

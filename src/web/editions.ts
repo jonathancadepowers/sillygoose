@@ -176,7 +176,7 @@ async function storedEditions(): Promise<Edition[]> {
 }
 
 // The newest window first; of two with the same window, the higher number (a draft last).
-export const newestFirst = (a: Edition, b: Edition): number => b.window.to.localeCompare(a.window.to) || b.number - a.number;
+export const newestFirst = (a: Pick<Edition, "number" | "window">, b: Pick<Edition, "number" | "window">): number => b.window.to.localeCompare(a.window.to) || b.number - a.number;
 
 // Every edition, drafts included, the newest first. Who may see a draft is the caller's to decide.
 export async function editions(): Promise<Edition[]> {
@@ -185,5 +185,16 @@ export async function editions(): Promise<Edition[]> {
 export const editionBySlug = async (slug: string): Promise<Edition | null> => (await editions()).find((e) => e.slug === slug) ?? null;
 // The edition /report and the home page open: the published one with the latest window. Never a draft.
 export const latestPublished = async (): Promise<Edition | null> => (await editions()).find((e) => e.status === "published") ?? null;
+// The published issues either side of one, for the line under its nameplate: the one before (an
+// earlier last day covered) and the one after, in the order the menu uses to find the latest (the last
+// day covered, then the number). A draft is never in the sequence, and has no neighbours of its own.
+export type Neighbour = { slug: string; number: number; window: { from: string; to: string } };
+export function neighbours(all: Pick<Edition, "slug" | "number" | "status" | "window">[], slug: string): { previous: Neighbour | null; next: Neighbour | null } {
+  const issues = all.filter((e) => e.status === "published").sort(newestFirst);
+  const at = issues.findIndex((e) => e.slug === slug);
+  const pick = (e: Neighbour | undefined): Neighbour | null => (e ? { slug: e.slug, number: e.number, window: e.window } : null);
+  if (at < 0) return { previous: null, next: null };
+  return { previous: pick(issues[at + 1]), next: pick(issues[at - 1]) };
+}
 // Whether a viewer may open an edition: a draft is for an administrator alone; to anyone else it does not exist.
 export const visibleTo = (e: Edition, admin: boolean): boolean => e.status === "published" || admin;

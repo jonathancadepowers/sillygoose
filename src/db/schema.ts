@@ -522,6 +522,25 @@ export const editionRows = pgTable(
   (t) => [uniqueIndex("editions_number").on(t.number)],
 );
 
+// An attempt to write a draft of the report from /admin/drafts (src/web/editionJobs.ts), kept here
+// so that every device sees it as it stands. `status`: writing (the worker has it), failed (`reason`
+// says why; it stays until the editor removes it), or done (`slug`: the draft it made, which then
+// shows as an ordinary draft). The partial index is what lets only one be written at a time.
+export const editionJobs = pgTable(
+  "edition_jobs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    windowFrom: text("window_from").notNull(), // a day, 2026-11-20 (UTC)
+    windowTo: text("window_to").notNull(),
+    status: text("status").notNull().default("writing"), // writing | failed | done
+    reason: text("reason"),
+    slug: text("slug"),
+    startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("edition_jobs_one_writing").on(t.status).where(sql`${t.status} = 'writing'`)],
+);
+
 // Each look at the followed channels for new videos (src/ingest/run.ts), every few hours or run
 // by hand, and what it found and did, shown at /admin/checks. Kept for 14 days. `counts`: the
 // totals of the look; `events`: each video it queued, tried again or held, and each channel it
