@@ -140,6 +140,8 @@ html, body {
 .chip-purple { background-color: var(--purple); }
 /* What the analysis cost to make: a quiet chip, not one of the colours. */
 .chip-cost { background-color: var(--chip-plain); }
+/* When the video came out: a fact, in the same quiet paper tone, with nothing to press (no outline, an arrow pointer). */
+.chip-date { background-color: var(--chip-plain); cursor: default; }
 /* The creator's chip with "Subscribe" joined to its right end, in charcoal. */
 .chip-pair { display: flex; }
 .chip-ink { background-color: var(--block-head-bg); color: var(--block-head-ink); }
