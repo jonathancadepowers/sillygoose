@@ -15,6 +15,7 @@ import { startHome } from "./home.js";
 import { shareInsight, startSharing } from "./share.js";
 import { startShuffle } from "./shuffle.js";
 import { startHearts, startProfile, toast } from "./profile.js";
+import { attemptOf, CANNOT_PLAY, verdictFor } from "./playerReports.js";
 import { startBestViewer } from "./best.js";
 
 // Modal titles are in title case: every word capitalised but the short
@@ -335,13 +336,19 @@ window.addEventListener("resize", () => {
 // chip brings it back. The player is YouTube's, in a frame, and takes its
 // orders as messages.
 const pip = document.querySelector<HTMLElement>(".pip");
-const frame = pip?.querySelector<HTMLIFrameElement>(".pip-frame");
+const firstFrame = pip?.querySelector<HTMLIFrameElement>(".pip-frame");
 const tv = document.querySelector<HTMLElement>(".tv");
-if (pip && frame) {
+if (pip && firstFrame) {
+  // The player's frame. It is replaced by a new one to throw a player away.
+  let frame: HTMLIFrameElement = firstFrame;
   // The video is not loaded until it is asked for (the television, or a
-  // Mention chip). Until then its address waits in data-src.
-  const videoUrl = frame.dataset.src ?? frame.src;
-  const playerOrigin = new URL(videoUrl).origin;
+  // Mention chip). Until then its address waits in data-src. It names this
+  // site as the origin, as YouTube's embedding rules ask.
+  const address = new URL(frame.dataset.src ?? frame.src);
+  address.searchParams.set("origin", location.origin);
+  const videoUrl = address.toString();
+  const videoId = address.pathname.split("/").pop() ?? "";
+  const playerOrigin = address.origin;
   const tell = (func: string, ...args: unknown[]) => frame.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), playerOrigin);
 
   // Captions go away on the small set and come back in the large view.
@@ -355,14 +362,36 @@ if (pip && frame) {
     ready = true;
     waiting.splice(0).forEach((order) => order());
   };
-  frame.addEventListener("load", () => window.setTimeout(markReady, 400));
+  // Which player is current: a new one each time one is loaded or thrown
+  // away, so that a timer or a question left by an earlier one does nothing.
+  let generation = 0;
+  let asking = 0; // the interval that asks the player to report to this page
+  let heard = false;
+  const attach = (f: HTMLIFrameElement) =>
+    f.addEventListener("load", () => {
+      const mine = generation;
+      window.setTimeout(() => {
+        if (mine === generation) markReady();
+      }, 400);
+      let tries = 0;
+      window.clearInterval(asking);
+      asking = window.setInterval(() => {
+        if (mine !== generation || heard || ++tries > 12) window.clearInterval(asking);
+        else frame.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), playerOrigin);
+      }, 500);
+    });
+  attach(frame);
   // Fetch the player into the frame.
   let loaded = false;
   let bootAt = -1; // the start the player was loaded with, until it is used
+  let lastFrom = 0; // where the player was last asked to start
   const boot = (url: string) => {
     loaded = true;
     frame.src = url;
-    window.setTimeout(markReady, 4000); // in case the frame never says it has loaded
+    const mine = ++generation;
+    window.setTimeout(() => {
+      if (mine === generation) markReady(); // in case the frame never says it has loaded
+    }, 4000);
     // No captions on the small set: they are unreadable at that size. The
     // player may switch them on a moment after it starts, so ask twice.
     whenReady(() => {
@@ -379,7 +408,8 @@ if (pip && frame) {
   // black. The page does this once a section is opened (that is where the
   // Mention chips are) or the television is pointed at.
   const warm = () => {
-    if (loaded || unavailable) return;
+    // Not after a report from the unseen player: the next one is loaded when asked for.
+    if (loaded || unavailable || reports > 0) return;
     pip.classList.add("pip-warm");
     pip.hidden = false;
     boot(videoUrl.replace("autoplay=1", "autoplay=0"));
@@ -388,6 +418,13 @@ if (pip && frame) {
   // if it has not been warmed up. `from` is where a player loaded here should
   // start: put in its address, so that it begins there by itself.
   let everPlayed = false;
+  // Until the first picture arrives the panel says it is loading.
+  let loadingTimer = 0;
+  const showLoading = () => {
+    pip.classList.add("pip-loading");
+    window.clearTimeout(loadingTimer);
+    loadingTimer = window.setTimeout(() => pip.classList.remove("pip-loading"), 7000); // never hide the player's own play button for long
+  };
   const load = (from = 0) => {
     tv?.classList.add("tv-on");
     // The docked bar on a phone names the video until a row names a moment.
@@ -395,13 +432,10 @@ if (pip && frame) {
     if (named && !named.textContent) named.textContent = document.querySelector(".analysis-title")?.textContent ?? "";
     pip.classList.remove("pip-warm");
     pip.hidden = false;
-    if (!everPlayed) {
-      // Until the first picture arrives the panel says it is loading.
-      pip.classList.add("pip-loading");
-      window.setTimeout(() => pip.classList.remove("pip-loading"), 7000); // never hide the player's own play button for long
-    }
+    if (!everPlayed) showLoading();
+    lastFrom = Math.max(0, Math.floor(from));
     if (loaded) return;
-    bootAt = Math.max(0, Math.floor(from));
+    bootAt = lastFrom;
     boot(bootAt > 0 ? `${videoUrl}&start=${bootAt}` : videoUrl);
   };
   const whenReady = (order: () => void) => {
@@ -411,11 +445,10 @@ if (pip && frame) {
 
   // Some videos will not play inside another site: their owner does not allow
   // it. The server checks for that before drawing the player, but the player
-  // has the final word. Ask it to report to this page (it starts once it
-  // hears "listening"), and if it reports that it cannot play, put the panel
-  // away for good and leave the timestamp chips as plain links to the video.
+  // has the final word, and may say so wrongly. Ask it to report to this page
+  // (it starts once it hears "listening"). What happens when it reports that
+  // it cannot play is below (cannotPlay).
   let unavailable = false;
-  let heard = false;
   // What the player says it is doing: 1 playing, 2 paused, 3 buffering,
   // -1 not started, 5 waiting to be started. Null until it has said.
   let state: number | null = null;
@@ -428,14 +461,7 @@ if (pip && frame) {
   };
   // Where the video is now, as the player reports it (several times a second).
   let onPosition: (seconds: number) => void = () => {};
-  const CANNOT_PLAY = [100, 101, 150, 153];
-  frame.addEventListener("load", () => {
-    let tries = 0;
-    const ask = window.setInterval(() => {
-      if (heard || ++tries > 12) window.clearInterval(ask);
-      else frame.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), playerOrigin);
-    }, 500);
-  });
+  let here = 0; // the last position it reported
   window.addEventListener("message", (e) => {
     if (e.origin !== playerOrigin || e.source !== frame.contentWindow || typeof e.data !== "string") return;
     let report: { event?: string; info?: unknown };
@@ -452,15 +478,95 @@ if (pip && frame) {
       if (typeof info.playerState === "number") setState(info.playerState);
       // The sound has come on, by the note below or by the player's own button: the note has nothing left to say.
       if (info.muted === false && quietNote) quietNote.hidden = true;
-      if (typeof info.currentTime === "number") onPosition(info.currentTime);
+      if (typeof info.currentTime === "number") {
+        here = info.currentTime;
+        onPosition(info.currentTime);
+      }
     }
-    if (report.event === "onError" && CANNOT_PLAY.includes(Number(report.info))) {
-      unavailable = true;
-      pip.classList.remove("pip-open");
-      pip.hidden = true;
-      if (tv) tv.hidden = true;
-    }
+    if (report.event === "onError" && CANNOT_PLAY.includes(Number(report.info))) cannotPlay(Number(report.info));
   });
+
+  // One "cannot play" report is not taken as final: YouTube's player sends
+  // one in some browsers for a video that plays perfectly well. The first
+  // report of a visit (from any player) costs a fresh player. Only a second
+  // one gives up for good.
+  let reports = 0;
+  // Throw the player away and leave an empty frame, nothing loaded.
+  const discard = () => {
+    generation++;
+    window.clearInterval(asking);
+    ready = false;
+    heard = false;
+    state = null;
+    loaded = false;
+    bootAt = -1;
+    waiting.length = 0;
+    const next = frame.cloneNode(false) as HTMLIFrameElement;
+    next.removeAttribute("src");
+    frame.replaceWith(next);
+    frame = next;
+    attach(frame);
+  };
+  // Load the player again, at the moment the old one had reached, while the
+  // panel stays as it is under the loading cover.
+  const reload = () => {
+    const from = everPlayed && here > 0 ? Math.floor(here) : lastFrom;
+    discard();
+    everPlayed = false;
+    showLoading();
+    bootAt = from;
+    boot(from > 0 ? `${videoUrl}&start=${from}` : videoUrl);
+    if (pip.classList.contains("pip-open")) {
+      // Forward: the sound and the countdown carry on, as after a press.
+      landed = false;
+      openedAt = performance.now();
+      whenReady(() => captions(true));
+      playAloud();
+    } else if (matchMedia("(max-width: 640px)").matches) {
+      whenReady(() => tell("pauseVideo")); // the docked video always waits
+    }
+  };
+  // Say where the report came from, to the server's log.
+  const send = (code: number, attempt: "first" | "second") => {
+    try {
+      void fetch("/player-error", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, video: videoId, attempt }), keepalive: true }).catch(() => {});
+    } catch {
+      /* the log is not worth a fault */
+    }
+  };
+  // The second report: put the panel and the television away for good,
+  // leave the timestamps as plain links to the video, and say so.
+  const giveUp = () => {
+    unavailable = true;
+    const focused = pip.contains(document.activeElement);
+    aloudTry++;
+    counting = false;
+    window.clearInterval(clock);
+    window.clearTimeout(loadingTimer);
+    if (quietNote) quietNote.hidden = true;
+    pip.classList.remove("pip-open", "pip-loading", "pip-warm");
+    pip.hidden = true;
+    discard();
+    if (tv) tv.hidden = true;
+    document.querySelectorAll<HTMLElement>('[data-tip="Play this moment"]').forEach((el) => (el.dataset.tip = "Watch this moment"));
+    if (focused) opener?.focus({ preventScroll: true });
+    opener = null;
+    toast("This video can’t be played here. Timestamps open it on YouTube.", { heart: false, wrap: true });
+  };
+  const cannotPlay = (code: number) => {
+    if (unavailable) return;
+    reports++;
+    send(code, attemptOf(reports));
+    const verdict = verdictFor(reports, !pip.classList.contains("pip-warm"));
+    if (verdict === "giveUp") giveUp();
+    else if (verdict === "reload") reload();
+    else {
+      // Out of sight: nothing changes that a reader can see. The player is thrown away.
+      discard();
+      pip.classList.remove("pip-warm");
+      pip.hidden = true;
+    }
+  };
 
   // Play with sound. Browsers differ on when a page may start sound in a
   // player that is not its own. Some allow it only in the very moment of a

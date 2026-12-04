@@ -28,12 +28,14 @@ const sendHeart = (what: Heart, on: boolean, note?: string | null) => post<Answe
 // Above the progress pill or the site's other toasts, when they are there.
 let toastTimer = 0;
 // `action`: a button in the toast (Undo after a hide), which also puts the toast away.
-export function toast(text: string, opts: { view?: string; heart?: boolean; action?: { label: string; run: () => void } } = {}): void {
+// `wrap`: words too long for one line go onto a second, instead of being cut off with "…".
+export function toast(text: string, opts: { view?: string; heart?: boolean; wrap?: boolean; action?: { label: string; run: () => void } } = {}): void {
   document.querySelector(".hz-toast")?.remove();
   window.clearTimeout(toastTimer);
   const box = document.createElement("div");
   box.className = "hz-toast";
   box.setAttribute("role", "status");
+  if (opts.wrap) box.classList.add("hz-toast-wrap");
   if (opts.heart !== false) box.insertAdjacentHTML("beforeend", `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${HEART}"/></svg>`);
   const words = document.createElement("span");
   words.className = "hz-toast-text";

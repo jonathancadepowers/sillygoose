@@ -33,6 +33,7 @@ import { adminRoutes } from "./routes/admin.js";
 import { shuffleRoutes } from "./routes/shuffle.js";
 import { profileRoutes } from "./routes/profile.js";
 import { marksOn, recordView } from "./notebook.js";
+import { makePlayerReports } from "./playerReport.js";
 
 const app = new Hono();
 
@@ -79,6 +80,7 @@ app.route("/", profileRoutes);
 app.route("/", adminRoutes);
 app.route("/", reportRoutes);
 app.route("/", shareRoutes);
+app.route("/", makePlayerReports({ production: isProduction, publicOrigin: config.PUBLIC_ORIGIN }));
 
 // The site has three pages: the homepage, an analysis page, and the library
 // of every video analysed so far (reached from the navbar's menu bars).
