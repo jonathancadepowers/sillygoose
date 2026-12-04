@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { config, isProduction } from "../../config.js";
 import { addDefault, findThings, loadDefaults, removeDefault } from "../admin.js";
-import { ADMIN_SECTIONS, AdminPage } from "../pages/site/AdminPage.js";
+import { ADMIN_SECTIONS, AdminPage, DraftsList, type DraftsData } from "../pages/site/AdminPage.js";
 import { NotFoundPage } from "../pages/site/AnalysisPage.js";
 import { viewerFrom } from "./auth.js";
 import { loadLibrary, rerunAnalysis } from "./analyses.js";
@@ -9,6 +9,7 @@ import { addNickname, listThings, removeNickname, renameThing } from "../names.j
 import { findChannel, followChannel, isGroup, loadChannels, unfollowChannel, videoCounts } from "../../ingest/followed.js";
 import { loadChecks } from "../../ingest/checks.js";
 import { deleteDraft, listDrafts, nextNumber, publishDraft } from "../editionDrafts.js";
+import { boxDays, listJobs, removeJob, startJob } from "../editionJobs.js";
 
 // The site's settings, for administrators only. To anyone else, signed in or
 // not, these addresses do not exist.
@@ -19,7 +20,9 @@ import { deleteDraft, listDrafts, nextNumber, publishDraft } from "../editionDra
 //   POST /admin/hidden/...         changes to the default hide list
 //   POST /admin/rerun/run          a fresh analysis of a video already here
 //   POST /admin/names/...          what a tool or term is called, and its nicknames
-//   POST /admin/drafts/...         an issue of Field Notes published, or a draft deleted
+//   POST /admin/drafts/...         an issue of Field Notes published, a draft deleted, or a failed one removed
+//   POST /admin/drafts/new         a new draft started: {"from", "to"}, answered with the list as it now stands
+//   GET  /admin/drafts/rows        the list of drafts as it stands now, for the page to keep up with
 //
 // Every change is a plain form post that comes back to the page with a line
 // saying what was done.
@@ -47,7 +50,30 @@ adminRoutes.get("/admin/:section", async (c) => {
   if (!viewer || !section) return missing(c);
   c.header("Cache-Control", "private, no-store");
   const q = (c.req.query("q") ?? "").trim();
-  return c.html(<AdminPage viewer={viewer} section={section.id} note={c.req.query("note") ?? null} hidden={{ defaults: await loadDefaults(), q, found: q ? await findThings(q) : [] }} videos={section.id === "rerun" ? await loadLibrary() : []} names={section.id === "names" ? { q, things: await listThings(q) } : null} channels={section.id === "channels" ? { channels: await loadChannels(), videos: await videoCounts() } : null} checks={section.id === "checks" ? await loadChecks() : null} drafts={section.id === "drafts" ? { drafts: await listDrafts(), next: await nextNumber() } : null} />);
+  return c.html(<AdminPage viewer={viewer} section={section.id} note={c.req.query("note") ?? null} hidden={{ defaults: await loadDefaults(), q, found: q ? await findThings(q) : [] }} videos={section.id === "rerun" ? await loadLibrary() : []} names={section.id === "names" ? { q, things: await listThings(q) } : null} channels={section.id === "channels" ? { channels: await loadChannels(), videos: await videoCounts() } : null} checks={section.id === "checks" ? await loadChecks() : null} drafts={section.id === "drafts" ? await draftsData() : null} />);
+});
+
+const draftsData = async (): Promise<DraftsData> => ({ drafts: await listDrafts(), next: await nextNumber(), jobs: await listJobs(), days: await boxDays() });
+
+// The list of drafts, with the ones being written or not written above them, as the page shows it.
+adminRoutes.get("/admin/drafts/rows", async (c) => {
+  if (!(await admin(c))) return missing(c);
+  c.header("Cache-Control", "private, no-store");
+  return c.html(<DraftsList {...await draftsData()} />);
+});
+
+// A new draft, from the New Draft box (src/client/drafts.ts): JSON from this site's own page. A day that
+// will not do, a draft already being written, or the worker not reached, is answered in the words the
+// box shows, and starts nothing. Started, it is answered with the list as it now stands.
+adminRoutes.post("/admin/drafts/new", async (c) => {
+  if (!(await admin(c))) return missing(c);
+  if (!fromHere(c)) return c.json({ error: "That request did not come from this site." }, 403);
+  if (!(c.req.header("content-type") ?? "").includes("application/json")) return c.json({ error: "Not understood." }, 400);
+  const body = (await c.req.json().catch(() => null)) as { from?: unknown; to?: unknown } | null;
+  const started = await startJob(body?.from, body?.to);
+  if (!started.ok) return c.json({ error: started.error }, started.status);
+  c.header("Cache-Control", "private, no-store");
+  return c.json({ ok: true, html: String(await (<DraftsList {...await draftsData()} />).toString()) });
 });
 
 adminRoutes.post("/admin/hidden/:action", async (c) => {
@@ -118,6 +144,9 @@ adminRoutes.post("/admin/drafts/:action", async (c) => {
       const done = await deleteDraft(slug);
       return to(done ? `Deleted the draft \u201c${done.headline}\u201d.` : gone);
     }
+    // A draft that could not be written, taken off the list. It asks nothing, and is gone on every device.
+    case "remove":
+      return to((await removeJob(slug)) ? "Removed." : "That row is no longer here.");
     default:
       return missing(c);
   }

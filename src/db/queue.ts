@@ -9,6 +9,7 @@ let boss: PgBoss | undefined;
 export const QUEUES = {
   analyze: "analyze", // pass 1: transcript + extraction
   enrich: "enrich", // pass 2: web-grounded links
+  edition: "edition", // a draft of Field Notes, started from /admin/drafts
 } as const;
 
 export async function getQueue(): Promise<PgBoss> {
@@ -35,12 +36,20 @@ export async function getQueue(): Promise<PgBoss> {
       expireInSeconds: 60 * 60, // many grounded calls per analysis
       retentionMinutes: 7 * 24 * 60,
     });
+    // Never tried again by itself: each attempt costs money. An hour is the longest one may take.
+    await boss.createQueue(QUEUES.edition, {
+      name: QUEUES.edition,
+      retryLimit: 0,
+      expireInSeconds: 70 * 60,
+      retentionMinutes: 7 * 24 * 60,
+    });
   }
   return boss;
 }
 
 export type AnalyzeJob = { analysisId: string };
 export type EnrichJob = { analysisId: string; force?: boolean };
+export type EditionJob = { jobId: string };
 
 export async function enqueueAnalysis(analysisId: string): Promise<string | null> {
   const q = await getQueue();

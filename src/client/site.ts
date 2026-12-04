@@ -24,6 +24,7 @@ const SMALL = new Set(["a", "an", "the", "and", "but", "or", "nor", "for", "so",
 const titleCase = (text: string): string =>
   text.replace(/[A-Za-z][\w'’]*/g, (w, i: number) => (i > 0 && SMALL.has(w.toLowerCase()) ? w.toLowerCase() : w[0]!.toUpperCase() + w.slice(1)));
 import { startNotebook } from "./notebook.js";
+import { localTimes, startDrafts } from "./drafts.js";
 import { enhanceTimeline } from "./timeline.js";
 import { startLive } from "./live.js";
 import { formatTime } from "../shared/timeline.js";
@@ -1279,10 +1280,7 @@ document.addEventListener("click", (e) => {
 });
 
 // A time the server wrote in UTC (time[data-local]): said again in the reader's own time.
-document.querySelectorAll<HTMLTimeElement>("time[data-local]").forEach((t) => {
-  const at = new Date(t.dateTime);
-  if (!Number.isNaN(at.getTime())) t.textContent = at.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-});
+localTimes(document);
 
 // The report's "Huh?" (in the line above the headline) opens a panel on what the page is.
 const huhBox = document.querySelector<HTMLDialogElement>(".rp-huh-box");
@@ -1584,6 +1582,9 @@ if (document.querySelector(".adm-note") && new URLSearchParams(location.search).
   url.searchParams.delete("note");
   history.replaceState(null, "", url.pathname + url.search + url.hash);
 }
+
+// Admin, Drafts: the New draft button, its box, and the list keeping up with a draft being written.
+startDrafts();
 
 // The Notebook: its tabs, search, sorting and panel.
 const notebook = document.querySelector<HTMLElement>(".notebook");

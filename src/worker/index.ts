@@ -1,9 +1,10 @@
-import { getQueue, QUEUES, type AnalyzeJob, type EnrichJob } from "../db/queue.js";
+import { getQueue, QUEUES, type AnalyzeJob, type EditionJob, type EnrichJob } from "../db/queue.js";
 import { runAnalysis, PermanentFailure } from "../analysis/pipeline.js";
 import { runEnrichment } from "../analysis/enrichment/run.js";
 import { config, isProduction } from "../config.js";
 import { ingestNewest } from "../ingest/run.js";
 import { recordCheck } from "../ingest/checks.js";
+import { runEditionJob } from "./edition-job.js";
 
 // The worker process. Each pipeline stage runs here, never in a web request.
 async function main() {
@@ -27,6 +28,15 @@ async function main() {
       }
     });
   }
+
+  // A draft of Field Notes started from /admin/drafts: one at a time, and only ever the once (the queue
+  // does not try it again; run the button again to).
+  await boss.work<EditionJob>(QUEUES.edition, { batchSize: 1, pollingIntervalSeconds: 2 }, async (jobs) => {
+    for (const job of jobs) {
+      console.log(`[worker] edition ${job.data.jobId} (job ${job.id})`);
+      await runEditionJob(job.data.jobId);
+    }
+  });
 
   console.log("[worker] ready");
 
