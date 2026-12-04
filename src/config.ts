@@ -22,6 +22,10 @@ const schema = z.object({
   WORKER_CONCURRENCY: z.coerce.number().int().positive().default(3),
   ENTITY_REFRESH_DAYS: z.coerce.number().int().positive().default(30),
 
+  // The report (Field Notes) is written by a Claude model, through Anthropic's API, when the job
+  // is run (src/worker/edition-write.ts). Empty: the job says so and writes nothing. Nothing else uses it.
+  ANTHROPIC_API_KEY: z.string().default(""),
+
   // Transcripts
   TRANSCRIPT_PROVIDER: z.enum(["supadata"]).default("supadata"),
   SUPADATA_API_KEY: z.string().default(""),

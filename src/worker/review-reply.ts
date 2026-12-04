@@ -13,7 +13,7 @@ import { notesOf } from "../web/editionNotes.js";
 import { answerReview, reviewOf } from "../web/editionReview.js";
 
 const [slug, packed] = process.argv.slice(2);
-const edition = slug ? editionBySlug(slug) : null;
+const edition = slug ? await editionBySlug(slug) : null;
 let ok = true;
 if (!edition) {
   console.error("Say which edition: its slug, like 2026-11-20.");

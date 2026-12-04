@@ -7,6 +7,8 @@ import type { LibraryRow } from "../../routes/analyses.js";
 import type { Thing } from "../../names.js";
 import { GROUPS, type Followed } from "../../../ingest/followed.js";
 import type { Check, VideoNow } from "../../../ingest/checks.js";
+import type { Draft } from "../../editionDrafts.js";
+import { windowSpan } from "./ReportPage.js";
 
 // The site's settings (/admin), for administrators. It is laid out like any
 // settings page: the sections listed down the left, in groups, and the one
@@ -21,6 +23,7 @@ import type { Check, VideoNow } from "../../../ingest/checks.js";
 export const ADMIN_SECTIONS = [
   { id: "channels", group: "Field Notes", title: "YouTube Channels" },
   { id: "checks", group: "Field Notes", title: "Channel Checks" },
+  { id: "drafts", group: "Field Notes", title: "Drafts" },
   { id: "hidden", group: "Accounts", title: "Hidden for Everyone" },
   { id: "rerun", group: "Analyses", title: "Rerun an Analysis" },
   { id: "names", group: "Analyses", title: "Names and Nicknames" },
@@ -38,8 +41,10 @@ type HiddenData = { defaults: Defaults; q: string; found: FoundThing[] };
 type NamesData = { q: string; things: Thing[] };
 type ChannelsData = { channels: Followed[]; videos: Map<string, number> };
 type ChecksData = { checks: Check[]; videos: Map<string, VideoNow> };
+// The unpublished drafts, and the number the next one published will get.
+type DraftsData = { drafts: Draft[]; next: number };
 
-export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: string | null; hidden: HiddenData; videos: LibraryRow[]; names: NamesData | null; channels?: ChannelsData | null; checks?: ChecksData | null }> = ({ viewer, section, note, hidden, videos, names, channels, checks }) => {
+export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: string | null; hidden: HiddenData; videos: LibraryRow[]; names: NamesData | null; channels?: ChannelsData | null; checks?: ChecksData | null; drafts?: DraftsData | null }> = ({ viewer, section, note, hidden, videos, names, channels, checks, drafts }) => {
   const open = ADMIN_SECTIONS.find((s) => s.id === section)!;
   const groups = [...new Set(ADMIN_SECTIONS.map((s) => s.group))];
   return (
@@ -73,6 +78,7 @@ export const AdminPage: FC<{ viewer: Viewer; section: AdminSectionId; note: stri
             )}
             {section === "channels" && channels && <ChannelsSection {...channels} />}
             {section === "checks" && checks && <ChecksSection {...checks} />}
+            {section === "drafts" && drafts && <DraftsSection {...drafts} />}
             {section === "hidden" && <HiddenSection {...hidden} />}
             {section === "rerun" && <RerunSection videos={videos} />}
             {section === "names" && names && <NamesSection {...names} />}
@@ -367,6 +373,65 @@ const ChecksSection: FC<ChecksData> = ({ checks, videos }) => {
     </>
   );
 };
+
+// The issues of Field Notes the job has written and nobody has published yet, the newest first.
+// The headline opens the draft's own page; Publish makes it public as the next issue, Delete
+// takes it away with its notes. Both ask first. On a phone the window and the time it was made
+// go under the headline instead of in columns of their own.
+const DraftsSection: FC<DraftsData> = ({ drafts, next }) => (
+  <Setting title={`Unpublished (${drafts.length})`}>
+    {drafts.length === 0 ? (
+      <p class="adm-empty">No drafts.</p>
+    ) : (
+      <div class="nb-panel adm-panel">
+        <table class="note-table adm-table adm-drafts">
+          <thead>
+            <tr>
+              <th scope="col">Draft</th>
+              <th scope="col" class="adm-col-covers">Covers</th>
+              <th scope="col" class="adm-col-made">Made</th>
+              <th scope="col" class="adm-col-acts">
+                <span class="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {drafts.map((d) => {
+              const covers = windowSpan(d.window.from, d.window.to);
+              const made = d.createdAt.toISOString();
+              return (
+                <tr>
+                  <td class="note-name">
+                    <a class="adm-link" href={`/report/${d.slug}`}>
+                      {d.headline}
+                    </a>
+                    <span class="note-aka">/report/{d.slug}</span>
+                    <span class="adm-draft-meta">
+                      <span>{covers}</span> ·{" "}
+                      <time datetime={made} data-local>
+                        {when(d.createdAt)}
+                      </time>
+                    </span>
+                  </td>
+                  <td class="adm-col-covers">{covers}</td>
+                  <td class="adm-col-made">
+                    <time datetime={made} data-local>
+                      {when(d.createdAt)}
+                    </time>
+                  </td>
+                  <td class="adm-col-acts">
+                    <Do section="drafts" action="publish" id={d.slug} label="Publish" confirm={`Publish “${d.headline}” as Issue ${String(next).padStart(2, "0")}? Everyone will be able to read it at once, and it cannot be unpublished.`} />
+                    <Do section="drafts" action="delete" id={d.slug} label="Delete" quiet confirm={`Delete the draft “${d.headline}” (/report/${d.slug})? This cannot be undone.`} />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </Setting>
+);
 
 // Every video in the library, newest first, each with a button that
 // analyses it again from scratch.

@@ -7,7 +7,7 @@ import { DEV_GATED_PATHS, makeDevGate } from "./devGate.js";
 import { HomePage } from "./pages/site/HomePage.js";
 import { sql } from "drizzle-orm";
 import { db } from "../db/client.js";
-import { editions } from "./editions.js";
+import { latestPublished } from "./editions.js";
 import { AnalysisPage, NotFoundPage } from "./pages/site/AnalysisPage.js";
 import { health } from "./routes/health.js";
 import { analysesApi, loadLibrary, loadPublicAnalysis } from "./routes/analyses.js";
@@ -85,7 +85,7 @@ app.route("/", shareRoutes);
 // The homepage's figures: the channels followed, the latest report's videos
 // and channels, and how many videos the Library has.
 app.get("/", async (c) => {
-  const report = editions()[0] ?? null; // the one "Read the latest report" opens (/report)
+  const report = await latestPublished(); // the one "Read the latest report" opens (/report): never a draft
   const [followed, counts] = await Promise.all([loadFollowed(), videoCounts()]);
   // The newest video analyzed from a channel we follow (not one a visitor pasted), for the card under the hero.
   const [latest] = ((await db.execute(sql`

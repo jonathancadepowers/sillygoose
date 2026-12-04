@@ -469,6 +469,28 @@ export const editionReviews = pgTable("edition_reviews", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+// An issue of the report written by the job (src/worker/edition-write.ts), kept here so that it
+// shows on the site with nothing to deploy. Issue 01 is a file in content/editions and is not
+// here. `slug`: its address, /report/<slug>, which never changes. `content`: the issue as
+// editions.ts reads it. A draft has no `number` and opens for an administrator alone; publishing
+// gives it the next number and makes it public. `model`: the Claude model that wrote it.
+export const editionRows = pgTable(
+  "editions",
+  {
+    slug: text("slug").primaryKey(),
+    status: text("status").notNull().default("draft"), // draft | published
+    number: integer("number"),
+    windowFrom: text("window_from").notNull(), // a day, 2026-11-20 (UTC)
+    windowTo: text("window_to").notNull(),
+    model: text("model").notNull(),
+    content: jsonb("content").$type<Record<string, unknown>>().notNull(),
+    costUsd: real("cost_usd"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("editions_number").on(t.number)],
+);
+
 // Each look at the followed channels for new videos (src/ingest/run.ts), every few hours or run
 // by hand, and what it found and did, shown at /admin/checks. Kept for 14 days. `counts`: the
 // totals of the look; `events`: each video it queued, tried again or held, and each channel it

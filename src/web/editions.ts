@@ -1,15 +1,22 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
+import { db } from "../db/client.js";
+import { editionRows } from "../db/schema.js";
 import { plainOf } from "./editionText.js";
 
 // An edition of the report: where AI was focused over one window, drawn from
-// every video the followed channels published in it. Each edition is one JSON
-// file in content/editions, kept in the repository: it is written once (by
-// an AI model from the window's data, in its own voice and openly so, then
-// edited by a person), and
+// every video the followed channels published in it. It is written once, by
+// an AI model from the window's data, in its own voice and openly so, and
 // from then on it does not change, whatever later happens to the analyses it
-// was drawn from. The file is the freeze.
+// was drawn from. The editor argues with it in notes; he does not rewrite it.
+//
+// Editions are kept in two places. Issue 01 is a JSON file in content/editions,
+// kept in the repository, and counts as published. Every later one is written
+// by the job (src/worker/edition-write.ts) and kept in the database (the
+// `editions` table), so it shows on the site with nothing to deploy: first as
+// a draft that only an administrator can open, then, once published from
+// /admin/drafts, numbered and public (editionDrafts.ts).
 //
 // In prose, a link is written [words](v:PUBLICID#item-ITEMID) for the row of a video's
 // analysis page that the words rest on (the page opens on that row and lights it), or
@@ -87,7 +94,8 @@ export const Edition = z.object({
   missing: z.array(z.object({ title: z.string(), channel: z.string(), why: z.string() })),
   method: z.array(z.string()),
 });
-export type Edition = z.infer<typeof Edition> & { notes: EditionNote[] };
+export type EditionData = z.infer<typeof Edition>;
+export type Edition = EditionData & { notes: EditionNote[] };
 
 // The words of one paragraph of an edition, by its `where`; null when there is no such paragraph.
 export function blockText(e: z.infer<typeof Edition>, where: string): string | null {
@@ -134,8 +142,9 @@ function notesFor(dir: string, slug: string, e: z.infer<typeof Edition>): Editio
 }
 
 let kept: Edition[] | null = null;
-// Every edition, the newest first. Read once: an edition does not change while the site runs.
-export function editions(): Edition[] {
+// The editions kept as files. Read once: a file does not change while the site runs. Each counts
+// as published, whatever its file says: Issue 01 was published before drafts existed.
+export function fileEditions(): Edition[] {
   if (kept) return kept;
   const dir = join(process.cwd(), "content", "editions");
   let files: string[] = [];
@@ -149,11 +158,30 @@ export function editions(): Edition[] {
     .flatMap((f) => {
       const read = Edition.safeParse(JSON.parse(readFileSync(join(dir, f), "utf8")));
       if (!read.success) console.error(`[editions] ${f} is not a valid edition: ${read.error.message.slice(0, 300)}`);
-      return read.success ? [{ ...read.data, notes: notesFor(dir, f.replace(/\.json$/, ""), read.data) }] : [];
-    })
-    .sort((a, b) => b.window.to.localeCompare(a.window.to));
+      return read.success ? [{ ...read.data, status: "published" as const, notes: notesFor(dir, f.replace(/\.json$/, ""), read.data) }] : [];
+    });
   return kept;
 }
-export const editionBySlug = (slug: string): Edition | null => editions().find((e) => e.slug === slug) ?? null;
-// What a visitor sees: published editions, and for an administrator the drafts too.
-export const latestEdition = (drafts: boolean): Edition | null => editions().find((e) => drafts || e.status === "published") ?? null;
+
+// The editions kept in the database, as they stand now: a draft has number 0 until it is published.
+async function storedEditions(): Promise<Edition[]> {
+  const rows = await db.select().from(editionRows);
+  return rows.flatMap((r) => {
+    const read = Edition.safeParse({ ...r.content, slug: r.slug, status: r.status, number: r.number ?? 0 });
+    if (!read.success) console.error(`[editions] ${r.slug} in the database is not a valid edition: ${read.error.message.slice(0, 300)}`);
+    return read.success ? [{ ...read.data, notes: [] }] : [];
+  });
+}
+
+// The newest window first; of two with the same window, the higher number (a draft last).
+export const newestFirst = (a: Edition, b: Edition): number => b.window.to.localeCompare(a.window.to) || b.number - a.number;
+
+// Every edition, drafts included, the newest first. Who may see a draft is the caller's to decide.
+export async function editions(): Promise<Edition[]> {
+  return [...fileEditions(), ...(await storedEditions())].sort(newestFirst);
+}
+export const editionBySlug = async (slug: string): Promise<Edition | null> => (await editions()).find((e) => e.slug === slug) ?? null;
+// The edition /report and the home page open: the published one with the latest window. Never a draft.
+export const latestPublished = async (): Promise<Edition | null> => (await editions()).find((e) => e.status === "published") ?? null;
+// Whether a viewer may open an edition: a draft is for an administrator alone; to anyone else it does not exist.
+export const visibleTo = (e: Edition, admin: boolean): boolean => e.status === "published" || admin;

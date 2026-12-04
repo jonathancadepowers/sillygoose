@@ -14,7 +14,7 @@ import { answer, notesOf, waiting } from "../web/editionNotes.js";
 import { plainOf } from "../web/editionText.js";
 
 const [slug, id, packed] = process.argv.slice(2);
-const edition = slug ? editionBySlug(slug) : null;
+const edition = slug ? await editionBySlug(slug) : null;
 let ok = true;
 if (!edition) {
   console.error("Say which edition: its slug, like 2026-11-22.");

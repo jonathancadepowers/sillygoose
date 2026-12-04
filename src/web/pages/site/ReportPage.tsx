@@ -24,8 +24,8 @@ const day = (iso: string): string => {
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso);
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
 };
-// "Nov 16 to 23, 2026", or "Nov 28 to Dec 11, 2026".
-const span = (from: string, to: string): string => {
+// "Nov 16 – 23, 2026", or "Nov 28 – Dec 11, 2026". Admin's list of drafts writes a window the same way.
+export const windowSpan = (from: string, to: string): string => {
   const a = new Date(`${from}T12:00:00Z`);
   const b = new Date(`${to}T12:00:00Z`);
   const same = a.getUTCMonth() === b.getUTCMonth();
@@ -141,6 +141,9 @@ const EDITOR_NAME = "Jonathan";
 const AI_NAME = "AI";
 
 const issueNo = (n: number): string => String(n).padStart(2, "0");
+// Where the nameplate gives the issue's number, a draft (not yet published, so not yet numbered)
+// says "Draft". It is the only mark of a draft on the page.
+const issueOf = (e: Edition): string => (e.status === "draft" ? "Draft" : `Issue ${issueNo(e.number)}`);
 
 export const ReportPage: FC<{ edition: Edition; review?: Review | null; channels: Map<string, string>; viewer?: Viewer | null }> = ({ edition: e, review, channels, viewer }) => {
   channelIds = channels;
@@ -152,14 +155,14 @@ export const ReportPage: FC<{ edition: Edition; review?: Review | null; channels
   const placed = [...e.notes].sort((a, b) => order.indexOf(a.where) - order.indexOf(b.where) || plainOf(blockText(e, a.where) ?? "").indexOf(a.quote) - plainOf(blockText(e, b.where) ?? "").indexOf(b.quote));
   const ctx: Ctx = { notes: e.notes, n: new Map(placed.map((x, i) => [x.id, i + 1])), editor: viewer?.admin === true };
   return (
-    <SiteLayout title={`${e.headline} · Silly Goose Field Notes, Issue ${issueNo(e.number)}`} current="report" viewer={viewer}>
+    <SiteLayout title={`${e.headline} · Silly Goose Field Notes, ${issueOf(e)}`} current="report" viewer={viewer}>
       <article class="report" data-edition={e.slug}>
         {/* The nameplate: what this is, which one, and when. */}
         <header class="rp-top">
           <div class="rp-plate">
             <span class="rp-name">Field Notes</span>
-            <span class="rp-issue">Issue {issueNo(e.number)}</span>
-            <span class="rp-dates">Covers videos from {span(e.window.from, e.window.to)}</span>
+            <span class="rp-issue">{issueOf(e)}</span>
+            <span class="rp-dates">Covers videos from {windowSpan(e.window.from, e.window.to)}</span>
           </div>
           <p class="rp-kicker">
             {/* A hand-drawn arrow from this line, curving out to the left, to the headline. */}
