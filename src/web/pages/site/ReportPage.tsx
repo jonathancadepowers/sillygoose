@@ -3,7 +3,7 @@ import { Subscribe } from "./Subscribe.js";
 import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
 import type { Viewer } from "../../auth/session.js";
-import { blockText, type Edition, type EditionNote } from "../../editions.js";
+import { blockText, type Edition, type EditionNote, type Neighbour } from "../../editions.js";
 import { REVIEW_MOST, REVIEW_QUESTIONS, type Review } from "../../editionReview.js";
 import { markNotes, plainOf, type Seg } from "../../editionText.js";
 import { config } from "../../../config.js";
@@ -167,7 +167,29 @@ const issueNo = (n: number): string => String(n).padStart(2, "0");
 // says "Draft". It is the only mark of a draft on the page.
 const issueOf = (e: Edition): string => (e.status === "draft" ? "Draft" : `Issue ${issueNo(e.number)}`);
 
-export const ReportPage: FC<{ edition: Edition; review?: Review | null; channels: Map<string, string>; viewer?: Viewer | null }> = ({ edition: e, review, channels, viewer }) => {
+// The line under the nameplate: the issue before this one, on the left, and the one after, on the right.
+// A direction with no issue is not in the page at all; with neither, there is no line.
+const Turn: FC<{ turn: { previous: Neighbour | null; next: Neighbour | null } }> = ({ turn: { previous, next } }) => {
+  if (!previous && !next) return null;
+  const says = (n: Neighbour, which: string) => `${which} issue: Issue ${issueNo(n.number)}, covering ${windowSpan(n.window.from, n.window.to)}`;
+  return (
+    <nav class="rp-turn" aria-label="Other issues">
+      {previous && (
+        <a class="rp-turn-prev" href={`/report/${previous.slug}`} aria-label={says(previous, "Previous")}>
+          <span aria-hidden="true">←</span>Issue {issueNo(previous.number)}
+        </a>
+      )}
+      {next && (
+        <a class="rp-turn-next" href={`/report/${next.slug}`} aria-label={says(next, "Next")}>
+          Issue {issueNo(next.number)}
+          <span aria-hidden="true">→</span>
+        </a>
+      )}
+    </nav>
+  );
+};
+
+export const ReportPage: FC<{ edition: Edition; review?: Review | null; channels: Map<string, string>; viewer?: Viewer | null; turn?: { previous: Neighbour | null; next: Neighbour | null } }> = ({ edition: e, review, channels, viewer, turn }) => {
   channelIds = channels;
   const titleOf = new Map(e.corpus.map((v) => [v.publicId, v]));
   const most = Math.max(1, ...e.threads.map((t) => t.channels));
@@ -186,6 +208,7 @@ export const ReportPage: FC<{ edition: Edition; review?: Review | null; channels
             <span class="rp-issue">{issueOf(e)}</span>
             <span class="rp-dates">Covers videos from {windowSpan(e.window.from, e.window.to)}</span>
           </div>
+          {turn && e.status === "published" && <Turn turn={turn} />}
           <p class="rp-kicker">
             {/* A hand-drawn arrow from this line, curving out to the left, to the headline. */}
             <svg class="rp-kicker-arrow" viewBox="0 0 48 70" preserveAspectRatio="none" aria-hidden="true" focusable="false">

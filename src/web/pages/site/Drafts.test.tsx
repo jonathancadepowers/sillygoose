@@ -23,18 +23,14 @@ const drafts = [
   { slug: "2026-12-04", headline: "The agents went to work", window: { from: "2026-11-20", to: "2026-12-03" }, model: "claude-fable-5-2", createdAt: new Date("2026-12-04T15:12:00Z") },
 ];
 const admin = async (list: typeof drafts, note: string | null = null) =>
-  String(await (<AdminPage viewer={viewer} section="drafts" note={note} hidden={{ defaults: [] as never, q: "", found: [] }} videos={[]} names={null} drafts={{ drafts: list, next: 2 }} />).toString());
+  String(await (<AdminPage viewer={viewer} section="drafts" note={note} hidden={{ defaults: [] as never, q: "", found: [] }} videos={[]} names={null} drafts={{ drafts: list, next: 2, jobs: [], days: { from: "2026-11-20", to: "2026-12-03", today: "2026-12-04" } }} />).toString());
 const decode = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 
-test("Drafts is the third section under Field Notes, at /admin/drafts, marked when it is open", async () => {
+test("Drafts is the one section under Field Notes, at /admin/drafts, marked when it is open", async () => {
   const notes = ADMIN_SECTIONS.filter((s) => s.group === "Field Notes");
   assert.deepEqual(
     notes.map((s) => [s.id, s.title]),
-    [
-      ["channels", "YouTube Channels"],
-      ["checks", "Channel Checks"],
-      ["drafts", "Drafts"],
-    ],
+    [["drafts", "Drafts"]],
   );
   const html = await admin(drafts);
   assert.match(html, /<a href="\/admin\/drafts" aria-current="page">Drafts<\/a>/);
@@ -43,7 +39,7 @@ test("Drafts is the third section under Field Notes, at /admin/drafts, marked wh
 
 test("every unpublished draft, newest first: its headline a link to its page in the same tab, its address, window and when it was made", async () => {
   const html = await admin(drafts);
-  assert.match(html, /<h3>Unpublished \(2\)<\/h3>/);
+  assert.match(html, /<h3>Unpublished \(<span class="nd-count">2<\/span>\)<\/h3>/);
   const rows = [...html.matchAll(/<tr><td class="note-name">([\s\S]*?)<\/tr>/g)].map((m) => m[1]!);
   assert.equal(rows.length, 2);
   assert.match(rows[0]!, /<a class="adm-link" href="\/report\/2026-12-04-2">Cheaper models, pricier mistakes<\/a>/);
@@ -70,9 +66,9 @@ test("Publish and Delete are buttons that post, each asking first in the drawn w
 test("the line saying what was done is plain words above the list; with no drafts the list says so", async () => {
   const done = await admin([drafts[1]!], "Published as Issue 02: “Cheaper models, pricier mistakes”. It is at /report/2026-12-04-2.");
   assert.match(decode(done), /<p class="adm-note" role="status">Published as Issue 02: “Cheaper models, pricier mistakes”. It is at \/report\/2026-12-04-2.<\/p>/);
-  assert.match(done, /<h3>Unpublished \(1\)<\/h3>/);
+  assert.match(done, /<h3>Unpublished \(<span class="nd-count">1<\/span>\)<\/h3>/);
   const none = await admin([]);
-  assert.match(none, /<h3>Unpublished \(0\)<\/h3><p class="adm-empty">No drafts.<\/p>/);
+  assert.match(none, /<h3>Unpublished \(<span class="nd-count">0<\/span>\)<\/h3><p class="adm-empty">No drafts.<\/p>/);
   assert.ok(!none.includes("<table"));
   // The line is said once: the page's script takes it out of the address, so loading again does not say it again.
   const script = readFileSync(join(import.meta.dirname, "..", "..", "..", "client", "site.ts"), "utf8");
