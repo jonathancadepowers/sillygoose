@@ -8,6 +8,7 @@ import { loadLibrary, rerunAnalysis } from "./analyses.js";
 import { addNickname, listThings, removeNickname, renameThing } from "../names.js";
 import { findChannel, followChannel, isGroup, loadChannels, unfollowChannel, videoCounts } from "../../ingest/followed.js";
 import { loadChecks } from "../../ingest/checks.js";
+import { deleteDraft, listDrafts, nextNumber, publishDraft } from "../editionDrafts.js";
 
 // The site's settings, for administrators only. To anyone else, signed in or
 // not, these addresses do not exist.
@@ -18,6 +19,7 @@ import { loadChecks } from "../../ingest/checks.js";
 //   POST /admin/hidden/...         changes to the default hide list
 //   POST /admin/rerun/run          a fresh analysis of a video already here
 //   POST /admin/names/...          what a tool or term is called, and its nicknames
+//   POST /admin/drafts/...         an issue of Field Notes published, or a draft deleted
 //
 // Every change is a plain form post that comes back to the page with a line
 // saying what was done.
@@ -45,7 +47,7 @@ adminRoutes.get("/admin/:section", async (c) => {
   if (!viewer || !section) return missing(c);
   c.header("Cache-Control", "private, no-store");
   const q = (c.req.query("q") ?? "").trim();
-  return c.html(<AdminPage viewer={viewer} section={section.id} note={c.req.query("note") ?? null} hidden={{ defaults: await loadDefaults(), q, found: q ? await findThings(q) : [] }} videos={section.id === "rerun" ? await loadLibrary() : []} names={section.id === "names" ? { q, things: await listThings(q) } : null} channels={section.id === "channels" ? { channels: await loadChannels(), videos: await videoCounts() } : null} checks={section.id === "checks" ? await loadChecks() : null} />);
+  return c.html(<AdminPage viewer={viewer} section={section.id} note={c.req.query("note") ?? null} hidden={{ defaults: await loadDefaults(), q, found: q ? await findThings(q) : [] }} videos={section.id === "rerun" ? await loadLibrary() : []} names={section.id === "names" ? { q, things: await listThings(q) } : null} channels={section.id === "channels" ? { channels: await loadChannels(), videos: await videoCounts() } : null} checks={section.id === "checks" ? await loadChecks() : null} drafts={section.id === "drafts" ? { drafts: await listDrafts(), next: await nextNumber() } : null} />);
 });
 
 adminRoutes.post("/admin/hidden/:action", async (c) => {
@@ -91,6 +93,30 @@ adminRoutes.post("/admin/channels/:action", async (c) => {
       if (!known) return to("No such channel.");
       await followChannel(known, isGroup(known.group) ? known.group : "builders");
       return to(`Following ${known.name} again.`);
+    }
+    default:
+      return missing(c);
+  }
+});
+
+// A draft of Field Notes made public as the next issue, or deleted with its notes. Pressed twice
+// (in two tabs), the second finds nothing to do and says so.
+adminRoutes.post("/admin/drafts/:action", async (c) => {
+  const viewer = await admin(c);
+  if (!viewer) return missing(c);
+  if (!fromHere(c)) return c.text("That request did not come from this site.", 403);
+  const form = await c.req.parseBody();
+  const slug = String(form.id ?? "");
+  const to = (note: string) => backTo(c, "drafts", note);
+  const gone = "That draft is no longer here.";
+  switch (c.req.param("action")) {
+    case "publish": {
+      const done = await publishDraft(slug);
+      return to(done ? `Published as Issue ${String(done.number).padStart(2, "0")}: \u201c${done.headline}\u201d. It is at /report/${slug}.` : gone);
+    }
+    case "delete": {
+      const done = await deleteDraft(slug);
+      return to(done ? `Deleted the draft \u201c${done.headline}\u201d.` : gone);
     }
     default:
       return missing(c);

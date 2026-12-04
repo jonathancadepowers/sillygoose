@@ -18,7 +18,7 @@ const remove = process.argv.includes("--remove");
 
 // Every video page any report links to, so that none of its links stops opening.
 const inReport = new Set<string>();
-for (const e of editions()) {
+for (const e of await editions()) {
   for (const id of [
     ...e.corpus.map((v) => v.publicId),
     ...e.threads.flatMap((t) => [...t.videos, ...t.voices.map((v) => v.publicId)]),

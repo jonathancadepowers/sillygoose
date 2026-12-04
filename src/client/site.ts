@@ -1471,6 +1471,14 @@ document.addEventListener("submit", (e) => {
   if (form?.dataset.confirm && !window.confirm(form.dataset.confirm)) e.preventDefault();
 });
 
+// The admin page's line saying what was just done comes in the address (?note=). It is said once:
+// taken out of the address, so that loading the page again does not say it again.
+if (document.querySelector(".adm-note") && new URLSearchParams(location.search).has("note")) {
+  const url = new URL(location.href);
+  url.searchParams.delete("note");
+  history.replaceState(null, "", url.pathname + url.search + url.hash);
+}
+
 // The Notebook: its tabs, search, sorting and panel.
 const notebook = document.querySelector<HTMLElement>(".notebook");
 if (notebook) startNotebook(notebook);

@@ -8,7 +8,7 @@ import { blockText, editionBySlug } from "../web/editions.js";
 import { plainOf } from "../web/editionText.js";
 
 const slug = process.argv[2];
-const edition = slug ? editionBySlug(slug) : null;
+const edition = slug ? await editionBySlug(slug) : null;
 if (!slug || !edition) {
   console.error("Say which edition: its slug, as in content/editions/<slug>.json.");
   process.exit(1);

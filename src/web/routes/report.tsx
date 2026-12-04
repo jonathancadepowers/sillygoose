@@ -1,17 +1,18 @@
 import { Hono, type Context } from "hono";
 import { config, isProduction } from "../../config.js";
-import { editionBySlug, editions } from "../editions.js";
+import { editionBySlug, latestPublished, visibleTo, type Edition } from "../editions.js";
 import { addNote, addTurn, notesOf, removeNote, waiting } from "../editionNotes.js";
 import { readAnswers, reviewOf, saveReview } from "../editionReview.js";
 import { channelIdsByName } from "../../ingest/followed.js";
 import { ReportPage } from "../pages/site/ReportPage.js";
+import { NotFoundPage } from "../pages/site/AnalysisPage.js";
 import { viewerFrom } from "./auth.js";
 
 // The report: where AI was focused over a window (editions.ts), and the
 // editor's notes on it (editionNotes.ts).
 //
-//   GET  /report                          the newest edition
-//   GET  /report/<slug>                   one edition
+//   GET  /report                          the newest published edition
+//   GET  /report/<slug>                   one edition (a draft for an administrator alone)
 //   GET  /report/<slug>/notes.json        its notes as they stand now, for the page to keep up with
 //   POST /report/<slug>/notes             a new note: {"where", "quote", "text"}
 //   POST /report/<slug>/notes/<id>/turns  the editor says more: {"text"}
@@ -24,23 +25,32 @@ import { viewerFrom } from "./auth.js";
 
 export const reportRoutes = new Hono();
 
-reportRoutes.get("/report", (c) => {
-  const latest = editions()[0];
+// The edition at an address, if this viewer may see it: a draft (not yet published) is for an
+// administrator alone, and to anyone else it does not exist.
+const seen = async (slug: string, admin: boolean): Promise<Edition | null> => {
+  const edition = await editionBySlug(slug);
+  return edition && visibleTo(edition, admin) ? edition : null;
+};
+
+reportRoutes.get("/report", async (c) => {
+  const latest = await latestPublished();
   return latest ? c.redirect(`/report/${latest.slug}`) : c.notFound();
 });
 
 reportRoutes.get("/report/:slug", async (c) => {
-  const edition = editionBySlug(c.req.param("slug"));
-  if (!edition) return c.notFound();
-  // The notes can change from one minute to the next, so the page is not kept by anything in between.
+  const viewer = await viewerFrom(c);
+  // The notes can change from one minute to the next, and a draft may be published or deleted at
+  // any moment, so the page is not kept by anything in between.
   c.header("Cache-Control", "private, no-store");
-  return c.html(<ReportPage edition={{ ...edition, notes: await notesOf(edition) }} review={await reviewOf(edition.slug)} channels={await channelIdsByName()} viewer={await viewerFrom(c)} />);
+  const edition = await seen(c.req.param("slug"), viewer?.admin === true);
+  if (!edition) return c.html(<NotFoundPage viewer={viewer} />, 404);
+  return c.html(<ReportPage edition={{ ...edition, notes: await notesOf(edition) }} review={await reviewOf(edition.slug)} channels={await channelIdsByName()} viewer={viewer} />);
 });
 
 reportRoutes.get("/report/:slug/notes.json", async (c) => {
-  const edition = editionBySlug(c.req.param("slug"));
-  if (!edition) return c.json({ error: "Not found." }, 404);
   const editor = (await viewerFrom(c))?.admin === true;
+  const edition = await seen(c.req.param("slug"), editor);
+  if (!edition) return c.json({ error: "Not found." }, 404);
   c.header("Cache-Control", "private, no-store");
   const notes = await notesOf(edition);
   const review = await reviewOf(edition.slug);
@@ -66,7 +76,7 @@ const editor = async (c: Context) => {
   if (from && from !== home) return { refusal: c.json({ error: "That request did not come from this site." }, 403) };
   const viewer = await viewerFrom(c);
   if (!viewer?.admin) return { refusal: c.json({ error: "Not found." }, 404) };
-  const edition = editionBySlug(c.req.param("slug") ?? "");
+  const edition = await editionBySlug(c.req.param("slug") ?? "");
   if (!edition) return { refusal: c.json({ error: "Not found." }, 404) };
   return { edition };
 };
