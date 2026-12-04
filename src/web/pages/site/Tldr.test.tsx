@@ -117,7 +117,7 @@ test("each chip is a button that goes nowhere, described by its persona's defini
   const html = await render({ personas: three.slice(0, 2) });
   const chips = [...html.matchAll(/<button[^>]*class="chip chip-yellow who-chip"[^>]*>([\s\S]*?)<\/button>/g)];
   assert.equal(chips.length, 2);
-  assert.deepEqual(chips.map((m) => m[1]!.trim()), ["New-model early adopter", "Science-curious onlooker"]);
+  assert.deepEqual(chips.map((m) => m[1]!.replace(/<svg[\s\S]*?<\/svg>/g, "").trim()), ["New-model early adopter", "Science-curious onlooker"]);
   for (const m of chips) {
     assert.match(m[0], /type="button"/);
     const id = m[0].match(/aria-describedby="([^"]+)"/)![1];

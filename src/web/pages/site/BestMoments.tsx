@@ -6,10 +6,12 @@ import type { BestMoment } from "../../routes/analyses.js";
 import type { Marks } from "../../notebook.js";
 import { MarkButtons } from "./MarkButtons.js";
 import { chipName, definition, type Persona } from "../../../analysis/personas.js";
+import { PersonaIcon } from "./PersonaIcons.js";
 
 // The tl;dr box, before the video's tools, terms and tips. First, under "Who
 // It's For", a chip for each persona the video is for, most fitting first
-// (src/analysis/personas.ts): a button, not a link, whose note (the first
+// (src/analysis/personas.ts), its persona's icon before its name
+// (PersonaIcons.tsx): a button, not a link, whose note (the first
 // sentence of the persona's description) shows when it is pointed at, tabbed
 // to or tapped (src/client/site.ts). Then, under "Only Watch This Video If…",
 // the line saying who the video is worth watching for (src/analysis/watchIf.ts);
@@ -71,6 +73,7 @@ export const BestMoments: FC<{
               {personas.map((p) => (
                 <li>
                   <button type="button" class="chip chip-yellow who-chip" aria-describedby={`who-${p.id}`}>
+                    <PersonaIcon id={p.id} />
                     {chipName(p)}
                   </button>
                   <span class="who-note" role="tooltip" id={`who-${p.id}`}>
