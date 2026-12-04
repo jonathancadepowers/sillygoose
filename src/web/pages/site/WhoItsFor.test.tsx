@@ -25,7 +25,8 @@ const longest = [byName("The new-model early adopter"), byName("The science-curi
 const render = async (props: Partial<Parameters<typeof BestMoments>[0]>) =>
   String(await (<BestMoments best={best} watchIf={line} source={source} playable={true} {...props} />).toString());
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#39;/g, "'").replace(/\s+/g, " ");
-const chips = (html: string) => [...html.matchAll(/<button[^>]*class="[^"]*who-chip[^"]*"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1]!.trim());
+// A chip's words: what it says, its persona's icon (a drawing, not words) set aside.
+const chips = (html: string) => [...html.matchAll(/<button[^>]*class="[^"]*who-chip[^"]*"[^>]*>([\s\S]*?)<\/button>/g)].map((m) => m[1]!.replace(/<svg[\s\S]*?<\/svg>/g, "").trim());
 
 test("three personas show as three chips, most fitting first, inside the tl;dr box", async () => {
   const html = await render({ personas: longest });
