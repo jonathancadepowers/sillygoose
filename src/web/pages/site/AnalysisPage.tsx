@@ -169,7 +169,7 @@ export function partVersions(d: PageData): Record<PartName, string> {
         )
       : "gone";
   return {
-    chips: stamp([d.source.channelName, d.source.durationSeconds, viewsOf(d.source.metadata), complete, d.counts.tool, d.counts.term, d.counts.argument, d.costUsd?.toFixed(2)].join("|")),
+    chips: stamp([d.source.channelName, publishedDay(d.source.publishedAt), d.source.durationSeconds, viewsOf(d.source.metadata), complete, d.counts.tool, d.counts.term, d.counts.argument, d.costUsd?.toFixed(2)].join("|")),
     summary: stamp(`${d.progress.pieces.summary}|${d.analysis?.summary ?? ""}|${d.mentions.map((m) => m.link ?? "").join("|")}`),
     timeline: d.moments.length > 0 || d.progress.live ? stamp(`${d.source.durationSeconds}|${playableOf(d)}|${d.moments.map((m) => m.id).join("")}|${JSON.stringify(d.analysis?.chapters ?? null)}`) : "gone",
     tools: section("tool"),
@@ -178,11 +178,17 @@ export function partVersions(d: PageData): Record<PartName, string> {
   };
 }
 
+// The day the video came out on YouTube, e.g. "Nov 19, 2026": in UTC, so it reads the same for everyone and on a cached page.
+export const publishedDay = (d: Date | null | undefined): string | null =>
+  d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : null;
+const publishedIso = (d: Date): string => d.toISOString().slice(0, 10);
+
 // The chips under the title.
 export const Chips: FC<PageData & { v: string }> = ({ source, analysis, counts, marks, v }) => {
   const channelUrl = channelUrlOf(source);
   const openTitle = source.kind === "youtube" ? "Watch the video on YouTube" : "Open the source";
   const complete = analysis?.status === "complete";
+  const published = publishedDay(source.publishedAt);
   return (
     <ul class="chips" id="live-chips" data-v={v} aria-label="About this video">
       {source.channelName && (
@@ -205,6 +211,13 @@ export const Chips: FC<PageData & { v: string }> = ({ source, analysis, counts, 
               </a>
             </span>
           )}
+        </li>
+      )}
+      {/* When the video came out: a fact, not something to press, so no link or button and not a tab stop. */}
+      {published && (
+        <li class="chip chip-date" data-tip="When the video was published on YouTube.">
+          <span class="sr-only">Published </span>
+          <time datetime={publishedIso(source.publishedAt!)}>{published}</time>
         </li>
       )}
       {/* A count appears with its first item, and goes up as more are found. */}
