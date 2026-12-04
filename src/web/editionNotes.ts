@@ -1,13 +1,15 @@
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
 import { editionNotes, type NoteTurn } from "../db/schema.js";
+import { stateOf } from "../edition/replies.js";
 import { blockText, type Edition, type EditionNote } from "./editions.js";
 import { plainOf } from "./editionText.js";
 
 // An edition's notes come from two places. The file beside the edition
-// (<slug>.notes.json) holds the ones that are settled. The database holds the
-// ones being argued out now: the editor writes on the report page, the model
-// that wrote the edition answers from a Claude Code session, and the page
+// (<slug>.notes.json) holds the ones that were settled before the database
+// kept them (none is added there now). The database holds every other: the editor
+// writes on the report page, the model that wrote the edition answers through
+// Anthropic's API the moment he sends (src/edition/replies.ts), and the page
 // shows each turn as it lands, with nothing to deploy. A note in the database
 // takes the place of one in the file with the same id.
 
@@ -23,7 +25,9 @@ export async function notesOf(e: Edition): Promise<EditionNote[]> {
   const rows = await db.select().from(editionNotes).where(eq(editionNotes.edition, e.slug)).orderBy(editionNotes.createdAt);
   const filed = new Set(e.notes.map((n) => n.id));
   // `live` (may still be removed) only for a note that is in the database alone.
-  const live: EditionNote[] = rows.filter((r) => r.turns.length > 0 && spanOf(e, r.place, r.quote)).map((r) => ({ id: r.key, where: r.place, quote: r.quote, turns: r.turns, live: !filed.has(r.key) }));
+  const live: EditionNote[] = rows
+    .filter((r) => r.turns.length > 0 && spanOf(e, r.place, r.quote))
+    .map((r) => ({ id: r.key, where: r.place, quote: r.quote, turns: r.turns, live: !filed.has(r.key), state: stateOf({ waiting: r.turns.at(-1)?.who === "editor", replyState: r.replyState, replyStartedAt: r.replyStartedAt }) }));
   const taken = new Set(rows.map((r) => r.key));
   return [...e.notes.filter((n) => !taken.has(n.id)), ...live];
 }
@@ -75,22 +79,6 @@ export async function addTurn(e: Edition, id: string, who: NoteTurn["who"], text
     .update(editionNotes)
     .set({ turns: sql`${editionNotes.turns} || ${JSON.stringify([turn(who, text)])}::jsonb`, updatedAt: new Date() })
     .where(and(eq(editionNotes.edition, e.slug), eq(editionNotes.key, id)))
-    .returning({ key: editionNotes.key });
-  return done.length > 0;
-}
-
-// The model's answer to a waiting note. `fixed`, when given, is the editor's last turn with its
-// typos put right, and `fixes` says what each was. False when the note is not waiting for one.
-export async function answer(e: Edition, id: string, reply: string, fixed?: string, fixes?: string[]): Promise<boolean> {
-  const [row] = await db.select().from(editionNotes).where(and(eq(editionNotes.edition, e.slug), eq(editionNotes.key, id)));
-  const last = row?.turns.at(-1);
-  if (!row || last?.who !== "editor") return false;
-  const turns: NoteTurn[] = [...row.turns.slice(0, -1), fixed && fixes?.length ? { ...last, text: fixed, fixes } : last, turn("ai", reply)];
-  // Only if nothing was said in the meantime: otherwise the answer would be to the wrong words.
-  const done = await db
-    .update(editionNotes)
-    .set({ turns, updatedAt: new Date() })
-    .where(and(eq(editionNotes.id, row.id), sql`jsonb_array_length(${editionNotes.turns}) = ${row.turns.length}`))
     .returning({ key: editionNotes.key });
   return done.length > 0;
 }

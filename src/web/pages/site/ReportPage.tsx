@@ -6,6 +6,8 @@ import type { Viewer } from "../../auth/session.js";
 import { blockText, type Edition, type EditionNote } from "../../editions.js";
 import { REVIEW_MOST, REVIEW_QUESTIONS, type Review } from "../../editionReview.js";
 import { markNotes, plainOf, type Seg } from "../../editionText.js";
+import { config } from "../../../config.js";
+import { costLine, dollars, modelName } from "../../../edition/answer.js";
 
 // The report: one edition of "where AI was focused", as a page to read. It
 // keeps the site's own materials (the paper, the charcoal bands, the small
@@ -71,7 +73,15 @@ const piece = (s: Seg) => {
 const Exchanges: FC<{ notes: EditionNote[]; ctx: Ctx }> = ({ notes: mine, ctx }) => (
   <>
       {mine.map((note) => (
-        <aside class="rp-noted" id={`note-${note.id}`} data-n={ctx.n.get(note.id)} data-live={note.live ? "true" : undefined} data-waiting={note.turns.at(-1)?.who === "editor" ? "true" : undefined} hidden>
+        <aside
+          class="rp-noted"
+          id={`note-${note.id}`}
+          data-n={ctx.n.get(note.id)}
+          data-live={note.live ? "true" : undefined}
+          data-waiting={note.turns.at(-1)?.who === "editor" ? "true" : undefined}
+          data-state={ctx.editor && note.turns.at(-1)?.who === "editor" ? (note.state ?? "stuck") : undefined}
+          hidden
+        >
           <blockquote class="rp-noted-quote">{note.quote}</blockquote>
           <ol class="rp-noted-turns">
             {note.turns.map((t) => (
@@ -79,6 +89,7 @@ const Exchanges: FC<{ notes: EditionNote[]; ctx: Ctx }> = ({ notes: mine, ctx })
                 <span class="rp-noted-who">{t.who === "editor" ? EDITOR_NAME : AI_NAME}</span>
                 <p>{t.text}</p>
                 {ctx.editor && t.fixes && t.fixes.length > 0 && <small class="rp-noted-fixes">Typos fixed: {t.fixes.join(", ")}</small>}
+                {ctx.editor && t.model && t.costUsd != null && <Meta model={t.model} costUsd={t.costUsd} />}
               </li>
             ))}
           </ol>
@@ -86,6 +97,17 @@ const Exchanges: FC<{ notes: EditionNote[]; ctx: Ctx }> = ({ notes: mine, ctx })
       ))}
   </>
 );
+// Under each of the model's replies, for the editor alone: the model that wrote it and what it cost.
+const Meta: FC<{ model: string; costUsd: number }> = ({ model, costUsd }) => (
+  <small class="rp-noted-meta">
+    {modelName(model)} · {costLine(costUsd)}
+  </small>
+);
+// What the editor is told of a reply that is not being written, in place of the "Waiting" line,
+// with "Try again". `what`: "note" or "review". The limit is the one set (REPLY_DAILY_USD).
+export const stuckWords = (why: "failed" | "limit" | "stuck", what: string, limit: string): string =>
+  why === "failed" ? `The AI’s reply failed. Your ${what} is saved.` : why === "limit" ? `Today’s ${limit} limit for AI replies is reached. Your ${what} is saved.` : "No reply has been written yet.";
+
 // A note on a whole tool or tip is on its title: the numbered bubble goes to the right of the title.
 // (The editor makes one from the title's own menu, a right press: site.ts.)
 const TitleBubble: FC<{ where: string; ctx: Ctx }> = ({ where, ctx }) => (
@@ -156,7 +178,7 @@ export const ReportPage: FC<{ edition: Edition; review?: Review | null; channels
   const ctx: Ctx = { notes: e.notes, n: new Map(placed.map((x, i) => [x.id, i + 1])), editor: viewer?.admin === true };
   return (
     <SiteLayout title={`${e.headline} · Silly Goose Field Notes, ${issueOf(e)}`} current="report" viewer={viewer}>
-      <article class="report" data-edition={e.slug}>
+      <article class="report" data-edition={e.slug} data-limit={ctx.editor ? dollars(config.REPLY_DAILY_USD) : undefined}>
         {/* The nameplate: what this is, which one, and when. */}
         <header class="rp-top">
           <div class="rp-plate">
@@ -527,6 +549,17 @@ export const ReportPage: FC<{ edition: Edition; review?: Review | null; channels
               <i aria-hidden="true"></i>
               <span>Waiting for the AI's reply. It will appear here.</span>
             </p>
+            {/* For the editor, in the Waiting line's place when nothing is being written: the reply
+                failed, met the day's limit, or was never started. site.ts fills it in. */}
+            {ctx.editor && (
+              <p class="rp-note-stuck" role="status" hidden>
+                <i aria-hidden="true"></i>
+                <span></span>
+                <button type="button" class="rp-note-retry">
+                  Try again
+                </button>
+              </p>
+            )}
             {ctx.editor && (
               <form class="rp-note-say">
                 <textarea class="rp-note-field" name="text" rows={3} maxlength={4000} aria-label="Your note" placeholder="What do you make of it?"></textarea>
@@ -614,7 +647,7 @@ export const ReportPage: FC<{ edition: Edition; review?: Review | null; channels
             once answered, the answers and the reply are for every reader. site.ts sends the form and
             brings the reply in when it lands. */}
         {(review || ctx.editor) && (
-          <section class="rp-review" id="review" data-waiting={review && !review.reply ? "true" : undefined}>
+          <section class="rp-review" id="review" data-waiting={review && !review.reply ? "true" : undefined} data-state={ctx.editor && review && !review.reply ? (review.state ?? "stuck") : undefined}>
             <h2 class="rp-section-title">The Editor’s Review</h2>
             <p class="rp-section-what">
               After each issue {EDITOR_NAME} answers four questions about it. The AI that wrote the issue replies with what it will do differently next time, going by these answers and by every discussion on the page.
@@ -650,10 +683,20 @@ export const ReportPage: FC<{ edition: Edition; review?: Review | null; channels
                       ))}
                   </div>
                 </div>
-                <p class="rp-note-wait rp-review-wait" hidden={!!review.reply}>
+                {ctx.editor && review.reply && review.model && review.costUsd != null && <Meta model={review.model} costUsd={review.costUsd} />}
+                <p class="rp-note-wait rp-review-wait" hidden={!!review.reply || (ctx.editor && review.state !== "writing")}>
                   <i aria-hidden="true"></i>
                   Waiting for the AI’s reply
                 </p>
+                {ctx.editor && (
+                  <p class="rp-note-stuck rp-review-stuck" role="status" data-why={review.state && review.state !== "writing" ? review.state : undefined} hidden={!!review.reply || review.state === "writing"}>
+                    <i aria-hidden="true"></i>
+                    <span>{review.state && review.state !== "writing" ? stuckWords(review.state, "review", dollars(config.REPLY_DAILY_USD)) : ""}</span>
+                    <button type="button" class="rp-note-retry">
+                      Try again
+                    </button>
+                  </p>
+                )}
               </div>
             )}
             {ctx.editor && (
