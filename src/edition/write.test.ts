@@ -96,8 +96,8 @@ test("a draft that checks out becomes an issue for exactly the window given, wit
   assert.deepEqual(t.voices[0], { claim: "Plan with one model, build with another", channel: "Matt Wolfe", publicId: "aaaa1111", youtubeId: "yt-aaaa1111", seconds: 300 });
   assert.match(t.body[0]!, /\(v:aaaa1111#item-11111111-0000-4000-8000-000000000002\)/, "a row by number becomes the row's own id, which the page opens on");
   assert.match(t.body[0]!, /\(v:cccc3333#item-33333333-0000-4000-8000-000000000001\)/);
-  assert.deepEqual(edition.tools[0], { name: "Herdr", what: "A terminal for agents.", link: "https://herdr.dev", channel: "Matt Wolfe", publicId: "aaaa1111", seconds: 42 });
-  assert.deepEqual(edition.tips[0], { tip: "Plan first", why: "Matt Wolfe says so.", link: null, channel: "Matt Wolfe", publicId: "aaaa1111", youtubeId: "yt-aaaa1111", seconds: 300 });
+  assert.deepEqual(edition.tools[0], { name: "Herdr", what: "A terminal for agents.", link: "https://herdr.dev", channel: "Matt Wolfe", publicId: "aaaa1111", seconds: 42, item: "11111111-0000-4000-8000-000000000001" });
+  assert.deepEqual(edition.tips[0], { tip: "Plan first", why: "Matt Wolfe says so.", link: null, channel: "Matt Wolfe", publicId: "aaaa1111", youtubeId: "yt-aaaa1111", seconds: 300, item: "11111111-0000-4000-8000-000000000002" });
   assert.deepEqual(
     edition.corpus.map((v) => v.publicId),
     ["aaaa1111", "bbbb2222", "cccc3333"],

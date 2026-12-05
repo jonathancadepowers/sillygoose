@@ -48,10 +48,14 @@ const Thread = z.object({
 });
 // A tool worth trying: not the ones everyone already knows.
 // `seconds`: where in its video the tool comes up (shown as a timestamp when given).
-const Pick = z.object({ name: z.string(), what: z.string(), link: z.string().nullable(), channel: z.string(), publicId: z.string(), seconds: z.number().nullable().optional() });
+// `item`: the id of the analysis row it was drawn from, which the report's heart puts on a reader's
+// profile (editionHearts.ts). Absent on Issue 01 and on any issue written before it was recorded;
+// the row is then found by its video and moment.
+const Pick = z.object({ name: z.string(), what: z.string(), link: z.string().nullable(), channel: z.string(), publicId: z.string(), seconds: z.number().nullable().optional(), item: z.string().nullable().optional() });
 // A piece of advice from a video, with the moment it is given.
 // `link`: where the tip's heading points (the page falls back to a web search for it).
-const Tip = z.object({ tip: z.string(), why: z.string(), link: z.string().nullable().optional(), channel: z.string(), publicId: z.string(), youtubeId: z.string(), seconds: z.number() });
+// `item`: the analysis row it was drawn from, as for a tool.
+const Tip = z.object({ tip: z.string(), why: z.string(), link: z.string().nullable().optional(), channel: z.string(), publicId: z.string(), youtubeId: z.string(), seconds: z.number(), item: z.string().nullable().optional() });
 // An editor's note: a phrase of the edition the editor took issue with, and
 // the exchange with the model that wrote it that followed. Notes are kept in
 // the database (editionNotes.ts); a few settled early on are in a file beside

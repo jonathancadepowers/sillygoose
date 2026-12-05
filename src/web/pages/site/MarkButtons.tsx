@@ -39,13 +39,7 @@ export const MarkButtons: FC<{ id: string; name: string; pinned: boolean; hidden
         </g>
       </svg>
     </button>
-    {hearted != null && (
-      <button type="button" class="mark mark-heart" data-word="Heart" data-mark="heart" data-item={id} aria-pressed={hearted ? "true" : "false"} aria-label={`Add to your profile: ${name}`} data-tip="Add to your profile" data-tip-on="On your profile">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path class="mark-shape" d={HEART_PATH} stroke-width="2.1" stroke-linejoin="round" />
-        </svg>
-      </button>
-    )}
+    {hearted != null && <HeartMark id={id} name={name} hearted={hearted} />}
     {share && (
       <button type="button" class="mark mark-share" data-word="Share" data-mark="share" data-item={id} aria-label={`Share: ${name}`} data-tip={`Share this ${noun ?? "insight"}`}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -59,6 +53,17 @@ export const MarkButtons: FC<{ id: string; name: string; pinned: boolean; hidden
     {/* Hide last, at the far end, so it is not pressed by mistake for Share. */}
     {hidden != null && <HideMark id={id} name={name} hidden={hidden} tips={tips} noun={noun} />}
   </span>
+);
+
+// The heart by itself: it puts the insight on the person's public profile (src/web/profile.ts,
+// pressed by src/client/profile.ts). It is a switch beside the pin on an analysis page, and on a
+// report's Tools and Tips rows the only one (`class` places it there).
+export const HeartMark: FC<{ id: string; name: string; hearted: boolean; class?: string }> = ({ id, name, hearted, class: place }) => (
+  <button type="button" class={place ? `mark mark-heart ${place}` : "mark mark-heart"} data-word="Heart" data-mark="heart" data-item={id} aria-pressed={hearted ? "true" : "false"} aria-label={`Add to your profile: ${name}`} data-tip="Add to your profile" data-tip-on="On your profile">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path class="mark-shape" d={HEART_PATH} stroke-width="2.1" stroke-linejoin="round" />
+    </svg>
+  </button>
 );
 
 // The hide switch by itself: for a row that is a thing and not one insight (the Trends page).
