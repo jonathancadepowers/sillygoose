@@ -242,11 +242,11 @@ export function assemble(w: Written, p: Prepared, model: { id: string; name: str
   const tools = w.tools.flatMap((t, i) => {
     const hit = row(t.from, `tools[${i}]`);
     if (hit && hit.item.section !== "tool") problems.push(`tools[${i}]: ${t.from} is a ${hit.item.section} row, not a tool.`);
-    return hit ? [{ name: prose(t.name, `tools[${i}].name`), what: prose(t.what, `tools[${i}].what`), link: hit.item.link, channel: hit.video.channel, publicId: hit.video.publicId, seconds: hit.item.seconds }] : [];
+    return hit ? [{ name: prose(t.name, `tools[${i}].name`), what: prose(t.what, `tools[${i}].what`), link: hit.item.link, channel: hit.video.channel, publicId: hit.video.publicId, seconds: hit.item.seconds, item: hit.item.id }] : [];
   });
   const tips = w.tips.flatMap((t, i) => {
     const hit = row(t.from, `tips[${i}]`);
-    return hit ? [{ tip: prose(t.tip, `tips[${i}].tip`), why: prose(t.why, `tips[${i}].why`), link: null, channel: hit.video.channel, publicId: hit.video.publicId, youtubeId: hit.video.youtubeId, seconds: hit.item.seconds }] : [];
+    return hit ? [{ tip: prose(t.tip, `tips[${i}].tip`), why: prose(t.why, `tips[${i}].why`), link: null, channel: hit.video.channel, publicId: hit.video.publicId, youtubeId: hit.video.youtubeId, seconds: hit.item.seconds, item: hit.item.id }] : [];
   });
   const radar = w.radar.map((r, i) => {
     if (r.video != null && !p.videos.has(r.video)) problems.push(`radar[${i}]: "${r.video}" is not a video in this window.`);

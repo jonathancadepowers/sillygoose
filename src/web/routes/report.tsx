@@ -6,6 +6,7 @@ import { replies } from "../editionReplies.js";
 import { readAnswers, reviewOf, saveReview, type Review } from "../editionReview.js";
 import { costLine, dollars, modelName } from "../../edition/answer.js";
 import { channelIdsByName } from "../../ingest/followed.js";
+import { reportHearts } from "../editionHearts.js";
 import { ReportPage } from "../pages/site/ReportPage.js";
 import { NotFoundPage } from "../pages/site/AnalysisPage.js";
 import { viewerFrom } from "./auth.js";
@@ -51,7 +52,7 @@ reportRoutes.get("/report/:slug", async (c) => {
   if (!edition) return c.html(<NotFoundPage viewer={viewer} />, 404);
   // The published issues either side of this one; a draft has none, and none leads to a draft.
   const turn = neighbours(await editions(), edition.slug);
-  return c.html(<ReportPage edition={{ ...edition, notes: await notesOf(edition) }} review={await reviewOf(edition.slug)} channels={await channelIdsByName()} viewer={viewer} turn={turn} />);
+  return c.html(<ReportPage edition={{ ...edition, notes: await notesOf(edition) }} review={await reviewOf(edition.slug)} channels={await channelIdsByName()} viewer={viewer} turn={turn} hearts={await reportHearts(edition, viewer?.id ?? null)} />);
 });
 
 // The notes and review as notes.json gives them. What was put right in the editor's typing, the

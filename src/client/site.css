@@ -726,8 +726,8 @@ td.tr-c-ch { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-it
 
 /* A word or two on what a box does, in a small charcoal label over it. It
    shows a moment after the pointer settles, or at once for the keyboard. */
-.item-side [data-tip], .tr-c-hide [data-tip] { position: relative; }
-.item-side [data-tip]::after, .tr-c-hide [data-tip]::after {
+.item-side [data-tip], .tr-c-hide [data-tip], .rp-pick-heart { position: relative; }
+.item-side [data-tip]::after, .tr-c-hide [data-tip]::after, .rp-pick-heart::after {
   content: attr(data-tip);
   position: absolute;
   z-index: 21;
@@ -747,12 +747,12 @@ td.tr-c-ch { display: grid; grid-template-columns: minmax(0, 1fr) 28px; align-it
   pointer-events: none;
   display: none; /* not just invisible: a hidden one would still widen a phone's page */
 }
-.item-side [data-tip-on][aria-pressed="true"]::after, .tr-c-hide [data-tip-on][aria-pressed="true"]::after { content: attr(data-tip-on); }
-.item-side [data-tip]:focus-visible::after, .tr-c-hide [data-tip]:focus-visible::after { display: block; animation: tip-in 0.15s ease both; }
+.item-side [data-tip-on][aria-pressed="true"]::after, .tr-c-hide [data-tip-on][aria-pressed="true"]::after, .rp-pick-heart[aria-pressed="true"]::after { content: attr(data-tip-on); }
+.item-side [data-tip]:focus-visible::after, .tr-c-hide [data-tip]:focus-visible::after, .rp-pick-heart:focus-visible::after { display: block; animation: tip-in 0.15s ease both; }
 /* The last box on the right (Share, or Hide) has a long label: it lines up with the box's right edge. */
-.item-side .mark:last-child::after, .tr-c-hide .mark-hide::after { left: auto; right: 0; transform: none; }
+.item-side .mark:last-child::after, .tr-c-hide .mark-hide::after, .rp-pick-heart::after { left: auto; right: 0; transform: none; }
 @media (hover: hover) {
-  .item-side [data-tip]:hover::after, .tr-c-hide [data-tip]:hover::after { display: block; animation: tip-in 0.15s ease 0.25s both; }
+  .item-side [data-tip]:hover::after, .tr-c-hide [data-tip]:hover::after, .rp-pick-heart:hover::after { display: block; animation: tip-in 0.15s ease 0.25s both; }
 }
 
 /* The strip under them: one box cut into equal cells. the three dots open the note on
@@ -2278,6 +2278,9 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
 .rp-pick-main h3 { margin: 0; font-size: 20px; font-weight: 800; font-stretch: 88%; line-height: 25px; letter-spacing: -0.005em; }
 .rp-pick-main p { margin: 4px 0 0; font-size: 16px; line-height: 24px; color: #3b3935; }
 .rp-pick-from { flex: none; display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #6d685e; white-space: nowrap; }
+/* The heart at the end of a row's channel and timestamp (editionHearts.ts). A row with no heart keeps its space. */
+.rp-pick-heart { flex: none; margin-left: 4px; }
+.rp-pick-heart-none { flex: none; width: 26px; margin-left: 4px; }
 
 /* Our take: the one piece of opinion, set apart on the charcoal of the section bands. */
 .rp-opinion { padding: 34px 40px 30px; border-radius: 6px; color: var(--block-head-ink); background: var(--block-head-bg); }
@@ -2339,7 +2342,10 @@ button.side-box { cursor: pointer; -webkit-appearance: none; appearance: none; }
   .report { --rp-section-gap: 38px; }
   .rp-picks li { flex-wrap: wrap; gap: 6px 14px; }
   .rp-pick-main { flex-basis: calc(100% - 48px); }
-  .rp-pick-from { margin-left: 48px; }
+  .rp-pick-from { margin-left: 48px; flex: 1 1 auto; min-height: 32px; }
+  /* The heart is at the far end of the channel and timestamp line, away from the timestamp: a 44 by 32 press that reaches 12px into the margin. */
+  .rp-pick-heart { width: 44px; height: 32px; margin: 0 -12px 0 auto; }
+  .rp-pick-heart-none { display: none; }
   .rp-opinion { padding: 26px 20px 22px; }
   .rp-note-body { padding: 0 16px 4px; }
   .rp-note-wait { padding: 10px 16px 12px; }

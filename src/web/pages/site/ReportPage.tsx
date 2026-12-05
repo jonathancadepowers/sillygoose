@@ -2,6 +2,8 @@ import { Goose } from "./Goose.js";
 import { Subscribe } from "./Subscribe.js";
 import type { FC } from "hono/jsx";
 import { SiteLayout } from "./SiteLayout.js";
+import { HeartMark } from "./MarkButtons.js";
+import type { ReportHearts, RowHeart } from "../../editionHearts.js";
 import type { Viewer } from "../../auth/session.js";
 import { blockText, type Edition, type EditionNote, type Neighbour } from "../../editions.js";
 import { REVIEW_MOST, REVIEW_QUESTIONS, type Review } from "../../editionReview.js";
@@ -189,7 +191,16 @@ const Turn: FC<{ turn: { previous: Neighbour | null; next: Neighbour | null } }>
   );
 };
 
-export const ReportPage: FC<{ edition: Edition; review?: Review | null; channels: Map<string, string>; viewer?: Viewer | null; turn?: { previous: Neighbour | null; next: Neighbour | null } }> = ({ edition: e, review, channels, viewer, turn }) => {
+// The heart at the end of a Tools or Tips row (see editionHearts.ts). `heart` is undefined when
+// the page was given no hearts at all, and null for a row whose insight could not be found: that
+// row has no heart, and on a wide screen keeps its space so the timestamps stay in a line.
+const RowHeartMark: FC<{ heart: RowHeart | undefined; name: string }> = ({ heart, name }) => {
+  if (heart === undefined) return null;
+  if (heart === null) return <span class="rp-pick-heart-none" />;
+  return <HeartMark id={heart.item} name={name} hearted={heart.on} class="rp-pick-heart" />;
+};
+
+export const ReportPage: FC<{ edition: Edition; review?: Review | null; channels: Map<string, string>; viewer?: Viewer | null; turn?: { previous: Neighbour | null; next: Neighbour | null }; hearts?: ReportHearts }> = ({ edition: e, review, channels, viewer, turn, hearts }) => {
   channelIds = channels;
   const titleOf = new Map(e.corpus.map((v) => [v.publicId, v]));
   const most = Math.max(1, ...e.threads.map((t) => t.channels));
@@ -394,6 +405,7 @@ export const ReportPage: FC<{ edition: Edition; review?: Review | null; channels
                         {clock(x.seconds)}
                       </a>
                     )}
+                    <RowHeartMark heart={hearts?.tools[i]} name={x.name} />
                   </span>
                 </li>
               ))}
@@ -429,6 +441,7 @@ export const ReportPage: FC<{ edition: Edition; review?: Review | null; channels
                       </svg>
                       {clock(x.seconds)}
                     </a>
+                    <RowHeartMark heart={hearts?.tips[i]} name={x.tip} />
                   </span>
                 </li>
               ))}
